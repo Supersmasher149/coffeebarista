@@ -2,6 +2,7 @@ package com.wally.coffee.registry;
 
 import com.wally.coffee.CoffeeBarista;
 import com.wally.coffee.block.CoffeePlantBlock;
+import com.wally.coffee.block.DryingRackBlock;
 import com.wally.coffee.sim.plant.Species;
 
 import net.minecraft.world.level.block.Block;
@@ -25,6 +26,9 @@ public final class ModBlocks {
     public static final DeferredBlock<CoffeePlantBlock> ROBUSTA_PLANT = BLOCKS.registerBlock("robusta_plant",
             p -> new CoffeePlantBlock(p, Species.ROBUSTA, () -> ModItems.ROBUSTA_BEANS.get(), () -> ModItems.ROBUSTA_CHERRIES.get()),
             ModBlocks::plantProperties);
+
+    public static final DeferredBlock<DryingRackBlock> DRYING_RACK = BLOCKS.registerBlock("drying_rack", DryingRackBlock::new,
+            p -> p.mapColor(MapColor.WOOD).strength(2.0F).sound(SoundType.WOOD).noOcclusion().ignitedByLava());
 
     private ModBlocks() {}
 

@@ -4,6 +4,7 @@ import com.wally.coffee.CoffeeBarista;
 import com.wally.coffee.batch.BatchCodecs;
 import com.wally.coffee.plant.PlantCodecs;
 import com.wally.coffee.sim.batch.CoffeeBatch;
+import com.wally.coffee.sim.drying.DryingHistory;
 import com.wally.coffee.sim.plant.FruitGrade;
 import com.wally.coffee.sim.plant.Genetics;
 
@@ -24,6 +25,10 @@ public final class ModDataComponents {
     // Processing state of harvested coffee. Never set on planting stock (the bean items), which only carries genetics.
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<CoffeeBatch>> BATCH = COMPONENTS.registerComponentType("coffee_batch",
             b -> b.persistent(BatchCodecs.BATCH).networkSynchronized(BatchCodecs.BATCH_STREAM));
+
+    // What drying did that moisture alone can't tell, so dried cherries can go back on a rack
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<DryingHistory>> DRYING = COMPONENTS.registerComponentType("drying_history",
+            b -> b.persistent(BatchCodecs.DRYING).networkSynchronized(ByteBufCodecs.fromCodec(BatchCodecs.DRYING)));
 
     private ModDataComponents() {}
 

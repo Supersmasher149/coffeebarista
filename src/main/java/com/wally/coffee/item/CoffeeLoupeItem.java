@@ -1,7 +1,14 @@
 package com.wally.coffee.item;
 
+import java.util.Locale;
+
 import com.wally.coffee.block.CoffeePlantBlockEntity;
+import com.wally.coffee.block.DryingRackBlockEntity;
 import com.wally.coffee.block.EnvironmentSampler;
+import com.wally.coffee.sim.batch.CoffeeBatch;
+import com.wally.coffee.sim.drying.DryingBatches;
+import com.wally.coffee.sim.drying.DryingConditions;
+import com.wally.coffee.sim.drying.DryingSimulator;
 import com.wally.coffee.sim.plant.Environment;
 import com.wally.coffee.sim.plant.FruitGrade;
 import com.wally.coffee.sim.plant.Genetics;
@@ -16,7 +23,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.UseOnContext;
 
-// Reports everything a coffee plant is tracking
+// Reports everything a coffee plant or drying rack is tracking
 public class CoffeeLoupeItem extends Item {
     public CoffeeLoupeItem(Item.Properties properties) {
         super(properties);
@@ -24,6 +31,13 @@ public class CoffeeLoupeItem extends Item {
 
     @Override
     public InteractionResult useOn(UseOnContext context) {
+        if (context.getLevel().getBlockEntity(context.getClickedPos()) instanceof DryingRackBlockEntity rack) {
+            Player player = context.getPlayer();
+            if (player != null && context.getLevel() instanceof ServerLevel level) {
+                report(player, rack, EnvironmentSampler.sampleDrying(level, context.getClickedPos()));
+            }
+            return InteractionResult.SUCCESS;
+        }
         if (!(context.getLevel().getBlockEntity(context.getClickedPos()) instanceof CoffeePlantBlockEntity entity)) {
             return InteractionResult.PASS;
         }
@@ -56,6 +70,34 @@ public class CoffeeLoupeItem extends Item {
         if (plant.samples > 0) {
             player.sendSystemMessage(Component.translatable("coffeebarista.loupe.fruit",
                     CoffeeText.grade(FruitGrade.fromScore(plant.averageQuality()))));
+        }
+    }
+
+    private static void report(Player player, DryingRackBlockEntity rack, DryingConditions conditions) {
+        player.sendSystemMessage(Component.translatable("coffeebarista.loupe.title", rack.getBlockState().getBlock().getName())
+                .withStyle(ChatFormatting.GREEN));
+        player.sendSystemMessage(Component.translatable("coffeebarista.drying.air",
+                Component.translatable("coffeebarista.loupe." + (conditions.inSun() ? "sun" : "shade")),
+                Component.translatable("coffeebarista.drying." + (conditions.wet() ? "rained_on" : "kept_dry"))));
+        if (rack.lots().isEmpty()) {
+            player.sendSystemMessage(Component.translatable("coffeebarista.drying.empty"));
+        }
+        for (DryingRackBlockEntity.Lot lot : rack.lots()) {
+            CoffeeBatch origin = lot.origin();
+            CoffeeBatch now = DryingBatches.toBatch(lot.state(), origin.species(), origin.sourceGrade());
+            player.sendSystemMessage(Component.translatable("coffeebarista.drying.lot", lot.cherries().getCount(),
+                    CoffeeText.species(origin.species()), String.format(Locale.ROOT, "%.1f", now.moisture()),
+                    CoffeeText.dryingStatus(lot.status()), CoffeeText.grade(now.grade())));
+            if (DryingBatches.mouldy(lot.state())) {
+                player.sendSystemMessage(Component.translatable("coffeebarista.drying.mouldy").withStyle(ChatFormatting.RED));
+            }
+            // Only an estimate: it assumes the present conditions hold
+            DryingSimulator.ticksUntilDried(lot.state(), origin.species(), conditions).ifPresent(ticks -> {
+                if (ticks > 0) {
+                    player.sendSystemMessage(Component.translatable("coffeebarista.drying.eta", (ticks + 1199) / 1200)
+                            .withStyle(ChatFormatting.GRAY));
+                }
+            });
         }
     }
 

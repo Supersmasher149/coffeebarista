@@ -4,6 +4,9 @@ import java.util.List;
 import java.util.Locale;
 
 import com.wally.coffee.sim.batch.CoffeeBatch;
+import com.wally.coffee.sim.drying.DryingBatches;
+import com.wally.coffee.sim.drying.DryingState;
+import com.wally.coffee.sim.drying.DryingStatus;
 import com.wally.coffee.sim.plant.FruitGrade;
 import com.wally.coffee.sim.plant.Genetics;
 import com.wally.coffee.sim.plant.Species;
@@ -40,7 +43,26 @@ public final class CoffeeText {
                         Component.translatable("coffeebarista.grade." + batch.sourceGrade().id())).withStyle(ChatFormatting.GRAY),
                 Component.translatable("coffeebarista.batch.quality", grade(batch.grade()), Math.round(batch.quality()))
                         .withStyle(ChatFormatting.GRAY),
-                Component.translatable("coffeebarista.batch.moisture", String.format(Locale.ROOT, "%.1f", batch.moisture()))
+                Component.translatable("coffeebarista.batch.moisture", percent(batch.moisture()))
                         .withStyle(ChatFormatting.DARK_AQUA));
+    }
+
+    public static Component dryingStatus(DryingStatus status) {
+        return Component.translatable("coffeebarista.drying.status." + status.id());
+    }
+
+    public static Component stillDrying(DryingState state) {
+        return Component.translatable("coffeebarista.drying.not_ready", percent(state.moisture));
+    }
+
+    // What to do next with a stack of dried cherries
+    public static Component hulling(CoffeeBatch batch) {
+        return DryingBatches.hullable(batch)
+                ? Component.translatable("coffeebarista.drying.hull").withStyle(ChatFormatting.GREEN)
+                : Component.translatable("coffeebarista.drying.too_wet").withStyle(ChatFormatting.RED);
+    }
+
+    private static String percent(double moisture) {
+        return String.format(Locale.ROOT, "%.1f", moisture);
     }
 }
