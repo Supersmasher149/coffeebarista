@@ -49,5 +49,11 @@
   "coffeebarista.stage.flowering": "Flowering",
   "coffeebarista.stage.green": "Green cherries",
   "coffeebarista.stage.ripe": "Ripe cherries",
-  "coffeebarista.stage.overripe": "Overripe cherries"
+  "coffeebarista.stage.overripe": "Overripe cherries",
+  "item.coffeebarista.green_coffee": "Green Coffee",
+  "coffeebarista.species.arabica": "Arabica",
+  "coffeebarista.species.robusta": "Robusta",
+  "coffeebarista.batch.origin": "%s, from %s cherries",
+  "coffeebarista.batch.quality": "Quality: %s (%s/100)",
+  "coffeebarista.batch.moisture": "Moisture: %s%%"
 }

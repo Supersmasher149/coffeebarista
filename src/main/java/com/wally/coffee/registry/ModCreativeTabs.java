@@ -1,11 +1,15 @@
 package com.wally.coffee.registry;
 
 import com.wally.coffee.CoffeeBarista;
+import com.wally.coffee.sim.batch.CoffeeBatch;
+import com.wally.coffee.sim.plant.FruitGrade;
+import com.wally.coffee.sim.plant.Species;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -24,10 +28,20 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.ROBUSTA_BEANS.get());
                 output.accept(ModItems.ARABICA_CHERRIES.get());
                 output.accept(ModItems.ROBUSTA_CHERRIES.get());
+                for (Species species : Species.values()) {
+                    output.accept(sampleGreenCoffee(species));
+                }
                 output.accept(ModItems.COFFEE_LOUPE.get());
             }).build());
 
     private ModCreativeTabs() {}
+
+    // Green coffee only exists as part of a batch; the tab offers a typical dried, standard-grade one per species
+    private static ItemStack sampleGreenCoffee(Species species) {
+        ItemStack stack = new ItemStack(ModItems.GREEN_COFFEE.get());
+        stack.set(ModDataComponents.BATCH.get(), CoffeeBatch.fromCherries(species, FruitGrade.STANDARD).withMoisture(11));
+        return stack;
+    }
 
     public static void register(IEventBus modEventBus) {
         CREATIVE_MODE_TABS.register(modEventBus);
