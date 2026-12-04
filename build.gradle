@@ -100,6 +100,12 @@ neoForge {
             sourceSet(sourceSets.main)
         }
     }
+
+    // JUnit tests in src/test/java run with Minecraft and this mod on the classpath (`./gradlew test`).
+    unitTest {
+        enable()
+        testedMod = mods.getByName(project.mod_id)
+    }
 }
 
 // Sets up a dependency configuration called 'localRuntime'.
@@ -111,6 +117,11 @@ configurations {
 }
 
 dependencies {
+    testImplementation project(':simulation')
+    testImplementation platform('org.junit:junit-bom:5.13.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
     // Use the library in dev and bundle it in releases without publishing it as a dependency.
     compileOnly project(':simulation')
     localRuntime project(':simulation')
@@ -174,6 +185,10 @@ publishing {
             url "file://${project.projectDir}/repo"
         }
     }
+}
+
+test {
+    useJUnitPlatform()
 }
 
 tasks.withType(JavaCompile).configureEach {

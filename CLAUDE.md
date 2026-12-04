@@ -33,6 +33,15 @@ There is no linter.
 ./gradlew :simulation:test --tests 'com.wally.coffee.sim.plant.GrowthSimulatorTest.robustaNeedsAPartnerToFruitWell'
 ```
 
+**Mod unit tests** (JUnit, `src/test/java`, ModDevGradle `unitTest`) run the mod's codecs with Minecraft on the classpath. `BatchCodecsTest` decodes checked-in saved batches and drying histories from `src/test/resources/fixtures/batch` (every shape since the first version), round-trips them through the Codec and StreamCodec, and checks malformed data is rejected:
+
+```sh
+./gradlew test
+./gradlew test --tests 'com.wally.coffee.batch.BatchCodecsTest.batchSavedBeforeRoastingLoadsAsUnroasted'
+```
+
+A field added in a later version goes through `BatchCodecs.addedLater`, never a required field, and gets a new fixture in that test.
+
 **Gametests** (`com.wally.coffee.gametest.CoffeeGameTests`) cover in-world behavior: `./gradlew runGameTestServer` runs them all headlessly; also read the log for data loading errors. To run one, use `/test run coffeebarista:<name>` inside `runClient` or `runServer`. A new test is added with a `test(...)` line in the static block.
 
 ## Architecture
