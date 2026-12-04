@@ -18,6 +18,8 @@ public final class ModItems {
     // Block items
     public static final DeferredItem<BlockItem> EXAMPLE_BLOCK_ITEM = ITEMS.registerSimpleBlockItem("example_block", ModBlocks.EXAMPLE_BLOCK);
 
+    public static final DeferredItem<BlockItem> DRYING_RACK = ITEMS.registerSimpleBlockItem("drying_rack", ModBlocks.DRYING_RACK);
+
     // Items
     public static final DeferredItem<Item> EXAMPLE_ITEM = ITEMS.registerSimpleItem("example_item", p -> p.food(new FoodProperties.Builder()
             .alwaysEdible().nutrition(1).saturationModifier(2f).build()));
@@ -33,6 +35,9 @@ public final class ModItems {
     // Harvested fruit, carrying its genetics and grade as data components
     public static final DeferredItem<Item> ARABICA_CHERRIES = ITEMS.registerSimpleItem("arabica_cherries");
     public static final DeferredItem<Item> ROBUSTA_CHERRIES = ITEMS.registerSimpleItem("robusta_cherries");
+
+    // Cherries off the drying rack, carrying a coffee batch and drying history. Hulled by hand into green coffee.
+    public static final DeferredItem<Item> DRIED_CHERRIES = ITEMS.registerSimpleItem("dried_cherries");
 
     // Hulled coffee for roasting. Its species, grade and moisture travel in its coffee batch component; it cannot be planted.
     public static final DeferredItem<Item> GREEN_COFFEE = ITEMS.registerSimpleItem("green_coffee");

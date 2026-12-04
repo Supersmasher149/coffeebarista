@@ -55,5 +55,21 @@
   "coffeebarista.species.robusta": "Robusta",
   "coffeebarista.batch.origin": "%s, from %s cherries",
   "coffeebarista.batch.quality": "Quality: %s (%s/100)",
-  "coffeebarista.batch.moisture": "Moisture: %s%%"
+  "coffeebarista.batch.moisture": "Moisture: %s%%",
+  "block.coffeebarista.drying_rack": "Drying Rack",
+  "item.coffeebarista.dried_cherries": "Dried Coffee Cherries",
+  "coffeebarista.drying.status.drying": "still wet",
+  "coffeebarista.drying.status.under_dried": "hullable, not quite dry",
+  "coffeebarista.drying.status.dried": "dried",
+  "coffeebarista.drying.status.over_dried": "over-dried",
+  "coffeebarista.drying.not_ready": "Still drying (%s%% moisture). Sneak to take it off anyway.",
+  "coffeebarista.drying.hull": "Place in a crafting grid to hull",
+  "coffeebarista.drying.too_wet": "Too wet to hull. Put it back on a drying rack.",
+  "coffeebarista.drying.air": "Drying in %s, %s",
+  "coffeebarista.drying.rained_on": "rained on",
+  "coffeebarista.drying.kept_dry": "no rain on it",
+  "coffeebarista.drying.empty": "Nothing on the rack. Use coffee cherries on it.",
+  "coffeebarista.drying.lot": "%s %s: %s%% moisture, %s (%s)",
+  "coffeebarista.drying.mouldy": "  Mouldy!",
+  "coffeebarista.drying.eta": "  Dry in about %s min if the weather holds"
 }

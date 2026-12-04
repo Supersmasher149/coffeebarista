@@ -7,6 +7,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.wally.coffee.plant.PlantCodecs;
 import com.wally.coffee.sim.batch.CoffeeBatch;
+import com.wally.coffee.sim.drying.DryingHistory;
 import com.wally.coffee.sim.plant.FruitGrade;
 import com.wally.coffee.sim.plant.Species;
 
@@ -35,6 +36,11 @@ public final class BatchCodecs {
             ByteBufCodecs.DOUBLE, CoffeeBatch::moisture,
             ByteBufCodecs.DOUBLE, CoffeeBatch::quality,
             CoffeeBatch::new);
+
+    public static final Codec<DryingHistory> DRYING = RecordCodecBuilder.create(i -> i.group(
+            PERCENT.fieldOf("lowest_moisture").forGetter(DryingHistory::lowestMoisture),
+            Codec.doubleRange(0, Double.MAX_VALUE).fieldOf("spoilage").forGetter(DryingHistory::spoilage)
+    ).apply(i, DryingHistory::new));
 
     private BatchCodecs() {}
 

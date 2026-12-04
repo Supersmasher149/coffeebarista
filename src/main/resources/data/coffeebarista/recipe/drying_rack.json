@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "S": "minecraft:stick",
+    "P": "#minecraft:planks"
+  },
+  "pattern": [
+    "SSS",
+    "PPP",
+    "S S"
+  ],
+  "result": {
+    "id": "coffeebarista:drying_rack"
+  }
+}

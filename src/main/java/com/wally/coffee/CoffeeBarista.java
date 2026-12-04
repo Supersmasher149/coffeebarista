@@ -9,6 +9,7 @@ import com.wally.coffee.registry.ModBlocks;
 import com.wally.coffee.registry.ModCreativeTabs;
 import com.wally.coffee.registry.ModDataComponents;
 import com.wally.coffee.registry.ModItems;
+import com.wally.coffee.registry.ModRecipes;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.Blocks;
@@ -41,6 +42,7 @@ public class CoffeeBarista {
         ModBlocks.register(modEventBus);
         ModBlockEntities.register(modEventBus);
         ModItems.register(modEventBus);
+        ModRecipes.register(modEventBus);
         ModCreativeTabs.register(modEventBus);
         CoffeeGameTests.register(modEventBus);
 

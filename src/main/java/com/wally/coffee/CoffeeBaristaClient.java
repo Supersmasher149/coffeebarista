@@ -2,6 +2,7 @@ package com.wally.coffee;
 
 import com.wally.coffee.item.CoffeeText;
 import com.wally.coffee.registry.ModDataComponents;
+import com.wally.coffee.registry.ModItems;
 import com.wally.coffee.sim.batch.CoffeeBatch;
 import com.wally.coffee.sim.plant.FruitGrade;
 import com.wally.coffee.sim.plant.Genetics;
@@ -36,6 +37,9 @@ public class CoffeeBaristaClient {
         CoffeeBatch batch = event.getItemStack().get(ModDataComponents.BATCH.get());
         if (batch != null) {
             event.getToolTip().addAll(CoffeeText.batch(batch));
+            if (event.getItemStack().is(ModItems.DRIED_CHERRIES.get())) {
+                event.getToolTip().add(CoffeeText.hulling(batch));
+            }
         } else if (grade != null) {
             event.getToolTip().add(CoffeeText.grade(grade));
         }

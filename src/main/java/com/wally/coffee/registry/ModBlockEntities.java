@@ -4,6 +4,7 @@ import java.util.function.Supplier;
 
 import com.wally.coffee.CoffeeBarista;
 import com.wally.coffee.block.CoffeePlantBlockEntity;
+import com.wally.coffee.block.DryingRackBlockEntity;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -15,6 +16,9 @@ public final class ModBlockEntities {
 
     public static final Supplier<BlockEntityType<CoffeePlantBlockEntity>> COFFEE_PLANT = BLOCK_ENTITIES.register("coffee_plant",
             () -> new BlockEntityType<>(CoffeePlantBlockEntity::new, ModBlocks.ARABICA_PLANT.get(), ModBlocks.ROBUSTA_PLANT.get()));
+
+    public static final Supplier<BlockEntityType<DryingRackBlockEntity>> DRYING_RACK = BLOCK_ENTITIES.register("drying_rack",
+            () -> new BlockEntityType<>(DryingRackBlockEntity::new, ModBlocks.DRYING_RACK.get()));
 
     private ModBlockEntities() {}
 
