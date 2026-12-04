@@ -1,6 +1,7 @@
 package com.wally.coffee.batch;
 
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.function.IntFunction;
 
 import com.mojang.serialization.Codec;
@@ -59,12 +60,20 @@ public final class BatchCodecs {
             ByteBufCodecs.optional(ROAST_STREAM), CoffeeBatch::roast,
             CoffeeBatch::new);
 
+    // {lowest_moisture: 10.4d, spoilage: 1.2d, start_quality: 70.0d}
+    // Dried cherries saved before start_quality existed have none and are judged from their source grade.
     public static final Codec<DryingHistory> DRYING = RecordCodecBuilder.create(i -> i.group(
             PERCENT.fieldOf("lowest_moisture").forGetter(DryingHistory::lowestMoisture),
-            Codec.doubleRange(0, Double.MAX_VALUE).fieldOf("spoilage").forGetter(DryingHistory::spoilage)
-    ).apply(i, DryingHistory::new));
+            Codec.doubleRange(0, Double.MAX_VALUE).fieldOf("spoilage").forGetter(DryingHistory::spoilage),
+            PERCENT.optionalFieldOf("start_quality").forGetter(h -> boxed(h.startQuality()))
+    ).apply(i, (lowest, spoilage, start) -> new DryingHistory(lowest, spoilage,
+            start.map(OptionalDouble::of).orElse(OptionalDouble.empty()))));
 
     private BatchCodecs() {}
+
+    private static Optional<Double> boxed(OptionalDouble value) {
+        return value.isPresent() ? Optional.of(value.getAsDouble()) : Optional.empty();
+    }
 
     private static CoffeeBatch restore(Species species, FruitGrade sourceGrade, double moisture, Optional<Double> quality,
             Optional<Roast> roast) {

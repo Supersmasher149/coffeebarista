@@ -94,7 +94,7 @@ public class CoffeeLoupeItem extends Item {
         }
         for (DryingRackBlockEntity.Lot lot : rack.lots()) {
             CoffeeBatch origin = lot.origin();
-            CoffeeBatch now = DryingBatches.toBatch(lot.state(), origin.species(), origin.sourceGrade());
+            CoffeeBatch now = lot.dried();
             player.sendSystemMessage(Component.translatable("coffeebarista.drying.lot", lot.cherries().getCount(),
                     CoffeeText.species(origin.species()), String.format(Locale.ROOT, "%.1f", now.moisture()),
                     CoffeeText.dryingStatus(lot.status()), CoffeeText.grade(now.grade())));
