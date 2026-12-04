@@ -15,6 +15,8 @@ import com.wally.coffee.block.CoffeePlantBlock;
 import com.wally.coffee.block.CoffeePlantBlockEntity;
 import com.wally.coffee.block.DryingRackBlock;
 import com.wally.coffee.block.DryingRackBlockEntity;
+import com.wally.coffee.block.HandGrinderBlock;
+import com.wally.coffee.block.HandGrinderBlockEntity;
 import com.wally.coffee.block.RoastingPanBlock;
 import com.wally.coffee.block.RoastingPanBlockEntity;
 import com.wally.coffee.item.CoffeeText;
@@ -23,6 +25,9 @@ import com.wally.coffee.registry.ModDataComponents;
 import com.wally.coffee.registry.ModItems;
 import com.wally.coffee.sim.batch.CoffeeBatch;
 import com.wally.coffee.sim.drying.DryingConditions;
+import com.wally.coffee.sim.grind.Grind;
+import com.wally.coffee.sim.grind.GrindSize;
+import com.wally.coffee.sim.grind.HandGrinder;
 import com.wally.coffee.sim.plant.FruitGrade;
 import com.wally.coffee.sim.plant.Genetics;
 import com.wally.coffee.sim.plant.GrowthStage;
@@ -111,6 +116,14 @@ public final class CoffeeGameTests {
         test("roasted_batch_survives_saving", CoffeeGameTests::roastedBatchSurvivesSaving);
         test("roasted_tooltip_is_translated", CoffeeGameTests::roastedTooltipIsTranslated);
         test("pan_recipe_loads", CoffeeGameTests::panRecipeLoads);
+        test("grinder_grinds_roasted_coffee", CoffeeGameTests::grinderGrindsRoastedCoffee);
+        test("grinder_takes_only_roasted_whole_beans", CoffeeGameTests::grinderTakesOnlyRoastedWholeBeans);
+        test("grinder_setting_changes_only_when_empty", CoffeeGameTests::grinderSettingChangesOnlyWhenEmpty);
+        test("grinder_survives_saving", CoffeeGameTests::grinderSurvivesSaving);
+        test("breaking_grinder_drops_beans", CoffeeGameTests::breakingGrinderDropsBeans);
+        test("ground_batch_survives_saving", CoffeeGameTests::groundBatchSurvivesSaving);
+        test("ground_tooltip_is_translated", CoffeeGameTests::groundTooltipIsTranslated);
+        test("grinder_recipe_loads", CoffeeGameTests::grinderRecipeLoads);
         test("wild_arabica_provides_starter_beans",
                 helper -> wildCoffeeProvidesStarterBeans(helper, Species.ARABICA, ModItems.ARABICA_BEANS.get()));
         test("wild_robusta_provides_starter_beans",
@@ -322,10 +335,13 @@ public final class CoffeeGameTests {
             fixture = TagParser.parseCompoundFully("""
                     {
                       full: {id: "coffeebarista:green_coffee", count: 5, components: {"coffeebarista:coffee_batch":
-                             {species: "robusta", source_grade: "fine", moisture: 11.5d, quality: 66.75d, grind: {size: "medium"}}}},
+                             {species: "robusta", source_grade: "fine", moisture: 11.5d, quality: 66.75d, brew: {ratio: 16}}}},
                       roasted: {id: "coffeebarista:roasted_coffee", count: 5, components: {"coffeebarista:coffee_batch":
                              {species: "robusta", source_grade: "fine", moisture: 11.5d, quality: 66.75d,
                               roast: {outcome: "dark", development: 3.1d}}}},
+                      ground: {id: "coffeebarista:ground_coffee", count: 5, components: {"coffeebarista:coffee_batch":
+                             {species: "robusta", source_grade: "fine", moisture: 11.5d, quality: 66.75d,
+                              roast: {outcome: "dark", development: 3.1d}, grind: {size: "fine", consistency: 54.0d}}}},
                       burnt: {id: "coffeebarista:roasted_coffee", count: 1, components: {"coffeebarista:coffee_batch":
                              {species: "robusta", source_grade: "fine", moisture: 11.5d, quality: 66.75d,
                               roast: {outcome: "defective", defect: "burnt", development: 4.5d}}}},
@@ -349,6 +365,8 @@ public final class CoffeeGameTests {
         helper.assertTrue(ItemStack.CODEC.parse(ops, fixture.getCompoundOrEmpty("bad")).isError(), "moisture over 100% is rejected");
         helper.assertValueEqual(ItemStack.CODEC.parse(ops, fixture.getCompoundOrEmpty("roasted")).getOrThrow().get(ModDataComponents.BATCH.get()),
                 BATCH.withRoast(new Roast(RoastOutcome.DARK, RoastDefect.NONE, 3.1)), "roasted batch");
+        helper.assertValueEqual(ItemStack.CODEC.parse(ops, fixture.getCompoundOrEmpty("ground")).getOrThrow().get(ModDataComponents.BATCH.get()),
+                BATCH.withRoast(new Roast(RoastOutcome.DARK, RoastDefect.NONE, 3.1)).withGrind(new Grind(GrindSize.FINE, 54)), "ground batch");
         helper.assertValueEqual(ItemStack.CODEC.parse(ops, fixture.getCompoundOrEmpty("burnt")).getOrThrow().get(ModDataComponents.BATCH.get()),
                 BATCH.withRoast(new Roast(RoastOutcome.DEFECTIVE, RoastDefect.BURNT, 4.5)), "burnt batch");
         helper.assertTrue(ItemStack.CODEC.parse(ops, fixture.getCompoundOrEmpty("mismatched")).isError(), "a medium roast can't be burnt");
@@ -740,6 +758,186 @@ public final class CoffeeGameTests {
         CraftingInput input = CraftingInput.of(3, 2, List.of(iron, ItemStack.EMPTY, iron, iron, iron, new ItemStack(Items.STICK)));
         var recipe = helper.getLevel().getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel());
         helper.assertTrue(recipe.orElseThrow().value().assemble(input).is(ModItems.ROASTING_PAN.get()), "crafts a roasting pan");
+        helper.succeed();
+    }
+
+    private static HandGrinderBlockEntity grinder(GameTestHelper helper) {
+        helper.setBlock(GROUND, Blocks.STONE);
+        helper.setBlock(PLANT, ModBlocks.HAND_GRINDER.get());
+        return helper.getBlockEntity(PLANT, HandGrinderBlockEntity.class);
+    }
+
+    private static ItemStack roasted(int count) {
+        ItemStack stack = new ItemStack(ModItems.ROASTED_COFFEE.get(), count);
+        stack.set(ModDataComponents.BATCH.get(), ROASTED);
+        return stack;
+    }
+
+    private static BlockState grinderState(GameTestHelper helper) {
+        return helper.getLevel().getBlockState(helper.absolutePos(PLANT));
+    }
+
+    private static void grinderGrindsRoastedCoffee(GameTestHelper helper) {
+        HandGrinderBlockEntity grinder = grinder(helper);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, roasted(20));
+        helper.useBlock(PLANT, player);
+        helper.assertValueEqual(player.getMainHandItem().getCount(), 4, "one load of sixteen taken");
+        helper.assertTrue(grinderState(helper).getValue(HandGrinderBlock.LOADED), "grinder shows beans");
+        // Holding use repeats it: more of the same beans on a full grinder neither adds them nor turns the crank
+        helper.useBlock(PLANT, player);
+        helper.assertValueEqual(player.getMainHandItem().getCount(), 4, "a full grinder takes no more");
+        helper.assertValueEqual(grinder.turns(), 0, "roasted coffee in hand doesn't turn the crank");
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
+        helper.useBlock(PLANT, player);
+        helper.assertValueEqual(grinder.turns(), 0, "another item doesn't turn the crank");
+
+        int needed = HandGrinder.turns(ROASTED, GrindSize.MEDIUM);
+        helper.assertValueEqual(grinder.turnsNeeded(), needed, "turns for a medium-roast load at medium");
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        for (int i = 1; i < needed; i++) {
+            helper.useBlock(PLANT, player);
+        }
+        helper.assertValueEqual(grinder.turns(), needed - 1, "turns counted");
+        helper.assertTrue(drops(helper).isEmpty(), "nothing out before the last turn");
+        helper.useBlock(PLANT, player);
+        helper.assertTrue(grinder.isEmpty(), "grinder emptied");
+        helper.assertTrue(!grinderState(helper).getValue(HandGrinderBlock.LOADED), "grinder shows empty");
+        ItemStack ground = drops(helper).stream().filter(s -> s.is(ModItems.GROUND_COFFEE.get())).findFirst().orElseThrow();
+        helper.assertValueEqual(ground.getCount(), 16, "ground coffee");
+        CoffeeBatch batch = ground.get(ModDataComponents.BATCH.get());
+        helper.assertValueEqual(batch, HandGrinder.grind(ROASTED, GrindSize.MEDIUM), "grounds carry the roast and the grind");
+        helper.assertValueEqual(batch.grind().orElseThrow().size(), GrindSize.MEDIUM, "ground at the grinder's setting");
+        helper.assertValueEqual(batch.quality(), ROASTED.quality(), "grinding keeps the quality");
+        helper.succeed();
+    }
+
+    private static void grinderTakesOnlyRoastedWholeBeans(GameTestHelper helper) {
+        HandGrinderBlockEntity grinder = grinder(helper);
+        helper.assertValueEqual(grinder.add(green(4)), 0, "green coffee can't be ground");
+        ItemStack mislabelled = new ItemStack(ModItems.ROASTED_COFFEE.get());
+        mislabelled.set(ModDataComponents.BATCH.get(), GREEN);
+        helper.assertValueEqual(grinder.add(mislabelled), 0, "roasted coffee without a roast is refused");
+        ItemStack ground = new ItemStack(ModItems.GROUND_COFFEE.get());
+        ground.set(ModDataComponents.BATCH.get(), HandGrinder.grind(ROASTED, GrindSize.FINE));
+        helper.assertValueEqual(grinder.add(ground), 0, "ground coffee can't be ground again");
+        helper.assertValueEqual(grinder.add(roasted(5)), 5, "roasted coffee goes in");
+        helper.assertValueEqual(grinder.add(roasted(20)), 11, "topped up to one load before turning");
+        grinder.take();
+        grinder.add(roasted(3));
+        grinder.crank();
+        helper.assertValueEqual(grinder.add(roasted(3)), 0, "no topping up once the crank has turned");
+        ItemStack other = new ItemStack(ModItems.ROASTED_COFFEE.get());
+        other.set(ModDataComponents.BATCH.get(), ROASTED.adjustQuality(-20));
+        helper.assertValueEqual(grinder.add(other), 0, "other beans wait their turn");
+
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(ModItems.COFFEE_LOUPE.get()));
+        helper.useBlock(PLANT, player);
+        helper.assertValueEqual(grinder.turns(), 1, "the loupe doesn't turn the crank");
+        helper.succeed();
+    }
+
+    private static void grinderSettingChangesOnlyWhenEmpty(GameTestHelper helper) {
+        HandGrinderBlockEntity grinder = grinder(helper);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setShiftKeyDown(true);
+        helper.assertValueEqual(grinderState(helper).getValue(HandGrinderBlock.GRIND), HandGrinderBlock.Setting.MEDIUM, "starts at medium");
+        helper.useBlock(PLANT, player);
+        helper.assertValueEqual(grinderState(helper).getValue(HandGrinderBlock.GRIND), HandGrinderBlock.Setting.FINE, "sneaking turns the adjuster");
+        helper.assertValueEqual(grinder.setting(), GrindSize.FINE, "the grinder reads its setting");
+
+        grinder.add(roasted(6));
+        grinder.crank();
+        helper.useBlock(PLANT, player);
+        helper.assertValueEqual(grinderState(helper).getValue(HandGrinderBlock.GRIND), HandGrinderBlock.Setting.FINE,
+                "setting kept while loaded");
+        helper.assertTrue(grinder.isEmpty(), "sneaking takes the beans back out");
+        helper.assertTrue(drops(helper).stream().anyMatch(s -> ItemStack.matches(s, roasted(6))), "beans came back whole");
+
+        grinder.add(roasted(1));
+        int turns = HandGrinder.turns(ROASTED, GrindSize.FINE);
+        for (int i = 1; i < turns; i++) {
+            helper.assertTrue(grinder.crank().isEmpty(), "still grinding");
+        }
+        CoffeeBatch fine = grinder.crank().orElseThrow().get(ModDataComponents.BATCH.get());
+        helper.assertValueEqual(fine.grind().orElseThrow().size(), GrindSize.FINE, "ground fine");
+        helper.assertTrue(turns > HandGrinder.turns(ROASTED, GrindSize.MEDIUM), "fine takes longer");
+        helper.succeed();
+    }
+
+    private static void grinderSurvivesSaving(GameTestHelper helper) {
+        HandGrinderBlockEntity grinder = grinder(helper);
+        grinder.add(roasted(7));
+        grinder.crank();
+        grinder.crank();
+        var registries = helper.getLevel().registryAccess();
+        BlockEntity loaded = BlockEntity.loadStatic(grinder.getBlockPos(), grinder.getBlockState(), grinder.saveWithFullMetadata(registries), registries);
+        helper.assertTrue(loaded instanceof HandGrinderBlockEntity, "reloads as a hand grinder");
+        HandGrinderBlockEntity copy = (HandGrinderBlockEntity) loaded;
+        helper.assertTrue(ItemStack.matches(copy.beans(), grinder.beans()), "saved beans");
+        helper.assertValueEqual(copy.turns(), 2, "saved turns");
+
+        BlockEntity empty = BlockEntity.loadStatic(grinder.getBlockPos(), grinder.getBlockState(),
+                new HandGrinderBlockEntity(grinder.getBlockPos(), grinder.getBlockState()).saveWithFullMetadata(registries), registries);
+        helper.assertTrue(((HandGrinderBlockEntity) empty).isEmpty(), "an empty grinder reloads empty");
+        helper.succeed();
+    }
+
+    private static void breakingGrinderDropsBeans(GameTestHelper helper) {
+        HandGrinderBlockEntity grinder = grinder(helper);
+        grinder.add(roasted(3));
+        grinder.crank();
+        helper.getLevel().destroyBlock(helper.absolutePos(PLANT), true);
+        helper.assertTrue(drops(helper).stream().anyMatch(s -> ItemStack.matches(s, roasted(3))), "dropped the whole beans");
+        helper.assertTrue(drops(helper).stream().anyMatch(s -> s.is(ModItems.HAND_GRINDER.get())), "dropped the grinder");
+        helper.succeed();
+    }
+
+    private static final CoffeeBatch GROUND_BATCH = HandGrinder.grind(ROASTED, GrindSize.COARSE);
+
+    private static void groundBatchSurvivesSaving(GameTestHelper helper) {
+        ItemStack ground = new ItemStack(ModItems.GROUND_COFFEE.get(), 3);
+        ground.set(ModDataComponents.BATCH.get(), GROUND_BATCH);
+        var ops = helper.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
+        ItemStack loaded = ItemStack.CODEC.parse(ops, ItemStack.CODEC.encodeStart(ops, ground).getOrThrow()).getOrThrow();
+        helper.assertValueEqual(loaded.get(ModDataComponents.BATCH.get()), GROUND_BATCH, "saved grind");
+
+        var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess(), ConnectionType.NEOFORGE);
+        try {
+            ItemStack.STREAM_CODEC.encode(buffer, ground);
+            helper.assertValueEqual(ItemStack.STREAM_CODEC.decode(buffer).get(ModDataComponents.BATCH.get()), GROUND_BATCH, "grind received by the client");
+            helper.assertValueEqual(buffer.readableBytes(), 0, "bytes left over");
+        } finally {
+            buffer.release();
+        }
+        helper.succeed();
+    }
+
+    private static void groundTooltipIsTranslated(GameTestHelper helper) {
+        Language language = Language.getInstance();
+        for (Component line : CoffeeText.batch(GROUND_BATCH)) {
+            helper.assertTrue(allTranslated(line, language), "untranslated tooltip line " + line);
+        }
+        helper.assertValueEqual(CoffeeText.batch(GROUND_BATCH).get(1).getString(),
+                "Coarse grind, " + Math.round(GROUND_BATCH.grind().orElseThrow().consistency()) + "% even", "grind line");
+        for (GrindSize size : GrindSize.values()) {
+            helper.assertTrue(allTranslated(CoffeeText.grindSize(size), language), "grind size " + size.id());
+        }
+        helper.assertTrue(language.has(ModItems.GROUND_COFFEE.get().getDescriptionId()), "ground coffee has a name");
+        helper.assertTrue(language.has(ModBlocks.HAND_GRINDER.get().getDescriptionId()), "the grinder has a name");
+        for (String key : List.of("set", "idle", "progress", "done", "full", "busy", "setting", "empty", "load", "preview")) {
+            helper.assertTrue(language.has("coffeebarista.grind." + key), "message " + key);
+        }
+        helper.succeed();
+    }
+
+    private static void grinderRecipeLoads(GameTestHelper helper) {
+        ItemStack planks = new ItemStack(Items.OAK_PLANKS);
+        CraftingInput input = CraftingInput.of(3, 3, List.of(ItemStack.EMPTY, new ItemStack(Items.STICK), ItemStack.EMPTY,
+                planks, new ItemStack(Items.IRON_INGOT), planks, planks, planks, planks));
+        var recipe = helper.getLevel().getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel());
+        helper.assertTrue(recipe.orElseThrow().value().assemble(input).is(ModItems.HAND_GRINDER.get()), "crafts a hand grinder");
         helper.succeed();
     }
 

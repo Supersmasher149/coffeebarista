@@ -8,6 +8,8 @@ import com.wally.coffee.sim.batch.CoffeeBatch;
 import com.wally.coffee.sim.drying.DryingBatches;
 import com.wally.coffee.sim.drying.DryingState;
 import com.wally.coffee.sim.drying.DryingStatus;
+import com.wally.coffee.sim.grind.Grind;
+import com.wally.coffee.sim.grind.GrindSize;
 import com.wally.coffee.sim.plant.FruitGrade;
 import com.wally.coffee.sim.plant.Genetics;
 import com.wally.coffee.sim.plant.Species;
@@ -43,10 +45,11 @@ public final class CoffeeText {
         return Component.translatable("coffeebarista.species." + species.id());
     }
 
-    // Plain words first (roast, origin and grade), the numbers behind them after
+    // Plain words first (roast, grind, origin and grade), the numbers behind them after
     public static List<Component> batch(CoffeeBatch batch) {
-        List<Component> lines = new ArrayList<>(4);
+        List<Component> lines = new ArrayList<>(5);
         batch.roast().ifPresent(roast -> lines.add(roast(roast)));
+        batch.grind().ifPresent(grind -> lines.add(grind(grind)));
         lines.add(Component.translatable("coffeebarista.batch.origin", species(batch.species()),
                 Component.translatable("coffeebarista.grade." + batch.sourceGrade().id())).withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable("coffeebarista.batch.quality", grade(batch.grade()), Math.round(batch.quality()))
@@ -65,6 +68,16 @@ public final class CoffeeText {
         return defect == RoastDefect.NONE
                 ? Component.translatable("coffeebarista.roast.outcome." + outcome.id())
                 : Component.translatable("coffeebarista.roast.defective", Component.translatable("coffeebarista.roast.defect." + defect.id()));
+    }
+
+    // "Medium grind, 76% even"
+    public static Component grind(Grind grind) {
+        return Component.translatable("coffeebarista.grind.line", grindSize(grind.size()), Math.round(grind.consistency()))
+                .withStyle(ChatFormatting.GOLD);
+    }
+
+    public static Component grindSize(GrindSize size) {
+        return Component.translatable("coffeebarista.grind.size." + size.id());
     }
 
     public static Component roastPhase(RoastPhase phase) {

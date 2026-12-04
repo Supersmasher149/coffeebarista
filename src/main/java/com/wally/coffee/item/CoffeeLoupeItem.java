@@ -5,11 +5,13 @@ import java.util.Locale;
 import com.wally.coffee.block.CoffeePlantBlockEntity;
 import com.wally.coffee.block.DryingRackBlockEntity;
 import com.wally.coffee.block.EnvironmentSampler;
+import com.wally.coffee.block.HandGrinderBlockEntity;
 import com.wally.coffee.block.RoastingPanBlockEntity;
 import com.wally.coffee.sim.batch.CoffeeBatch;
 import com.wally.coffee.sim.drying.DryingBatches;
 import com.wally.coffee.sim.drying.DryingConditions;
 import com.wally.coffee.sim.drying.DryingSimulator;
+import com.wally.coffee.sim.grind.HandGrinder;
 import com.wally.coffee.sim.plant.Environment;
 import com.wally.coffee.sim.plant.FruitGrade;
 import com.wally.coffee.sim.plant.Genetics;
@@ -27,7 +29,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.UseOnContext;
 
-// Reports everything a coffee plant, drying rack or roasting pan is tracking
+// Reports everything a coffee plant, drying rack, roasting pan or hand grinder is tracking
 public class CoffeeLoupeItem extends Item {
     public CoffeeLoupeItem(Item.Properties properties) {
         super(properties);
@@ -35,6 +37,12 @@ public class CoffeeLoupeItem extends Item {
 
     @Override
     public InteractionResult useOn(UseOnContext context) {
+        if (context.getLevel().getBlockEntity(context.getClickedPos()) instanceof HandGrinderBlockEntity grinder) {
+            if (context.getPlayer() != null && context.getLevel() instanceof ServerLevel) {
+                report(context.getPlayer(), grinder);
+            }
+            return InteractionResult.SUCCESS;
+        }
         if (context.getLevel().getBlockEntity(context.getClickedPos()) instanceof RoastingPanBlockEntity pan) {
             if (context.getPlayer() != null && context.getLevel() instanceof ServerLevel) {
                 report(context.getPlayer(), pan);
@@ -133,6 +141,21 @@ public class CoffeeLoupeItem extends Item {
                 .withStyle(now.defective() ? ChatFormatting.RED : ChatFormatting.GOLD);
         player.sendSystemMessage(Component.translatable("coffeebarista.roast.preview", outcome,
                 CoffeeText.grade(FruitGrade.fromScore(Math.floor(now.quality())))).withStyle(ChatFormatting.GRAY));
+    }
+
+    private static void report(Player player, HandGrinderBlockEntity grinder) {
+        player.sendSystemMessage(Component.translatable("coffeebarista.loupe.title", grinder.getBlockState().getBlock().getName())
+                .withStyle(ChatFormatting.GREEN));
+        player.sendSystemMessage(Component.translatable("coffeebarista.grind.setting", CoffeeText.grindSize(grinder.setting())));
+        if (grinder.isEmpty()) {
+            player.sendSystemMessage(Component.translatable("coffeebarista.grind.empty"));
+            return;
+        }
+        CoffeeBatch roasted = HandGrinderBlockEntity.grindable(grinder.beans()).orElseThrow();
+        player.sendSystemMessage(Component.translatable("coffeebarista.grind.load", grinder.beans().getCount(),
+                CoffeeText.roast(roasted.roast().orElseThrow()), grinder.turns(), grinder.turnsNeeded()));
+        player.sendSystemMessage(Component.translatable("coffeebarista.grind.preview",
+                CoffeeText.grind(HandGrinder.grind(roasted.roast().orElseThrow(), grinder.setting()))).withStyle(ChatFormatting.GRAY));
     }
 
     private static int whole(double value) {

@@ -1,0 +1,159 @@
+package com.wally.coffee.block;
+
+import java.util.Optional;
+
+import com.wally.coffee.registry.ModBlockEntities;
+import com.wally.coffee.registry.ModDataComponents;
+import com.wally.coffee.registry.ModItems;
+import com.wally.coffee.sim.batch.CoffeeBatch;
+import com.wally.coffee.sim.grind.GrindSize;
+import com.wally.coffee.sim.grind.HandGrinder;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+
+// Holds one load of roasted coffee and counts the crank turns put into it. Nothing happens between turns, so it never ticks.
+public class HandGrinderBlockEntity extends BlockEntity {
+    public static final int LOAD_SIZE = 16;
+
+    // The roasted coffee as it went in; empty when the grinder is empty
+    private ItemStack beans = ItemStack.EMPTY;
+    private int turns;
+
+    public HandGrinderBlockEntity(BlockPos pos, BlockState state) {
+        super(ModBlockEntities.HAND_GRINDER.get(), pos, state);
+    }
+
+    /** Roasted coffee that can go in a grinder: whole beans carrying a roasted, unground batch. */
+    public static Optional<CoffeeBatch> grindable(ItemStack stack) {
+        CoffeeBatch batch = stack.get(ModDataComponents.BATCH.get());
+        return stack.is(ModItems.ROASTED_COFFEE.get()) && batch != null && HandGrinder.grindable(batch) ? Optional.of(batch) : Optional.empty();
+    }
+
+    public boolean isEmpty() {
+        return this.beans.isEmpty();
+    }
+
+    public ItemStack beans() {
+        return this.beans.copy();
+    }
+
+    /** Crank turns put into the present load so far. */
+    public int turns() {
+        return this.turns;
+    }
+
+    /** The setting on the grinder's adjuster, kept in the block state so it shows. */
+    public GrindSize setting() {
+        BlockState state = this.getBlockState();
+        return state.hasProperty(HandGrinderBlock.GRIND) ? state.getValue(HandGrinderBlock.GRIND).size() : GrindSize.MEDIUM;
+    }
+
+    /** Crank turns the present load needs at the present setting; 0 when empty. */
+    public int turnsNeeded() {
+        return this.isEmpty() ? 0 : HandGrinder.turns(this.roasted(), this.setting());
+    }
+
+    private CoffeeBatch roasted() {
+        return grindable(this.beans).orElseThrow();
+    }
+
+    /**
+     * Pours in up to one load of roasted coffee and returns how many were taken. A load that hasn't been turned yet can
+     * be topped up with more of the same beans; different beans wait until the grinder is empty.
+     */
+    public int add(ItemStack stack) {
+        if (grindable(stack).isEmpty()) {
+            return 0;
+        }
+        if (this.isEmpty()) {
+            int count = Math.min(stack.getCount(), LOAD_SIZE);
+            this.beans = stack.copyWithCount(count);
+            this.turns = 0;
+            this.update();
+            return count;
+        }
+        if (this.turns > 0 || !ItemStack.isSameItemSameComponents(stack, this.beans)) {
+            return 0;
+        }
+        int count = Math.min(stack.getCount(), LOAD_SIZE - this.beans.getCount());
+        if (count > 0) {
+            this.beans.grow(count);
+            this.update();
+        }
+        return count;
+    }
+
+    /** One turn of the crank. Returns the grounds once the load is fully ground, and empties the grinder. */
+    public Optional<ItemStack> crank() {
+        if (this.isEmpty()) {
+            return Optional.empty();
+        }
+        this.turns++;
+        if (this.turns < this.turnsNeeded()) {
+            this.setChanged();
+            return Optional.empty();
+        }
+        ItemStack ground = new ItemStack(ModItems.GROUND_COFFEE.get(), this.beans.getCount());
+        ground.set(ModDataComponents.BATCH.get(), HandGrinder.grind(this.roasted(), this.setting()));
+        this.clear();
+        return Optional.of(ground);
+    }
+
+    /** Takes the beans back out whole. Turns already put in are lost. */
+    public Optional<ItemStack> take() {
+        if (this.isEmpty()) {
+            return Optional.empty();
+        }
+        ItemStack taken = this.beans.copy();
+        this.clear();
+        return Optional.of(taken);
+    }
+
+    private void clear() {
+        this.beans = ItemStack.EMPTY;
+        this.turns = 0;
+        this.update();
+    }
+
+    // Saves the load and shows whether beans sit in the hopper
+    private void update() {
+        this.setChanged();
+        if (this.level == null) {
+            return;
+        }
+        BlockState state = this.level.getBlockState(this.worldPosition);
+        if (state.hasProperty(HandGrinderBlock.LOADED) && state.getValue(HandGrinderBlock.LOADED) == this.isEmpty()) {
+            this.level.setBlock(this.worldPosition, state.setValue(HandGrinderBlock.LOADED, !this.isEmpty()), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        if (this.level != null && !this.isEmpty()) {
+            Block.popResource(this.level, pos, this.beans);
+            this.beans = ItemStack.EMPTY;
+        }
+    }
+
+    @Override
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        if (!this.isEmpty()) {
+            output.store("beans", ItemStack.CODEC, this.beans);
+            output.putInt("turns", this.turns);
+        }
+    }
+
+    @Override
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        this.beans = input.read("beans", ItemStack.CODEC).filter(stack -> grindable(stack).isPresent()).orElse(ItemStack.EMPTY);
+        this.turns = this.isEmpty() ? 0 : Math.max(0, input.getIntOr("turns", 0));
+    }
+}
