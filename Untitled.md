@@ -17,9 +17,9 @@ Processing
 - [x] MVP-012: Green coffee batch generation — hulling gives two green coffee carrying species, source grade, moisture and quality.
 
 Roasting and grinding
-- [ ] MVP-013: Roasting pan block
-- [ ] MVP-014: Temperature and roast development simulation
-- [ ] MVP-015: Light, medium, dark and defective outcomes
+- [x] MVP-013: Roasting pan block — one charge of up to 16 green coffee, heated by the block below (magma, campfire, soul campfire, fire or lava); the loupe previews the roast.
+- [x] MVP-014: Temperature and roast development simulation — the pan steps the roast every tick; the beans' colour, smoke and popping show each phase.
+- [x] MVP-015: Light, medium, dark and defective outcomes — roasted coffee carries the roast and its quality in its coffee batch, and looks as dark as it was roasted.
 - [ ] MVP-016: Hand grinder and basic grind attributes
 
 Brewing and consumption
