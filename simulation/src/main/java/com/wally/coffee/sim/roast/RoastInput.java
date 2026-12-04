@@ -2,6 +2,7 @@ package com.wally.coffee.sim.roast;
 
 import java.util.Objects;
 
+import com.wally.coffee.sim.batch.CoffeeBatch;
 import com.wally.coffee.sim.plant.FruitGrade;
 import com.wally.coffee.sim.plant.Species;
 
@@ -24,18 +25,8 @@ public record RoastInput(Species species, double quality, double moisture) {
         }
     }
 
-    /** Green coffee known only by its grade, which stands for the middle of that grade's score range. */
+    /** Green coffee known only by its grade, which stands for that grade's typical score. */
     public RoastInput(Species species, FruitGrade grade, double moisture) {
-        this(species, gradeQuality(Objects.requireNonNull(grade, "grade")), moisture);
-    }
-
-    // The middle of each grade's score range
-    static double gradeQuality(FruitGrade grade) {
-        return switch (grade) {
-            case DEFECTIVE -> 12;
-            case STANDARD -> 42;
-            case FINE -> 70;
-            case SPECIALTY -> 90;
-        };
+        this(species, CoffeeBatch.startingQuality(Objects.requireNonNull(grade, "grade")), moisture);
     }
 }
