@@ -3,6 +3,7 @@ package com.wally.coffee.registry;
 import com.wally.coffee.CoffeeBarista;
 import com.wally.coffee.block.CoffeePlantBlock;
 import com.wally.coffee.block.DryingRackBlock;
+import com.wally.coffee.block.RoastingPanBlock;
 import com.wally.coffee.sim.plant.Species;
 
 import net.minecraft.world.level.block.Block;
@@ -29,6 +30,9 @@ public final class ModBlocks {
 
     public static final DeferredBlock<DryingRackBlock> DRYING_RACK = BLOCKS.registerBlock("drying_rack", DryingRackBlock::new,
             p -> p.mapColor(MapColor.WOOD).strength(2.0F).sound(SoundType.WOOD).noOcclusion().ignitedByLava());
+
+    public static final DeferredBlock<RoastingPanBlock> ROASTING_PAN = BLOCKS.registerBlock("roasting_pan", RoastingPanBlock::new,
+            p -> p.mapColor(MapColor.METAL).strength(2.0F).requiresCorrectToolForDrops().sound(SoundType.LANTERN).noOcclusion());
 
     private ModBlocks() {}
 

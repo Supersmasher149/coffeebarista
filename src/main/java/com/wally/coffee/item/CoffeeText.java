@@ -1,5 +1,6 @@
 package com.wally.coffee.item;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -10,9 +11,15 @@ import com.wally.coffee.sim.drying.DryingStatus;
 import com.wally.coffee.sim.plant.FruitGrade;
 import com.wally.coffee.sim.plant.Genetics;
 import com.wally.coffee.sim.plant.Species;
+import com.wally.coffee.sim.roast.Roast;
+import com.wally.coffee.sim.roast.RoastDefect;
+import com.wally.coffee.sim.roast.RoastHeat;
+import com.wally.coffee.sim.roast.RoastOutcome;
+import com.wally.coffee.sim.roast.RoastPhase;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 
 // Shared wording for tooltips and the loupe
 public final class CoffeeText {
@@ -36,15 +43,36 @@ public final class CoffeeText {
         return Component.translatable("coffeebarista.species." + species.id());
     }
 
-    // Plain words first (origin and grade), the numbers behind them after
+    // Plain words first (roast, origin and grade), the numbers behind them after
     public static List<Component> batch(CoffeeBatch batch) {
-        return List.of(
-                Component.translatable("coffeebarista.batch.origin", species(batch.species()),
-                        Component.translatable("coffeebarista.grade." + batch.sourceGrade().id())).withStyle(ChatFormatting.GRAY),
-                Component.translatable("coffeebarista.batch.quality", grade(batch.grade()), Math.round(batch.quality()))
-                        .withStyle(ChatFormatting.GRAY),
-                Component.translatable("coffeebarista.batch.moisture", percent(batch.moisture()))
-                        .withStyle(ChatFormatting.DARK_AQUA));
+        List<Component> lines = new ArrayList<>(4);
+        batch.roast().ifPresent(roast -> lines.add(roast(roast)));
+        lines.add(Component.translatable("coffeebarista.batch.origin", species(batch.species()),
+                Component.translatable("coffeebarista.grade." + batch.sourceGrade().id())).withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("coffeebarista.batch.quality", grade(batch.grade()), Math.round(batch.quality()))
+                .withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("coffeebarista.batch.moisture", percent(batch.moisture()))
+                .withStyle(ChatFormatting.DARK_AQUA));
+        return List.copyOf(lines);
+    }
+
+    // "Medium roast", or "Defective roast (burnt)"
+    public static Component roast(Roast roast) {
+        return roastOutcome(roast.outcome(), roast.defect()).withStyle(roast.defective() ? ChatFormatting.RED : ChatFormatting.GOLD);
+    }
+
+    public static MutableComponent roastOutcome(RoastOutcome outcome, RoastDefect defect) {
+        return defect == RoastDefect.NONE
+                ? Component.translatable("coffeebarista.roast.outcome." + outcome.id())
+                : Component.translatable("coffeebarista.roast.defective", Component.translatable("coffeebarista.roast.defect." + defect.id()));
+    }
+
+    public static Component roastPhase(RoastPhase phase) {
+        return Component.translatable("coffeebarista.roast.phase." + phase.id());
+    }
+
+    public static Component roastHeat(RoastHeat heat) {
+        return Component.translatable("coffeebarista.roast.heat." + heat.id());
     }
 
     public static Component dryingStatus(DryingStatus status) {
