@@ -11,6 +11,9 @@ import org.junit.jupiter.api.Test;
 import com.wally.coffee.sim.batch.CoffeeBatch;
 import com.wally.coffee.sim.plant.FruitGrade;
 import com.wally.coffee.sim.plant.Species;
+import com.wally.coffee.sim.roast.Roast;
+import com.wally.coffee.sim.roast.RoastDefect;
+import com.wally.coffee.sim.roast.RoastOutcome;
 
 class DryingBatchesTest {
     // Dries a lot of fresh cherries of this grade, judged the way a rack judges them
@@ -80,6 +83,15 @@ class DryingBatchesTest {
         CoffeeBatch old = new CoffeeBatch(Species.ARABICA, FruitGrade.FINE, 14, 62);
         DryingHistory history = new DryingHistory(14, 0, java.util.OptionalDouble.empty());
         assertEquals(CoffeeBatch.startingQuality(FruitGrade.FINE), DryingBatches.startQuality(old, Optional.of(history)));
+    }
+
+    @Test
+    void dryingChangesOnlyMoistureAndQuality() {
+        // Not a lot a player would dry, but every attribute a batch carries must come off the rack with it
+        CoffeeBatch roasted = CoffeeBatch.fromCherries(Species.ARABICA, FruitGrade.FINE)
+                .withRoast(new Roast(RoastOutcome.MEDIUM, RoastDefect.NONE, 1.42));
+        CoffeeBatch dried = DryingBatches.toBatch(DryingState.of(11), roasted, roasted.quality());
+        assertEquals(roasted.withMoisture(11).withQuality(dried.quality()), dried);
     }
 
     @Test

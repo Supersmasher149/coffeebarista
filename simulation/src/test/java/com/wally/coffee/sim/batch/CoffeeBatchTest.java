@@ -10,7 +10,13 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.lang.reflect.RecordComponent;
+import java.util.Arrays;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.function.UnaryOperator;
+import java.util.stream.Collectors;
 
 import com.wally.coffee.sim.plant.FruitGrade;
 import com.wally.coffee.sim.plant.Species;
@@ -117,5 +123,50 @@ class CoffeeBatchTest {
                 CoffeeBatch.fromCherries(Species.ARABICA, FruitGrade.FINE).withMoisture(11));
         assertNotEquals(CoffeeBatch.fromCherries(Species.ARABICA, FruitGrade.FINE),
                 CoffeeBatch.fromCherries(Species.ROBUSTA, FruitGrade.FINE));
+    }
+
+    // A batch with every optional attribute set, so a with method that forgets one shows up below
+    private static final CoffeeBatch EVERYTHING = CoffeeBatch.fromCherries(Species.ROBUSTA, FruitGrade.FINE)
+            .withMoisture(1.6)
+            .withRoast(new Roast(RoastOutcome.MEDIUM, RoastDefect.NONE, 1.42))
+            .adjustQuality(-4);
+
+    @Test
+    void theSampleBatchSetsEveryOptionalAttribute() throws ReflectiveOperationException {
+        for (RecordComponent component : CoffeeBatch.class.getRecordComponents()) {
+            if (component.getAccessor().invoke(EVERYTHING) instanceof Optional<?> value) {
+                assertTrue(value.isPresent(), "set " + component.getName() + " on EVERYTHING");
+            }
+        }
+    }
+
+    @Test
+    void eachWithMethodChangesOnlyItsOwnAttribute() throws ReflectiveOperationException {
+        Map<String, UnaryOperator<CoffeeBatch>> steps = Map.of(
+                "moisture", batch -> batch.withMoisture(9),
+                "quality", batch -> batch.withQuality(33),
+                "roast", batch -> batch.withRoast(new Roast(RoastOutcome.DARK, RoastDefect.NONE, 3.1)));
+        Set<String> names = Arrays.stream(CoffeeBatch.class.getRecordComponents()).map(RecordComponent::getName)
+                .collect(Collectors.toSet());
+        for (Map.Entry<String, UnaryOperator<CoffeeBatch>> step : steps.entrySet()) {
+            assertTrue(names.contains(step.getKey()), step.getKey());
+            CoffeeBatch changed = step.getValue().apply(EVERYTHING);
+            for (RecordComponent component : CoffeeBatch.class.getRecordComponents()) {
+                Object before = component.getAccessor().invoke(EVERYTHING);
+                Object after = component.getAccessor().invoke(changed);
+                if (component.getName().equals(step.getKey())) {
+                    assertNotEquals(before, after, step.getKey() + " should change");
+                } else {
+                    assertEquals(before, after, "with " + step.getKey() + " must keep " + component.getName());
+                }
+            }
+        }
+    }
+
+    @Test
+    void withQualitySetsTheScoreWithinRange() {
+        assertEquals(33, EVERYTHING.withQuality(33).quality());
+        assertEquals(0, EVERYTHING.withQuality(-5).quality());
+        assertEquals(100, EVERYTHING.withQuality(140).quality());
     }
 }

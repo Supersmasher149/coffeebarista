@@ -32,8 +32,7 @@ public final class RoastBatches {
         }
         RoastResult result = RoastSimulator.finish(input(green), state);
         Roast roast = new Roast(result.outcome(), result.defect(), round(result.development(), 100));
-        return new CoffeeBatch(green.species(), green.sourceGrade(), round(result.moisture(), 10), Math.floor(result.quality()))
-                .withRoast(roast);
+        return green.withMoisture(round(result.moisture(), 10)).withQuality(Math.floor(result.quality())).withRoast(roast);
     }
 
     private static double round(double value, double steps) {
