@@ -11,6 +11,7 @@ import com.wally.coffee.sim.roast.RoastPhase;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -80,14 +81,23 @@ public class RoastingPanBlock extends Block implements EntityBlock {
         if (stack.is(ModItems.COFFEE_LOUPE.get())) {
             return InteractionResult.PASS;
         }
-        if (state.getValue(CONTENTS) == Contents.EMPTY && RoastingPanBlockEntity.roastable(stack).isPresent()) {
+        if (RoastingPanBlockEntity.roastable(stack).isPresent()) {
+            if (state.getValue(CONTENTS) != Contents.EMPTY) {
+                // Already roasting. Holding use repeats every few ticks, so this must not fall through to taking the
+                // beans off, or the pan would load and empty itself in turn.
+                if (!level.isClientSide()) {
+                    player.sendOverlayMessage(Component.translatable("coffeebarista.roast.busy"));
+                }
+                return InteractionResult.CONSUME;
+            }
             if (level.getBlockEntity(pos) instanceof RoastingPanBlockEntity pan && !level.isClientSide()) {
                 stack.consume(pan.add(stack), player);
                 level.playSound(null, pos, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 1.0F, 0.7F);
             }
             return InteractionResult.SUCCESS;
         }
-        return super.useItemOn(stack, state, level, pos, player, hand, hit);
+        // Only an empty hand takes the beans off, so a stray click with a tool or block can't end a roast
+        return stack.isEmpty() ? super.useItemOn(stack, state, level, pos, player, hand, hit) : InteractionResult.PASS;
     }
 
     // An empty hand takes the beans off, however far they have got

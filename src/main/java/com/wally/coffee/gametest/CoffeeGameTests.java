@@ -584,6 +584,17 @@ public final class CoffeeGameTests {
         helper.assertValueEqual(panShows(helper), RoastingPanBlock.Contents.DRYING, "pan shows beans");
         helper.assertValueEqual(pan.add(green(1)), 0, "a loaded pan takes no more");
 
+        // Holding use repeats it: green coffee on a loaded pan must neither add more nor take the beans off
+        for (int i = 0; i < 3; i++) {
+            helper.useBlock(PLANT, player);
+        }
+        helper.assertValueEqual(player.getMainHandItem().getCount(), 4, "green coffee kept while the pan is loaded");
+        helper.assertValueEqual(panShows(helper), RoastingPanBlock.Contents.DRYING, "still roasting after repeated use");
+        helper.assertTrue(drops(helper).isEmpty(), "nothing taken off");
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
+        helper.useBlock(PLANT, player);
+        helper.assertValueEqual(panShows(helper), RoastingPanBlock.Contents.DRYING, "another item doesn't end the roast");
+
         // Cold beans taken straight back off are the same green coffee
         player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         helper.useBlock(PLANT, player);

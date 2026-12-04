@@ -99,5 +99,6 @@
   "coffeebarista.roast.empty": "Nothing in the pan. Use green coffee on it.",
   "coffeebarista.roast.beans": "%s green coffee, %s: %s°C after %ss, %s%% moisture",
   "coffeebarista.roast.still_green": "Still green coffee if taken off now",
-  "coffeebarista.roast.preview": "If taken off now: %s, %s"
+  "coffeebarista.roast.preview": "If taken off now: %s, %s",
+  "coffeebarista.roast.busy": "The pan is already roasting. Take the beans off with an empty hand."
 }
