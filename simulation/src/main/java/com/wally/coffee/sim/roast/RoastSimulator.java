@@ -1,6 +1,5 @@
 package com.wally.coffee.sim.roast;
 
-import com.wally.coffee.sim.plant.FruitGrade;
 import com.wally.coffee.sim.plant.Species;
 
 /**
@@ -139,7 +138,7 @@ public final class RoastSimulator {
             case DARK -> 0.7;
             default -> 1.0;
         };
-        double score = 50 + (gradeQuality(beans.grade()) - 50) * spread;
+        double score = 50 + (beans.quality() - 50) * spread;
 
         // Robusta turns harsh when light and suits a dark roast
         if (beans.species() == Species.ROBUSTA) {
@@ -164,15 +163,5 @@ public final class RoastSimulator {
 
     private static double browningSeconds(RoastState state) {
         return state.browningTicks * SECONDS_PER_TICK;
-    }
-
-    // The middle of each grade's score range
-    private static double gradeQuality(FruitGrade grade) {
-        return switch (grade) {
-            case DEFECTIVE -> 12;
-            case STANDARD -> 42;
-            case FINE -> 70;
-            case SPECIALTY -> 90;
-        };
     }
 }

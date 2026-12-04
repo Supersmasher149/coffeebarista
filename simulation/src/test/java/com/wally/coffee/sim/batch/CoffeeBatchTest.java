@@ -10,8 +10,13 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.util.Optional;
+
 import com.wally.coffee.sim.plant.FruitGrade;
 import com.wally.coffee.sim.plant.Species;
+import com.wally.coffee.sim.roast.Roast;
+import com.wally.coffee.sim.roast.RoastDefect;
+import com.wally.coffee.sim.roast.RoastOutcome;
 
 class CoffeeBatchTest {
     @Test
@@ -57,6 +62,24 @@ class CoffeeBatchTest {
                 .adjustQuality(+2);
         assertEquals(CoffeeBatch.startingQuality(FruitGrade.FINE) - 10, batch.quality());
         assertEquals(11, batch.moisture());
+    }
+
+    @Test
+    void aRoastStaysWithTheBatchThroughLaterSteps() {
+        CoffeeBatch green = CoffeeBatch.fromCherries(Species.ARABICA, FruitGrade.FINE).withMoisture(11);
+        assertTrue(green.roast().isEmpty(), "green coffee is unroasted");
+        Roast medium = new Roast(RoastOutcome.MEDIUM, RoastDefect.NONE, 1.5);
+        CoffeeBatch roasted = green.withRoast(medium).withMoisture(1.5).adjustQuality(-3);
+        assertEquals(Optional.of(medium), roasted.roast());
+        assertEquals(green.quality() - 3, roasted.quality());
+        assertNotEquals(green.withMoisture(1.5).adjustQuality(-3), roasted, "a roasted batch never stacks with an unroasted one");
+    }
+
+    @Test
+    void aRoastsDefectMatchesItsOutcome() {
+        assertThrows(IllegalArgumentException.class, () -> new Roast(RoastOutcome.MEDIUM, RoastDefect.BURNT, 5));
+        assertThrows(IllegalArgumentException.class, () -> new Roast(RoastOutcome.DEFECTIVE, RoastDefect.NONE, 5));
+        assertThrows(IllegalArgumentException.class, () -> new Roast(RoastOutcome.LIGHT, RoastDefect.NONE, -1));
     }
 
     @Test
