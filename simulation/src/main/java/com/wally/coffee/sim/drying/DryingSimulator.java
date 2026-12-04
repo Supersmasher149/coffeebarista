@@ -3,6 +3,7 @@ package com.wally.coffee.sim.drying;
 import java.util.EnumSet;
 import java.util.OptionalLong;
 
+import com.wally.coffee.sim.batch.CoffeeBatch;
 import com.wally.coffee.sim.plant.FruitGrade;
 import com.wally.coffee.sim.plant.Species;
 
@@ -11,8 +12,9 @@ import com.wally.coffee.sim.plant.Species;
  *
  * <p>Moisture drifts towards the equilibrium the air allows, set by humidity, at a rate set by warmth, sun and
  * humidity: {@code m(t) = eq + (m0 - eq) * e^(-k t)}. Rain on an uncovered batch drives it back up instead. While
- * the cherries are still wet they slowly spoil, so slow, damp drying costs quality. The result is judged on the
- * final moisture (under-dried), the lowest moisture reached (over-dried) and the spoilage.
+ * the cherries are still wet they slowly spoil, so slow, damp drying costs quality. The result is the quality the
+ * batch came to the rack with, less what the final moisture (under-dried), the lowest moisture reached (over-dried)
+ * and the spoilage cost it.
  *
  * <p>Each step is solved exactly, so one step over 6000 ticks gives the same batch as 6000 steps of one tick. A
  * rack can step only when its conditions change (dawn, dusk, weather) or when someone looks, at the cost of a few
@@ -133,10 +135,13 @@ public final class DryingSimulator {
         return DryingStatus.DRIED;
     }
 
-    /** Judges the batch as it is now. A batch taken off right at {@link DryingStatus#DRIED} keeps its source grade. */
-    public static DriedResult evaluate(DryingState state, FruitGrade source) {
+    /**
+     * Judges the batch as it is now, starting from the quality score it had before drying. A batch taken off right at
+     * {@link DryingStatus#DRIED} without spoiling keeps that score.
+     */
+    public static DriedResult evaluate(DryingState state, double startQuality) {
         EnumSet<DryingDefect> defects = EnumSet.noneOf(DryingDefect.class);
-        double score = baseScore(source) - state.spoilage;
+        double score = startQuality - state.spoilage;
         if (state.moisture > IDEAL_MAX) {
             defects.add(DryingDefect.UNDER_DRIED);
             score -= (state.moisture - IDEAL_MAX) * UNDER_DRIED_PENALTY;
@@ -145,7 +150,7 @@ public final class DryingSimulator {
             defects.add(DryingDefect.OVER_DRIED);
             score -= (IDEAL_MIN - state.lowestMoisture) * OVER_DRIED_PENALTY;
         }
-        if (state.spoilage >= MOULDY_SPOILAGE) {
+        if (mouldy(state)) {
             defects.add(DryingDefect.MOULDY);
         }
         score = Math.clamp(score, 0, 100);
@@ -153,14 +158,14 @@ public final class DryingSimulator {
         return new DriedResult(score, grade, status(state), state.moisture, defects);
     }
 
-    // The middle of each grade's band, so small slips show in the score before they cost a grade
-    static double baseScore(FruitGrade grade) {
-        return switch (grade) {
-            case DEFECTIVE -> 12;
-            case STANDARD -> 45;
-            case FINE -> 70;
-            case SPECIALTY -> 90;
-        };
+    /** Judges cherries known only by their grade, from that grade's typical score. */
+    public static DriedResult evaluate(DryingState state, FruitGrade source) {
+        return evaluate(state, CoffeeBatch.startingQuality(source));
+    }
+
+    /** Stayed wet too long: the batch is graded defective whatever its score. */
+    public static boolean mouldy(DryingState state) {
+        return state.spoilage >= MOULDY_SPOILAGE;
     }
 
     /**

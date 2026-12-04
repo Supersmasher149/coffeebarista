@@ -49,7 +49,7 @@ public final class PlantCodecs {
     private PlantCodecs() {}
 
     // Match the strings and compressed ordinals used by the original Minecraft enum codecs.
-    private static <E extends Enum<E>> Codec<E> enumCodec(E[] values, Function<E, String> id) {
+    public static <E extends Enum<E>> Codec<E> enumCodec(E[] values, Function<E, String> id) {
         Codec<E> named = Codec.stringResolver(id, name -> {
             for (E value : values) {
                 if (id.apply(value).equals(name)) {

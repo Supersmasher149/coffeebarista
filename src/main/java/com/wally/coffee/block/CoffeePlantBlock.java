@@ -196,7 +196,8 @@ public class CoffeePlantBlock extends VegetationBlock implements EntityBlock, Bo
     @Override
     public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state, BonemealSource source) {
         if (level.getBlockEntity(pos) instanceof CoffeePlantBlockEntity entity) {
-            GrowthSimulator.fertilize(entity.genetics(), entity.plant(), () -> EnvironmentSampler.pollenDonors(level, pos),
+            GrowthSimulator.fertilize(entity.genetics(), entity.plant(), EnvironmentSampler.sample(level, pos),
+                    () -> EnvironmentSampler.pollenDonors(level, pos),
                     new MinecraftRandom(random));
             update(level, pos, entity);
         }

@@ -71,6 +71,22 @@ class GrowthSimulatorTest {
     }
 
     @Test
+    void boneMealDoesNotSkipGrading() {
+        Environment awful = new Environment(1.8F, 0, false, false, Soil.POOR, 6, false);
+        Random random = new Random(4);
+        PlantState state = new PlantState();
+        state.stage = GrowthStage.MATURE;
+        while (!state.stage.harvestable()) {
+            GrowthSimulator.fertilize(ARABICA, state, awful, List::of, random);
+        }
+        assertTrue(state.samples > 0);
+        Harvest boneMealed = GrowthSimulator.harvest(ARABICA, state, new Random(2)).orElseThrow();
+        Harvest ideal = grow(ARABICA, IDEAL, List.of());
+        assertEquals(FruitGrade.DEFECTIVE, boneMealed.grade());
+        assertTrue(boneMealed.cherries() < ideal.cherries(), boneMealed.cherries() + " vs " + ideal.cherries());
+    }
+
+    @Test
     void offspringTraitsStayCloseToTheirParents() {
         Genetics low = new Genetics(Species.ARABICA, 1, 1, 1, 1, 1, 1, 0);
         Genetics high = new Genetics(Species.ARABICA, 10, 10, 10, 10, 10, 10, 3);

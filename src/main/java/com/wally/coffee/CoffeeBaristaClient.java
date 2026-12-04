@@ -1,5 +1,6 @@
 package com.wally.coffee;
 
+import com.wally.coffee.client.RoastLevelProperty;
 import com.wally.coffee.item.CoffeeText;
 import com.wally.coffee.registry.ModDataComponents;
 import com.wally.coffee.registry.ModItems;
@@ -8,12 +9,14 @@ import com.wally.coffee.sim.plant.FruitGrade;
 import com.wally.coffee.sim.plant.Genetics;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.neoforge.client.event.RegisterSelectItemModelPropertyEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
@@ -46,6 +49,12 @@ public class CoffeeBaristaClient {
         if (genetics != null) {
             event.getToolTip().addAll(CoffeeText.genetics(genetics));
         }
+    }
+
+    // Lets item models pick a look by roast level; see assets/coffeebarista/items/roasted_coffee.json
+    @SubscribeEvent
+    static void onRegisterSelectProperties(RegisterSelectItemModelPropertyEvent event) {
+        event.register(Identifier.fromNamespaceAndPath(CoffeeBarista.MODID, "roast_level"), RoastLevelProperty.TYPE);
     }
 
     @SubscribeEvent

@@ -22,12 +22,7 @@ public final class GrowthSimulator {
         double fit = fit(genetics, state, env);
         updateStressAndHealth(state, fit);
         updateDisease(genetics, state, env, random, diseaseEnabled);
-
-        if (state.stage == GrowthStage.FLOWERING || state.stage == GrowthStage.GREEN) {
-            state.qualitySum += qualityScore(genetics, state, env, fit);
-            state.fitSum += fit;
-            state.samples++;
-        }
+        sample(genetics, state, env, fit);
 
         // The harvest window runs on time alone, so poor conditions don't stretch it
         double rate = speed;
@@ -57,10 +52,24 @@ public final class GrowthSimulator {
         state.progress = 0;
     }
 
-    // Bone meal feeds the plant and nudges it along, but never past ripeness
-    public static void fertilize(Genetics genetics, PlantState state, Supplier<List<Genetics>> partners, RandomGenerator random) {
+    // While the fruit sets and fills, each step and each bone meal records how well the plant is doing, for the harvest
+    private static void sample(Genetics genetics, PlantState state, Environment env, double fit) {
+        if (state.stage == GrowthStage.FLOWERING || state.stage == GrowthStage.GREEN) {
+            state.qualitySum += qualityScore(genetics, state, env, fit);
+            state.fitSum += fit;
+            state.samples++;
+        }
+    }
+
+    /**
+     * Bone meal feeds the plant and nudges it along, but never past ripeness. It counts as a look at the plant like a
+     * random tick does, so fruit pushed along with bone meal is graded on where the plant stands.
+     */
+    public static void fertilize(Genetics genetics, PlantState state, Environment env, Supplier<List<Genetics>> partners,
+            RandomGenerator random) {
         state.nutrients = Math.min(100, state.nutrients + 40);
         if (!state.stage.harvestable()) {
+            sample(genetics, state, env, fit(genetics, state, env));
             advance(genetics, state, 1.5, partners, random);
         }
     }

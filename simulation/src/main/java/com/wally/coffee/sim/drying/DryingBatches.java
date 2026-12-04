@@ -1,8 +1,9 @@
 package com.wally.coffee.sim.drying;
 
+import java.util.Optional;
+
 import com.wally.coffee.sim.batch.CoffeeBatch;
 import com.wally.coffee.sim.plant.FruitGrade;
-import com.wally.coffee.sim.plant.Species;
 
 /**
  * Moves a lot between the coffee batch it travels as and the drying state it has on a rack. Numbers are rounded on the
@@ -20,19 +21,31 @@ public final class DryingBatches {
         return new DryingState(batch.moisture(), history.lowestMoisture(), history.spoilage());
     }
 
-    /** The batch a lot leaves the rack as. Its quality is judged from the cherries it was picked as. */
-    public static CoffeeBatch toBatch(DryingState state, Species species, FruitGrade source) {
-        DriedResult result = DryingSimulator.evaluate(state, source);
+    /**
+     * The quality a lot came to the rack with, before any drying: its batch's own score the first time, and the score
+     * its history remembers when it goes back on. Coffee dried before histories kept it starts from its source grade.
+     */
+    public static double startQuality(CoffeeBatch batch, Optional<DryingHistory> history) {
+        return history.isEmpty() ? batch.quality()
+                : history.get().startQuality().orElse(CoffeeBatch.startingQuality(batch.sourceGrade()));
+    }
+
+    /**
+     * The batch a lot leaves the rack as: {@code origin}, the batch it went on as, with its new moisture and with the
+     * drying damage taken from {@code startQuality}. Everything else carries forward.
+     */
+    public static CoffeeBatch toBatch(DryingState state, CoffeeBatch origin, double startQuality) {
+        DriedResult result = DryingSimulator.evaluate(state, startQuality);
         double quality = Math.floor(result.score());
-        if (result.grade() == FruitGrade.DEFECTIVE) {
+        if (result.defects().contains(DryingDefect.MOULDY)) {
             // Mould grades a lot defective whatever its score; the batch's grade comes from its quality, so cap that
             quality = Math.min(quality, CoffeeBatch.startingQuality(FruitGrade.DEFECTIVE));
         }
-        return new CoffeeBatch(species, source, round(state.moisture), quality);
+        return new CoffeeBatch(origin.species(), origin.sourceGrade(), round(state.moisture), quality, origin.roast());
     }
 
-    public static DryingHistory history(DryingState state) {
-        return new DryingHistory(Math.min(round(state.lowestMoisture), round(state.moisture)), round(state.spoilage));
+    public static DryingHistory history(DryingState state, double startQuality) {
+        return new DryingHistory(Math.min(round(state.lowestMoisture), round(state.moisture)), round(state.spoilage), startQuality);
     }
 
     /** Whether the rack did anything to the lot since it was put on. */
@@ -47,7 +60,7 @@ public final class DryingBatches {
     }
 
     public static boolean mouldy(DryingState state) {
-        return DryingSimulator.evaluate(state, FruitGrade.STANDARD).defects().contains(DryingDefect.MOULDY);
+        return DryingSimulator.mouldy(state);
     }
 
     private static double round(double value) {

@@ -54,6 +54,16 @@ public class DryingRackBlockEntity extends BlockEntity {
             return CoffeeBatches.fromCherries(this.cherries).orElseThrow();
         }
 
+        /** The quality the cherries had before they were first dried, which drying damage is taken from. */
+        public double startQuality() {
+            return DryingBatches.startQuality(this.origin(), Optional.ofNullable(this.cherries.get(ModDataComponents.DRYING.get())));
+        }
+
+        /** The batch the cherries would come off as now. */
+        public CoffeeBatch dried() {
+            return DryingBatches.toBatch(this.state, this.origin(), this.startQuality());
+        }
+
         public DryingStatus status() {
             return DryingSimulator.status(this.state);
         }
@@ -67,10 +77,9 @@ public class DryingRackBlockEntity extends BlockEntity {
             if (!DryingBatches.changed(CoffeeBatches.dryingState(this.cherries).orElseThrow(), this.state)) {
                 return this.cherries.copy();
             }
-            CoffeeBatch origin = this.origin();
             ItemStack dried = new ItemStack(ModItems.DRIED_CHERRIES.get(), this.cherries.getCount());
-            dried.set(ModDataComponents.BATCH.get(), DryingBatches.toBatch(this.state, origin.species(), origin.sourceGrade()));
-            dried.set(ModDataComponents.DRYING.get(), DryingBatches.history(this.state));
+            dried.set(ModDataComponents.BATCH.get(), this.dried());
+            dried.set(ModDataComponents.DRYING.get(), DryingBatches.history(this.state, this.startQuality()));
             return dried;
         }
     }
