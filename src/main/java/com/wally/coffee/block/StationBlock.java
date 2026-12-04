@@ -1,0 +1,81 @@
+package com.wally.coffee.block;
+
+import com.wally.coffee.registry.ModItems;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.phys.BlockHitResult;
+
+// The block side of a processing station: a block with a contents property that its block entity ticks and mirrors.
+// The loupe always reads a station rather than using it, and an empty hand takes off whatever the station holds.
+public abstract class StationBlock<C extends Enum<C> & StringRepresentable> extends Block implements EntityBlock {
+    protected StationBlock(BlockBehaviour.Properties properties) {
+        super(properties);
+    }
+
+    /** The contents property, which the block state shows. */
+    protected abstract EnumProperty<C> contentsProperty();
+
+    /** The contents value for an empty station. */
+    protected abstract C emptyContents();
+
+    protected abstract BlockEntityType<? extends StationBlockEntity<C>> blockEntityType();
+
+    /** Handles a stack used on the station, other than the loupe. Return {@link InteractionResult#TRY_WITH_EMPTY_HAND} to fall through to an empty hand. */
+    protected abstract InteractionResult useStackOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+            InteractionHand hand, BlockHitResult hit);
+
+    /** Takes off what the station holds, for an empty hand. Only called when there is something to take. */
+    protected abstract void takeOff(ServerLevel level, BlockPos pos, Player player);
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+        if (level.isClientSide() || type != this.blockEntityType()) {
+            return null;
+        }
+        return (ticking, pos, blockState, entity) -> ((StationBlockEntity<?>) entity).tick(ticking, pos);
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(this.contentsProperty());
+    }
+
+    @Override
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+            InteractionHand hand, BlockHitResult hit) {
+        if (stack.is(ModItems.COFFEE_LOUPE.get())) {
+            return InteractionResult.PASS;
+        }
+        return this.useStackOn(stack, state, level, pos, player, hand, hit);
+    }
+
+    // The block state is what the client knows, so it decides whether there is anything to take off
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (state.getValue(this.contentsProperty()) == this.emptyContents()) {
+            return InteractionResult.PASS;
+        }
+        if (level instanceof ServerLevel server) {
+            this.takeOff(server, pos, player);
+        }
+        return InteractionResult.SUCCESS;
+    }
+}

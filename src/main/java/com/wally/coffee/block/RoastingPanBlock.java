@@ -3,7 +3,6 @@ package com.wally.coffee.block;
 import java.util.Locale;
 
 import com.wally.coffee.registry.ModBlockEntities;
-import com.wally.coffee.registry.ModItems;
 import com.wally.coffee.sim.roast.RoastBatches;
 import com.wally.coffee.sim.roast.RoastHeat;
 import com.wally.coffee.sim.roast.RoastPhase;
@@ -24,13 +23,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -38,7 +34,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 // Roasts green coffee over the block below it: a campfire, magma, fire or lava. The beans' colour, smoke and popping
 // tell the player when to take them off; the block state carries what the client needs to show them.
-public class RoastingPanBlock extends Block implements EntityBlock {
+public class RoastingPanBlock extends StationBlock<RoastingPanBlock.Contents> {
     public static final EnumProperty<Contents> CONTENTS = EnumProperty.create("contents", Contents.class);
 
     // The pan itself; the handle sticks out past it
@@ -55,18 +51,18 @@ public class RoastingPanBlock extends Block implements EntityBlock {
     }
 
     @Override
-    @SuppressWarnings("unchecked")
-    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide() || type != ModBlockEntities.ROASTING_PAN.get()) {
-            return null;
-        }
-        BlockEntityTicker<RoastingPanBlockEntity> ticker = RoastingPanBlockEntity::serverTick;
-        return (BlockEntityTicker<T>) ticker;
+    protected EnumProperty<Contents> contentsProperty() {
+        return CONTENTS;
     }
 
     @Override
-    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(CONTENTS);
+    protected Contents emptyContents() {
+        return Contents.EMPTY;
+    }
+
+    @Override
+    protected BlockEntityType<RoastingPanBlockEntity> blockEntityType() {
+        return ModBlockEntities.ROASTING_PAN.get();
     }
 
     @Override
@@ -75,12 +71,8 @@ public class RoastingPanBlock extends Block implements EntityBlock {
     }
 
     @Override
-    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+    protected InteractionResult useStackOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
             InteractionHand hand, BlockHitResult hit) {
-        // Let the loupe inspect the roast rather than take the beans off
-        if (stack.is(ModItems.COFFEE_LOUPE.get())) {
-            return InteractionResult.PASS;
-        }
         if (RoastingPanBlockEntity.roastable(stack).isPresent()) {
             if (state.getValue(CONTENTS) != Contents.EMPTY) {
                 // Already roasting. Holding use repeats every few ticks, so this must not fall through to taking the
@@ -97,23 +89,17 @@ public class RoastingPanBlock extends Block implements EntityBlock {
             return InteractionResult.SUCCESS;
         }
         // Only an empty hand takes the beans off, so a stray click with a tool or block can't end a roast
-        return stack.isEmpty() ? super.useItemOn(stack, state, level, pos, player, hand, hit) : InteractionResult.PASS;
+        return stack.isEmpty() ? InteractionResult.TRY_WITH_EMPTY_HAND : InteractionResult.PASS;
     }
 
-    // An empty hand takes the beans off, however far they have got
     @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        // The block state is what the client knows, so it decides whether there is anything in the pan
-        if (state.getValue(CONTENTS) == Contents.EMPTY) {
-            return InteractionResult.PASS;
-        }
-        if (level instanceof ServerLevel && level.getBlockEntity(pos) instanceof RoastingPanBlockEntity pan) {
+    protected void takeOff(ServerLevel level, BlockPos pos, Player player) {
+        if (level.getBlockEntity(pos) instanceof RoastingPanBlockEntity pan) {
             pan.take().ifPresent(taken -> {
                 Block.popResource(level, pos, taken);
                 level.playSound(null, pos, SoundEvents.ITEM_FRAME_REMOVE_ITEM, SoundSource.BLOCKS, 1.0F, 0.7F);
             });
         }
-        return InteractionResult.SUCCESS;
     }
 
     // Steam, popping and smoke, only while the pan is over heat
