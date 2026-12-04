@@ -12,6 +12,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.Optional;
 
+import com.wally.coffee.sim.grind.Grind;
+import com.wally.coffee.sim.grind.GrindSize;
 import com.wally.coffee.sim.plant.FruitGrade;
 import com.wally.coffee.sim.plant.Species;
 import com.wally.coffee.sim.roast.Roast;
@@ -73,6 +75,18 @@ class CoffeeBatchTest {
         assertEquals(Optional.of(medium), roasted.roast());
         assertEquals(green.quality() - 3, roasted.quality());
         assertNotEquals(green.withMoisture(1.5).adjustQuality(-3), roasted, "a roasted batch never stacks with an unroasted one");
+    }
+
+    @Test
+    void aGrindStaysWithTheBatchThroughLaterSteps() {
+        Roast medium = new Roast(RoastOutcome.MEDIUM, RoastDefect.NONE, 1.5);
+        CoffeeBatch roasted = CoffeeBatch.fromCherries(Species.ARABICA, FruitGrade.FINE).withMoisture(1.5).withRoast(medium);
+        assertTrue(roasted.grind().isEmpty(), "whole beans are unground");
+        Grind grind = new Grind(GrindSize.MEDIUM, 76);
+        CoffeeBatch ground = roasted.withGrind(grind).adjustQuality(-2).withMoisture(2);
+        assertEquals(Optional.of(grind), ground.grind());
+        assertEquals(Optional.of(medium), ground.roast());
+        assertNotEquals(roasted.adjustQuality(-2).withMoisture(2), ground, "ground coffee never stacks with whole beans");
     }
 
     @Test

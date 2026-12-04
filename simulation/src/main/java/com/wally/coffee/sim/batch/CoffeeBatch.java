@@ -3,6 +3,7 @@ package com.wally.coffee.sim.batch;
 import java.util.Objects;
 import java.util.Optional;
 
+import com.wally.coffee.sim.grind.Grind;
 import com.wally.coffee.sim.plant.FruitGrade;
 import com.wally.coffee.sim.plant.Species;
 import com.wally.coffee.sim.roast.Roast;
@@ -23,8 +24,10 @@ import com.wally.coffee.sim.roast.Roast;
  * @param moisture    water content in percent of the batch's weight, from 0 to 100
  * @param quality     overall quality score from 0 to 100, on the same scale as {@link FruitGrade#fromScore}
  * @param roast       how the beans were roasted; empty until they come off a roasting pan
+ * @param grind       how the beans were ground; empty until they go through a grinder, which only takes roasted coffee
  */
-public record CoffeeBatch(Species species, FruitGrade sourceGrade, double moisture, double quality, Optional<Roast> roast) {
+public record CoffeeBatch(Species species, FruitGrade sourceGrade, double moisture, double quality, Optional<Roast> roast,
+        Optional<Grind> grind) {
     public static final double MIN_PERCENT = 0;
     public static final double MAX_PERCENT = 100;
     // Ripe coffee cherries are roughly 60% water when picked
@@ -36,11 +39,12 @@ public record CoffeeBatch(Species species, FruitGrade sourceGrade, double moistu
         moisture = percent(moisture, "moisture");
         quality = percent(quality, "quality");
         Objects.requireNonNull(roast, "roast");
+        Objects.requireNonNull(grind, "grind");
     }
 
     /** A batch that hasn't been roasted. */
     public CoffeeBatch(Species species, FruitGrade sourceGrade, double moisture, double quality) {
-        this(species, sourceGrade, moisture, quality, Optional.empty());
+        this(species, sourceGrade, moisture, quality, Optional.empty(), Optional.empty());
     }
 
     /** A batch of freshly picked cherries. */
@@ -63,18 +67,24 @@ public record CoffeeBatch(Species species, FruitGrade sourceGrade, double moistu
 
     /** The batch after it has gained or lost water; everything else carries forward. */
     public CoffeeBatch withMoisture(double moisture) {
-        return new CoffeeBatch(this.species, this.sourceGrade, Math.clamp(moisture, MIN_PERCENT, MAX_PERCENT), this.quality, this.roast);
+        return new CoffeeBatch(this.species, this.sourceGrade, Math.clamp(moisture, MIN_PERCENT, MAX_PERCENT), this.quality, this.roast,
+                this.grind);
     }
 
     /** The batch after a step improved (positive) or damaged (negative) it, kept within 0 to 100. */
     public CoffeeBatch adjustQuality(double change) {
         return new CoffeeBatch(this.species, this.sourceGrade, this.moisture, Math.clamp(this.quality + change, MIN_PERCENT, MAX_PERCENT),
-                this.roast);
+                this.roast, this.grind);
     }
 
     /** The batch once it has been roasted; everything else carries forward. */
     public CoffeeBatch withRoast(Roast roast) {
-        return new CoffeeBatch(this.species, this.sourceGrade, this.moisture, this.quality, Optional.of(roast));
+        return new CoffeeBatch(this.species, this.sourceGrade, this.moisture, this.quality, Optional.of(roast), this.grind);
+    }
+
+    /** The batch once it has been ground; everything else carries forward. */
+    public CoffeeBatch withGrind(Grind grind) {
+        return new CoffeeBatch(this.species, this.sourceGrade, this.moisture, this.quality, this.roast, Optional.of(grind));
     }
 
     /** The grade the batch is worth now, which may differ from the cherries it started as. */
