@@ -1,0 +1,40 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "coffeebarista:roast_level",
+    "cases": [
+      {
+        "when": "light",
+        "model": {
+          "type": "minecraft:model",
+          "model": "coffeebarista:item/ground_coffee_light"
+        }
+      },
+      {
+        "when": "medium",
+        "model": {
+          "type": "minecraft:model",
+          "model": "coffeebarista:item/ground_coffee_medium"
+        }
+      },
+      {
+        "when": "dark",
+        "model": {
+          "type": "minecraft:model",
+          "model": "coffeebarista:item/ground_coffee_dark"
+        }
+      },
+      {
+        "when": "defective",
+        "model": {
+          "type": "minecraft:model",
+          "model": "coffeebarista:item/ground_coffee_defective"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "coffeebarista:item/ground_coffee_medium"
+    }
+  }
+}

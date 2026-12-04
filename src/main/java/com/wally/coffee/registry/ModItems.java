@@ -20,6 +20,7 @@ public final class ModItems {
 
     public static final DeferredItem<BlockItem> DRYING_RACK = ITEMS.registerSimpleBlockItem("drying_rack", ModBlocks.DRYING_RACK);
     public static final DeferredItem<BlockItem> ROASTING_PAN = ITEMS.registerSimpleBlockItem("roasting_pan", ModBlocks.ROASTING_PAN);
+    public static final DeferredItem<BlockItem> HAND_GRINDER = ITEMS.registerSimpleBlockItem("hand_grinder", ModBlocks.HAND_GRINDER);
 
     // Items
     public static final DeferredItem<Item> EXAMPLE_ITEM = ITEMS.registerSimpleItem("example_item", p -> p.food(new FoodProperties.Builder()
@@ -45,6 +46,9 @@ public final class ModItems {
 
     // Beans off the roasting pan. The roast travels in the coffee batch component, which also picks the item's look.
     public static final DeferredItem<Item> ROASTED_COFFEE = ITEMS.registerSimpleItem("roasted_coffee");
+
+    // Roasted coffee through the hand grinder. The grind joins the roast in the coffee batch component, ready for brewing.
+    public static final DeferredItem<Item> GROUND_COFFEE = ITEMS.registerSimpleItem("ground_coffee");
 
     public static final DeferredItem<CoffeeLoupeItem> COFFEE_LOUPE = ITEMS.registerItem("coffee_loupe", CoffeeLoupeItem::new, p -> p.stacksTo(1));
 

@@ -1,0 +1,25 @@
+{
+  "textures": {
+    "particle": "coffeebarista:block/roasting_pan_beans_developing",
+    "beans": "coffeebarista:block/roasting_pan_beans_developing"
+  },
+  "elements": [
+    {
+      "from": [
+        5.5,
+        8,
+        5.5
+      ],
+      "to": [
+        10.5,
+        8.75,
+        10.5
+      ],
+      "faces": {
+        "up": {
+          "texture": "#beans"
+        }
+      }
+    }
+  ]
+}

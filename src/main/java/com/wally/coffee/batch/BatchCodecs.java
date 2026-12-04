@@ -11,6 +11,8 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.wally.coffee.plant.PlantCodecs;
 import com.wally.coffee.sim.batch.CoffeeBatch;
 import com.wally.coffee.sim.drying.DryingHistory;
+import com.wally.coffee.sim.grind.Grind;
+import com.wally.coffee.sim.grind.GrindSize;
 import com.wally.coffee.sim.plant.FruitGrade;
 import com.wally.coffee.sim.plant.Species;
 import com.wally.coffee.sim.roast.Roast;
@@ -42,16 +44,34 @@ public final class BatchCodecs {
             ByteBufCodecs.DOUBLE, Roast::development,
             Roast::new);
 
+    // {size: "medium", consistency: 74.0d}
+    public static final Codec<Grind> GRIND = RecordCodecBuilder.create(i -> i.group(
+            PlantCodecs.enumCodec(GrindSize.values(), GrindSize::id).fieldOf("size").forGetter(Grind::size),
+            Codec.doubleRange(Grind.MIN_CONSISTENCY, Grind.MAX_CONSISTENCY).fieldOf("consistency").forGetter(Grind::consistency)
+    ).apply(i, Grind::new));
+
+    private static final StreamCodec<ByteBuf, Grind> GRIND_STREAM = StreamCodec.composite(
+            ordinal(GrindSize.values()), Grind::size,
+            ByteBufCodecs.DOUBLE, Grind::consistency,
+            Grind::new);
+
     // {species: "arabica", source_grade: "fine", moisture: 11.5d, quality: 70.0d}
     // Quality may be left out (in commands or data packs): the batch then starts from its source grade.
     // Roasted coffee adds roast: {...}; batches saved before roasting existed have none and load as unroasted.
-    public static final Codec<CoffeeBatch> BATCH = RecordCodecBuilder.create(i -> i.group(
-            PlantCodecs.SPECIES.fieldOf("species").forGetter(CoffeeBatch::species),
-            PlantCodecs.FRUIT_GRADE.fieldOf("source_grade").forGetter(CoffeeBatch::sourceGrade),
-            PERCENT.fieldOf("moisture").forGetter(CoffeeBatch::moisture),
-            addedLater("quality", PERCENT).forGetter(batch -> Optional.of(batch.quality())),
-            addedLater("roast", ROAST).forGetter(CoffeeBatch::roast)
-    ).apply(i, BatchCodecs::restore));
+    // Ground coffee adds grind: {...} in the same way.
+    // A grind without a roast is refused as bad data, like a roast whose defect doesn't match its outcome.
+    private record BatchFields(Species species, FruitGrade sourceGrade, double moisture, Optional<Double> quality,
+            Optional<Roast> roast, Optional<Grind> grind) {}
+
+    public static final Codec<CoffeeBatch> BATCH = RecordCodecBuilder.<BatchFields>create(i -> i.group(
+            PlantCodecs.SPECIES.fieldOf("species").forGetter(BatchFields::species),
+            PlantCodecs.FRUIT_GRADE.fieldOf("source_grade").forGetter(BatchFields::sourceGrade),
+            PERCENT.fieldOf("moisture").forGetter(BatchFields::moisture),
+            addedLater("quality", PERCENT).forGetter(BatchFields::quality),
+            addedLater("roast", ROAST).forGetter(BatchFields::roast),
+            addedLater("grind", GRIND).forGetter(BatchFields::grind)
+    ).apply(i, BatchFields::new)).comapFlatMap(BatchCodecs::restore, batch -> new BatchFields(batch.species(),
+            batch.sourceGrade(), batch.moisture(), Optional.of(batch.quality()), batch.roast(), batch.grind()));
 
     public static final StreamCodec<ByteBuf, CoffeeBatch> BATCH_STREAM = StreamCodec.composite(
             ordinal(Species.values()), CoffeeBatch::species,
@@ -59,6 +79,7 @@ public final class BatchCodecs {
             ByteBufCodecs.DOUBLE, CoffeeBatch::moisture,
             ByteBufCodecs.DOUBLE, CoffeeBatch::quality,
             addedLater(ROAST_STREAM), CoffeeBatch::roast,
+            addedLater(GRIND_STREAM), CoffeeBatch::grind,
             CoffeeBatch::new);
 
     // {lowest_moisture: 10.4d, spoilage: 1.2d, start_quality: 70.0d}
@@ -90,9 +111,14 @@ public final class BatchCodecs {
         return value.isPresent() ? Optional.of(value.getAsDouble()) : Optional.empty();
     }
 
-    private static CoffeeBatch restore(Species species, FruitGrade sourceGrade, double moisture, Optional<Double> quality,
-            Optional<Roast> roast) {
-        return new CoffeeBatch(species, sourceGrade, moisture, quality.orElseGet(() -> CoffeeBatch.startingQuality(sourceGrade)), roast);
+    // A batch saved without a quality starts from its source grade
+    private static DataResult<CoffeeBatch> restore(BatchFields fields) {
+        try {
+            return DataResult.success(new CoffeeBatch(fields.species(), fields.sourceGrade(), fields.moisture(),
+                    fields.quality().orElseGet(() -> CoffeeBatch.startingQuality(fields.sourceGrade())), fields.roast(), fields.grind()));
+        } catch (IllegalArgumentException e) {
+            return DataResult.error(e::getMessage);
+        }
     }
 
     // Roast's constructor refuses a defect that doesn't match the outcome; report that as bad data rather than throw

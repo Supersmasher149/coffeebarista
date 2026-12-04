@@ -3,6 +3,7 @@ package com.wally.coffee.sim.batch;
 import java.util.Objects;
 import java.util.Optional;
 
+import com.wally.coffee.sim.grind.Grind;
 import com.wally.coffee.sim.plant.FruitGrade;
 import com.wally.coffee.sim.plant.Species;
 import com.wally.coffee.sim.roast.Roast;
@@ -13,8 +14,8 @@ import com.wally.coffee.sim.roast.Roast;
  *
  * <p>Quality carries forward: each processing step changes the batch through its {@code with} methods (or
  * {@link #adjustQuality}), which keep every other attribute. A batch made from another batch must be derived this way,
- * never rebuilt through a constructor, so attributes added by later stages can't be dropped. {@link #sourceGrade} never changes, so a finished cup can
- * still name the cherries it came from.
+ * never rebuilt through a constructor, so attributes added by later stages can't be dropped. {@link #sourceGrade} never
+ * changes, so a finished cup can still name the cherries it came from.
  *
  * <p>Later stages add their own attributes (roast, grind, brew) as new components of this record. Each must have a
  * "not yet" value, such as an empty {@code Optional}, so batches saved before that stage existed keep loading. A new
@@ -26,8 +27,10 @@ import com.wally.coffee.sim.roast.Roast;
  * @param moisture    water content in percent of the batch's weight, from 0 to 100
  * @param quality     overall quality score from 0 to 100, on the same scale as {@link FruitGrade#fromScore}
  * @param roast       how the beans were roasted; empty until they come off a roasting pan
+ * @param grind       how the beans were ground; empty until they go through a grinder, which only takes roasted coffee
  */
-public record CoffeeBatch(Species species, FruitGrade sourceGrade, double moisture, double quality, Optional<Roast> roast) {
+public record CoffeeBatch(Species species, FruitGrade sourceGrade, double moisture, double quality, Optional<Roast> roast,
+        Optional<Grind> grind) {
     public static final double MIN_PERCENT = 0;
     public static final double MAX_PERCENT = 100;
     // Ripe coffee cherries are roughly 60% water when picked
@@ -39,11 +42,15 @@ public record CoffeeBatch(Species species, FruitGrade sourceGrade, double moistu
         moisture = percent(moisture, "moisture");
         quality = percent(quality, "quality");
         Objects.requireNonNull(roast, "roast");
+        Objects.requireNonNull(grind, "grind");
+        if (grind.isPresent() && roast.isEmpty()) {
+            throw new IllegalArgumentException("only roasted coffee can be ground");
+        }
     }
 
     /** A batch that has been through no processing stage yet. To change an existing batch, use its {@code with} methods. */
     public CoffeeBatch(Species species, FruitGrade sourceGrade, double moisture, double quality) {
-        this(species, sourceGrade, moisture, quality, Optional.empty());
+        this(species, sourceGrade, moisture, quality, Optional.empty(), Optional.empty());
     }
 
     /** A batch of freshly picked cherries. */
@@ -90,6 +97,13 @@ public record CoffeeBatch(Species species, FruitGrade sourceGrade, double moistu
         return builder.build();
     }
 
+    /** The batch once it has been ground; everything else carries forward. Only roasted coffee can be ground. */
+    public CoffeeBatch withGrind(Grind grind) {
+        Builder builder = this.toBuilder();
+        builder.grind = Optional.of(Objects.requireNonNull(grind, "grind"));
+        return builder.build();
+    }
+
     /** The grade the batch is worth now, which may differ from the cherries it started as. */
     public FruitGrade grade() {
         return FruitGrade.fromScore(this.quality);
@@ -102,6 +116,7 @@ public record CoffeeBatch(Species species, FruitGrade sourceGrade, double moistu
         builder.moisture = this.moisture;
         builder.quality = this.quality;
         builder.roast = this.roast;
+        builder.grind = this.grind;
         return builder;
     }
 
@@ -112,9 +127,10 @@ public record CoffeeBatch(Species species, FruitGrade sourceGrade, double moistu
         private double moisture;
         private double quality;
         private Optional<Roast> roast;
+        private Optional<Grind> grind;
 
         private CoffeeBatch build() {
-            return new CoffeeBatch(this.species, this.sourceGrade, this.moisture, this.quality, this.roast);
+            return new CoffeeBatch(this.species, this.sourceGrade, this.moisture, this.quality, this.roast, this.grind);
         }
     }
 

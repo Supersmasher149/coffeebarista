@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "coffeebarista:hand_grinder"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "coffeebarista:blocks/hand_grinder"
+}

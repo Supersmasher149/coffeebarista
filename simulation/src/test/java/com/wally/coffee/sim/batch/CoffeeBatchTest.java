@@ -18,6 +18,8 @@ import java.util.Set;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 
+import com.wally.coffee.sim.grind.Grind;
+import com.wally.coffee.sim.grind.GrindSize;
 import com.wally.coffee.sim.plant.FruitGrade;
 import com.wally.coffee.sim.plant.Species;
 import com.wally.coffee.sim.roast.Roast;
@@ -82,6 +84,18 @@ class CoffeeBatchTest {
     }
 
     @Test
+    void aGrindStaysWithTheBatchThroughLaterSteps() {
+        Roast medium = new Roast(RoastOutcome.MEDIUM, RoastDefect.NONE, 1.5);
+        CoffeeBatch roasted = CoffeeBatch.fromCherries(Species.ARABICA, FruitGrade.FINE).withMoisture(1.5).withRoast(medium);
+        assertTrue(roasted.grind().isEmpty(), "whole beans are unground");
+        Grind grind = new Grind(GrindSize.MEDIUM, 76);
+        CoffeeBatch ground = roasted.withGrind(grind).adjustQuality(-2).withMoisture(2);
+        assertEquals(Optional.of(grind), ground.grind());
+        assertEquals(Optional.of(medium), ground.roast());
+        assertNotEquals(roasted.adjustQuality(-2).withMoisture(2), ground, "ground coffee never stacks with whole beans");
+    }
+
+    @Test
     void aRoastsDefectMatchesItsOutcome() {
         assertThrows(IllegalArgumentException.class, () -> new Roast(RoastOutcome.MEDIUM, RoastDefect.BURNT, 5));
         assertThrows(IllegalArgumentException.class, () -> new Roast(RoastOutcome.DEFECTIVE, RoastDefect.NONE, 5));
@@ -129,6 +143,7 @@ class CoffeeBatchTest {
     private static final CoffeeBatch EVERYTHING = CoffeeBatch.fromCherries(Species.ROBUSTA, FruitGrade.FINE)
             .withMoisture(1.6)
             .withRoast(new Roast(RoastOutcome.MEDIUM, RoastDefect.NONE, 1.42))
+            .withGrind(new Grind(GrindSize.MEDIUM, 76))
             .adjustQuality(-4);
 
     @Test
@@ -145,7 +160,8 @@ class CoffeeBatchTest {
         Map<String, UnaryOperator<CoffeeBatch>> steps = Map.of(
                 "moisture", batch -> batch.withMoisture(9),
                 "quality", batch -> batch.withQuality(33),
-                "roast", batch -> batch.withRoast(new Roast(RoastOutcome.DARK, RoastDefect.NONE, 3.1)));
+                "roast", batch -> batch.withRoast(new Roast(RoastOutcome.DARK, RoastDefect.NONE, 3.1)),
+                "grind", batch -> batch.withGrind(new Grind(GrindSize.COARSE, 61)));
         Set<String> names = Arrays.stream(CoffeeBatch.class.getRecordComponents()).map(RecordComponent::getName)
                 .collect(Collectors.toSet());
         for (Map.Entry<String, UnaryOperator<CoffeeBatch>> step : steps.entrySet()) {
@@ -161,6 +177,14 @@ class CoffeeBatchTest {
                 }
             }
         }
+    }
+
+    @Test
+    void onlyRoastedCoffeeCanBeGround() {
+        CoffeeBatch green = CoffeeBatch.fromCherries(Species.ARABICA, FruitGrade.FINE).withMoisture(11);
+        assertThrows(IllegalArgumentException.class, () -> green.withGrind(new Grind(GrindSize.FINE, 54)));
+        assertThrows(IllegalArgumentException.class, () -> new CoffeeBatch(Species.ARABICA, FruitGrade.FINE, 11, 70,
+                Optional.empty(), Optional.of(new Grind(GrindSize.FINE, 54))));
     }
 
     @Test

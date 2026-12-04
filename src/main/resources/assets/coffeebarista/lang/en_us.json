@@ -100,5 +100,21 @@
   "coffeebarista.roast.beans": "%s green coffee, %s: %s°C after %ss, %s%% moisture",
   "coffeebarista.roast.still_green": "Still green coffee if taken off now",
   "coffeebarista.roast.preview": "If taken off now: %s, %s",
-  "coffeebarista.roast.busy": "The pan is already roasting. Take the beans off with an empty hand."
+  "coffeebarista.roast.busy": "The pan is already roasting. Take the beans off with an empty hand.",
+  "block.coffeebarista.hand_grinder": "Hand Grinder",
+  "item.coffeebarista.ground_coffee": "Ground Coffee",
+  "coffeebarista.grind.size.coarse": "Coarse",
+  "coffeebarista.grind.size.medium": "Medium",
+  "coffeebarista.grind.size.fine": "Fine",
+  "coffeebarista.grind.line": "%s grind, %s%% even",
+  "coffeebarista.grind.set": "Grind size: %s",
+  "coffeebarista.grind.idle": "Set to %s. Add roasted coffee, or sneak to change the grind size.",
+  "coffeebarista.grind.progress": "Grinding: %s of %s turns",
+  "coffeebarista.grind.done": "Ground %s",
+  "coffeebarista.grind.full": "The grinder holds %s roasted coffee at most.",
+  "coffeebarista.grind.busy": "The grinder is busy. Turn the crank with an empty hand, or sneak to take the beans out.",
+  "coffeebarista.grind.setting": "Grind size: %s",
+  "coffeebarista.grind.empty": "Nothing in the hopper. Use roasted coffee on it.",
+  "coffeebarista.grind.load": "%s roasted coffee, %s: %s of %s turns",
+  "coffeebarista.grind.preview": "Will come out: %s"
 }

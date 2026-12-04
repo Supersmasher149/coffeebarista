@@ -3,6 +3,7 @@ package com.wally.coffee.registry;
 import com.wally.coffee.CoffeeBarista;
 import com.wally.coffee.block.CoffeePlantBlock;
 import com.wally.coffee.block.DryingRackBlock;
+import com.wally.coffee.block.HandGrinderBlock;
 import com.wally.coffee.block.RoastingPanBlock;
 import com.wally.coffee.sim.plant.Species;
 
@@ -33,6 +34,9 @@ public final class ModBlocks {
 
     public static final DeferredBlock<RoastingPanBlock> ROASTING_PAN = BLOCKS.registerBlock("roasting_pan", RoastingPanBlock::new,
             p -> p.mapColor(MapColor.METAL).strength(2.0F).requiresCorrectToolForDrops().sound(SoundType.LANTERN).noOcclusion());
+
+    public static final DeferredBlock<HandGrinderBlock> HAND_GRINDER = BLOCKS.registerBlock("hand_grinder", HandGrinderBlock::new,
+            p -> p.mapColor(MapColor.WOOD).strength(1.5F).sound(SoundType.WOOD).noOcclusion().ignitedByLava());
 
     private ModBlocks() {}
 

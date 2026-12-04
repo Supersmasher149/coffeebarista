@@ -20,7 +20,7 @@ Roasting and grinding
 - [x] MVP-013: Roasting pan block — one charge of up to 16 green coffee, heated by the block below (magma, campfire, soul campfire, fire or lava); the loupe previews the roast.
 - [x] MVP-014: Temperature and roast development simulation — the pan steps the roast every tick; the beans' colour, smoke and popping show each phase.
 - [x] MVP-015: Light, medium, dark and defective outcomes — roasted coffee carries the roast and its quality in its coffee batch, and looks as dark as it was roasted.
-- [ ] MVP-016: Hand grinder and basic grind attributes
+- [x] MVP-016: Hand grinder and basic grind attributes — the hand grinder grinds up to 16 roasted coffee coarse, medium or fine; ground coffee carries the size and a consistency that depends on the setting and the roast.
 
 Brewing and consumption
 - [ ] MVP-017: Basic pour-over brewer
