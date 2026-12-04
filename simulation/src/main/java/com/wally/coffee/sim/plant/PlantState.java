@@ -27,6 +27,7 @@ public final class PlantState {
         return PlantCondition.HEALTHY;
     }
 
+    // Every way through FLOWERING and GREEN samples, so the defaults only cover plants saved before that was true
     public double averageQuality() {
         return this.samples == 0 ? 50 : this.qualitySum / this.samples;
     }
