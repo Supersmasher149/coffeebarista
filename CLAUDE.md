@@ -1,0 +1,72 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project
+
+CoffeeBarista (`coffeebarista`) is a Minecraft 26.3 mod on NeoForge, built with the ModDevGradle plugin (`net.neoforged.moddev`). It is still essentially the NeoForge MDK template: the blocks, items, tab and config values are `example_*` placeholders. `README.md` and `TEMPLATE_LICENSE.txt` come from the template; the mod's own license is `mod_license` in `gradle.properties`.
+
+Docs: https://docs.neoforged.net/
+
+## Commands
+
+`gradlew` is not currently executable, so run `chmod +x gradlew` once or use `sh gradlew`.
+
+```sh
+./gradlew build                  # compile and package the jar into build/libs (what CI runs)
+./gradlew runClient              # launch the game with the mod
+./gradlew runServer              # dedicated server (--nogui)
+./gradlew runGameTestServer      # run all registered gametests, then exit
+./gradlew runData                # data generation into src/generated/resources
+./gradlew --refresh-dependencies # fix missing or stale libraries
+./gradlew clean
+```
+
+The code targets Java 25 (Gradle toolchain, resolved through the foojay plugin; CI uses Temurin 25). The wrapper is Gradle 9.2.1. Gradle 9.2.1 cannot run on JDK 27, the local default (`Unsupported class file major version 71`). Set `JAVA_HOME` to a JDK 25 or older to launch it, e.g. the JDK 21 under `~/.gradle/jdks/`.
+
+There is no linter.
+
+**Unit tests** (JUnit, `simulation/src/test/java`) cover the growth rules and run without Minecraft on the classpath:
+
+```sh
+./gradlew :simulation:test
+./gradlew :simulation:test --tests 'com.wally.coffee.sim.plant.GrowthSimulatorTest.robustaNeedsAPartnerToFruitWell'
+```
+
+**Gametests** (`com.wally.coffee.gametest.CoffeeGameTests`) cover in-world behavior: `./gradlew runGameTestServer` runs them all headlessly; also read the log for data loading errors. To run one, use `/test run coffeebarista:<name>` inside `runClient` or `runServer`. A new test is added with a `test(...)` line in the static block.
+
+## Architecture
+
+**Properties drive the metadata.** `gradle.properties` holds the Minecraft and NeoForge versions (which must agree) and the mod id, name, version, license and group. The `generateModMetadata` task expands them into `src/main/templates/META-INF/neoforge.mods.toml`. Edit that template, not the output under `build/`. A new `${...}` placeholder also needs an entry in `replaceProperties` in `build.gradle`. `mod_id` must match `CoffeeBarista.MODID`, and the assets namespace directory must match both.
+
+**Two entry points in `com.wally.coffee`:**
+- `CoffeeBarista` is the common `@Mod` class, loaded on both sides. Its constructor wires up the registries, config and listeners.
+- `CoffeeBaristaClient` is `@Mod(dist = Dist.CLIENT)`. Client-only code (anything touching `net.minecraft.client`) belongs here or in other client-only classes, otherwise dedicated servers crash.
+
+**Registration lives in `com.wally.coffee.registry`.** `ModBlocks`, `ModItems` and `ModCreativeTabs` each own a private `DeferredRegister`, expose entries as `public static final` fields, and have a `register(modEventBus)` method called from the `CoffeeBarista` constructor. Block items go in `ModItems`. Additions to vanilla creative tabs go in `ModCreativeTabs.addToVanillaTabs`. `ModDataComponents` and `ModBlockEntities` follow the same pattern. A new registry type gets its own class following the same pattern, and must be added to the constructor.
+
+**Coffee plants** are split in three layers:
+- `simulation/src/main/java/com/wally/coffee/sim/plant/` holds the rules (`GrowthSimulator`, `Genetics`, `PlantState`, `Environment`, stage durations in `GrowthStage`). The `:simulation` subproject uses only the JDK at runtime and is bundled into the mod JAR.
+- `block/` connects them to the game. `CoffeePlantBlockEntity` owns the genetics and state, `EnvironmentSampler` reads the surroundings, and `CoffeePlantBlock` steps the simulation on random ticks (so unloaded plants pause) and handles interaction. After changing a `PlantState`, call `CoffeePlantBlock.update`, which saves it and mirrors `stage` and `condition` into the block state. The rest of the state is not synced to clients.
+- `com.wally.coffee.plant.PlantCodecs` keeps the Minecraft save and item component codecs in the mod. Genetics travel as the `coffeebarista:genetics` data component: beans (the `BlockItem`s that plant the shrubs) -> block entity -> harvested cherries -> beans again through a `crafting_transmute` recipe, which copies components. Breaking a plant returns it through the loot table.
+
+A `useItemOn` result of `TRY_WITH_EMPTY_HAND` picks ripe cherries, so items that should act on a plant themselves must return `PASS` there.
+
+The block textures and blockstate variants (every `stage` x `condition`) are generated placeholders.
+
+**Two event buses.** Lifecycle and registration events (setup, creative tab contents) go on the mod bus passed to the constructor. Gameplay events such as `ServerStartingEvent` go on `NeoForge.EVENT_BUS`.
+
+**Config.** `Config` builds a single `ModConfigSpec`, registered in the `CoffeeBarista` constructor as `ModConfig.Type.LOCAL`. The client class exposes it through NeoForge's `ConfigurationScreen`. Each new option needs a `coffeebarista.configuration.<key>` entry in `en_us.json`. The existing `section.coffeebarista.common.toml` keys name a `common` file while the registered type is `LOCAL`; check the config screen titles if you touch this.
+
+**Resources.** Hand-written assets go in `src/main/resources`. Datagen writes to `src/generated/resources`, which is also on the resource path; don't hand-edit it. No data providers are registered yet. An item needs `items/<id>.json`, `models/item/<id>.json`, `textures/item/<id>.png` and a lang entry (see `arabica_beans`). Recipes, loot tables and block tags (soil types: `supports_coffee`, `rich_coffee_soil`, `poor_coffee_soil`) are hand-written under `src/main/resources/data`. The example block and item have no models or textures.
+
+
+## Design pillars
+Pillar	Requirement
+Simulation depth	Every production stage meaningfully affects the finished product.
+Accessibility	Players can produce ordinary coffee without understanding the underlying mathematics.
+Mastery	Exceptional coffee requires experimentation, knowledge and equipment.
+Automation	Every major production stage can eventually be automated.
+Player expression	Players can develop unique cultivars, roast profiles, blends and brands.
+Minecraft compatibility	Mechanics should feel appropriate within a survival world.
+Performance	Large farms and factories must remain viable on multiplayer servers.

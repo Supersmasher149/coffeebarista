@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>CoffeeBarista — Class architecture</title>
+  <style>
+    :root {
+      --ink: #202822;
+      --muted: #505f54;
+      --paper: #f7f5ee;
+      --card: #fffefa;
+      --line: #d8dfd3;
+      --green: #24583f;
+      --leaf: #e8f2e7;
+      --clay: #85442f;
+      --peach: #f8eae0;
+      --edge: #627666;
+      --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--paper);
+      font: 1rem/1.6 system-ui, sans-serif;
+    }
+    a { color: var(--green); text-underline-offset: .2em; }
+    a:focus-visible, [tabindex]:focus-visible {
+      outline: 2px solid var(--clay);
+      outline-offset: 4px;
+    }
+    header { background: #18392b; color: #f3f6eb; }
+    .wrap { width: min(74rem, calc(100% - 2rem)); margin-inline: auto; }
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 2rem;
+      align-items: center;
+      padding-block: clamp(2.5rem, 7vw, 5.5rem) 2rem;
+    }
+    .eyebrow, .number, .step-name, .svg-kicker, .scope {
+      font: 700 .75rem/1.4 var(--mono);
+      letter-spacing: .11em;
+      text-transform: uppercase;
+    }
+    .eyebrow { color: #c9dfae; }
+    h1, h2 { font-family: Georgia, serif; line-height: 1.07; font-weight: 400; }
+    h1 { margin: .4rem 0 .85rem; font-size: clamp(2.85rem, 8vw, 6.25rem); letter-spacing: -.055em; }
+    h2 { margin: 0; font-size: clamp(1.9rem, 4vw, 2.85rem); letter-spacing: -.035em; }
+    h3 { margin: 0 0 .35rem; font-size: 1rem; }
+    p { margin: 0; }
+    .hero p { max-width: 38rem; color: #e0eadc; }
+    .hero-mark { width: clamp(7rem, 19vw, 13rem); height: auto; }
+    nav { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; padding-block: .9rem 1.05rem; border-top: 1px solid #496654; }
+    nav a { color: #f3f6eb; font-size: .875rem; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    nav a:focus-visible { outline-color: #c9dfae; }
+    main { padding-block: 1.8rem 3rem; }
+    section { margin-block: 2rem 3.4rem; }
+    .section-head { display: flex; gap: .8rem; align-items: baseline; margin-bottom: .55rem; }
+    .number { color: var(--clay); }
+    .intro { color: var(--muted); max-width: 48rem; margin-bottom: 1rem; }
+    code { font: .87em var(--mono); overflow-wrap: anywhere; }
+    figure { margin: 0; }
+    .diagram {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: .85rem;
+      background-color: var(--card);
+      background-image: radial-gradient(#dce3d8 1px, transparent 1px);
+      background-size: 18px 18px;
+    }
+    .diagram > svg { display: block; width: 100%; min-width: 61rem; height: auto; }
+    .node { fill: var(--card); stroke: #a1b2a3; stroke-width: 1.4; rx: 10px; }
+    .node-main { fill: var(--green); stroke: var(--green); }
+    .node-world { fill: var(--leaf); }
+    .node-model { fill: var(--peach); stroke: #c5a092; }
+    .svg-name { font: 700 15px var(--mono); fill: var(--ink); }
+    .svg-detail { font: 13px system-ui, sans-serif; fill: var(--muted); }
+    .svg-kicker { fill: var(--green); font-size: 10px; }
+    .on-green { fill: #fffefa; }
+    .on-green-muted { fill: #d9ecd7; }
+    .diagram svg a:hover .node, .diagram svg a:focus-visible .node { stroke: var(--clay); stroke-width: 3; }
+    .edge { fill: none; stroke: var(--edge); stroke-width: 1.6; stroke-linejoin: round; }
+    .data { stroke: var(--clay); stroke-dasharray: 5 4; }
+    .edge-label {
+      font: 700 11px system-ui, sans-serif;
+      text-anchor: middle;
+      fill: #415647;
+      paint-order: stroke;
+      stroke: var(--card);
+      stroke-width: 4;
+      stroke-linejoin: round;
+    }
+    .data-label { fill: var(--clay); }
+    .arrow-head { fill: var(--edge); }
+    .data-head { fill: var(--clay); }
+    figcaption { margin-top: .7rem; color: var(--muted); font-size: .9rem; }
+    .legend { display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; }
+    .legend b { color: var(--ink); }
+    .legend-line { display: inline-block; width: 1.6rem; margin-right: .4rem; vertical-align: .25em; border-top: 2px solid var(--edge); }
+    .legend-data { border-color: var(--clay); border-top-style: dashed; }
+    .pan-hint { display: none; color: var(--muted); font-size: .8rem; margin-bottom: .35rem; }
+    .notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; margin-top: 1.15rem; }
+    .note { padding: 1rem; background: var(--card); border: 1px solid var(--line); border-radius: .7rem; }
+    .note p, .note li { color: var(--muted); font-size: .92rem; }
+    .note ul { margin: 0; padding-left: 1.15rem; }
+    .note li + li { margin-top: .45rem; }
+    .flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.75rem; padding: 0; margin: 0; list-style: none; }
+    .flow li { position: relative; padding: 1rem; border-radius: .7rem; border: 1px solid var(--line); background: var(--card); }
+    .flow li + li::before {
+      content: "";
+      position: absolute;
+      top: 50%;
+      right: calc(100% + .35rem);
+      width: .95rem;
+      height: .6rem;
+      background: var(--clay);
+      clip-path: polygon(0 41%, 72% 41%, 72% 0, 100% 50%, 72% 100%, 72% 59%, 0 59%);
+    }
+    .step-name { display: block; color: var(--clay); margin-bottom: .3rem; }
+    .flow p { color: var(--muted); font-size: .9rem; }
+    .flow + p { margin-top: .75rem; }
+    footer { border-top: 1px solid var(--line); padding-top: 1rem; color: var(--muted); }
+    .scope { letter-spacing: .05em; }
+    @media (max-width: 64rem) { .pan-hint { display: block; } }
+    @media (max-width: 50rem) { .notes { grid-template-columns: 1fr; } }
+    @media (max-width: 43rem) {
+      .hero { grid-template-columns: 1fr; }
+      .hero-mark { display: none; }
+      .flow { grid-template-columns: 1fr; }
+      .flow li + li::before { top: auto; bottom: calc(100% + .53rem); right: calc(50% - .475rem); transform: rotate(90deg); }
+    }
+    @media print {
+      header { background: none; color: var(--ink); }
+      header p, .eyebrow { color: var(--muted) !important; }
+      .hero { padding-block: 1rem; }
+      .hero-mark, nav, .pan-hint { display: none; }
+      .diagram { overflow: visible; }
+      .diagram > svg { min-width: 0; }
+      figure, .note, .flow li { break-inside: avoid; }
+      body { print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap hero">
+      <div>
+        <div class="eyebrow">Architecture map / NeoForge · Minecraft 26.3</div>
+        <h1>CoffeeBarista</h1>
+        <p>A map of the Java classes behind coffee plants: what NeoForge registers, how a shrub grows, and where its data goes at harvest.</p>
+      </div>
+      <svg class="hero-mark" viewBox="0 0 200 168" aria-hidden="true">
+        <circle cx="100" cy="84" r="77" fill="none" stroke="#799780" stroke-dasharray="2 5"/>
+        <circle cx="100" cy="84" r="65" fill="#274d39"/>
+        <path d="M48 128 Q84 121 105 91 T145 39 M80 114 Q76 92 57 75 M99 100 Q117 107 139 95 M119 76 Q109 63 93 54"
+              fill="none" stroke="#d1e7be" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M77 99 Q46 97 45 61 Q78 65 77 99 M112 67 Q83 69 74 41 Q104 40 112 67 M124 67 Q126 38 157 33 Q154 62 124 67 M115 103 Q130 80 161 85 Q144 109 115 103"
+              fill="#94b683" stroke="#d1e7be" stroke-width="1.3"/>
+        <circle cx="97" cy="112" r="9" fill="#d58b6c" stroke="#f3c2a7" stroke-width="1.3"/>
+        <circle cx="110" cy="116" r="8" fill="#bd6448" stroke="#f3c2a7" stroke-width="1.3"/>
+      </svg>
+    </div>
+    <nav class="wrap" aria-label="On this page">
+      <a href="#startup">01 · Startup</a>
+      <a href="#growth">02 · Growth and harvest</a>
+      <a href="#genetics">03 · Genetics on items</a>
+      <a href="#inspection">04 · Inspection and tests</a>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <section id="startup" aria-labelledby="startup-heading">
+      <div class="section-head"><span class="number">01</span><h2 id="startup-heading">Startup and registration</h2></div>
+      <p class="intro">The common <code>@Mod</code> entry point wires the registries and GameTests to the mod event bus and registers the local config. Select a class to open its source.</p>
+      <p class="pan-hint">Scroll the diagram sideways to see all classes.</p>
+      <figure>
+        <div class="diagram" tabindex="0" role="region" aria-label="Scrollable startup diagram">
+          <svg viewBox="0 0 1080 340" role="group" aria-labelledby="startup-title startup-desc">
+            <title id="startup-title">NeoForge startup class relationships</title>
+            <desc id="startup-desc">CoffeeBarista registers Config, CoffeeGameTests and five registry classes. Each registry points to the main thing it registers.</desc>
+            <defs>
+              <marker id="startup-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+                <path class="arrow-head" d="M0 0 8 4 0 8z"/>
+              </marker>
+            </defs>
+            <g class="edge" marker-end="url(#startup-arrow)">
+              <path d="M405 62H222"/><path d="M675 62H858"/>
+              <path d="M540 104V151"/>
+              <path d="M540 128H122V151"/><path d="M331 128V151"/>
+              <path d="M540 128H958V151"/><path d="M749 128V151"/>
+              <path d="M122 218V250"/><path d="M331 218V250"/><path d="M540 218V250"/>
+              <path d="M749 218V250"/><path d="M958 218V250"/>
+            </g>
+            <text class="edge-label" x="313" y="55">registers local config</text>
+            <text class="edge-label" x="765" y="55">registers test hooks</text>
+            <text class="edge-label" x="415" y="119">registers on mod bus</text>
+
+            <a href="src/main/java/com/wally/coffee/CoffeeBarista.java">
+              <rect class="node node-main" x="405" y="20" width="270" height="84"/>
+              <text class="svg-kicker on-green-muted" x="425" y="44">Common entry point</text>
+              <text class="svg-name on-green" x="425" y="66">CoffeeBarista</text>
+              <text class="svg-detail on-green-muted" x="425" y="88">Loads on client and server</text>
+            </a>
+            <a href="src/main/java/com/wally/coffee/Config.java">
+              <rect class="node" x="22" y="30" width="200" height="64"/>
+              <text class="svg-name" x="36" y="57">Config</text>
+              <text class="svg-detail" x="36" y="78">Growth speed and disease</text>
+            </a>
+            <a href="src/main/java/com/wally/coffee/gametest/CoffeeGameTests.java">
+              <rect class="node" x="858" y="30" width="200" height="64"/>
+              <text class="svg-name" x="872" y="57">CoffeeGameTests</text>
+              <text class="svg-detail" x="872" y="78">In-world checks</text>
+            </a>
+            <a href="src/main/java/com/wally/coffee/registry/ModBlocks.java">
+              <rect class="node" x="22" y="151" width="200" height="67"/>
+              <text class="svg-name" x="36" y="179">ModBlocks</text>
+              <text class="svg-detail" x="36" y="200">Block registry</text>
+            </a>
+            <a href="src/main/java/com/wally/coffee/registry/ModBlockEntities.java">
+              <rect class="node" x="231" y="151" width="200" height="67"/>
+              <text class="svg-name" x="245" y="179">ModBlockEntities</text>
+              <text class="svg-detail" x="245" y="200">Block entity type registry</text>
+            </a>
+            <a href="src/main/java/com/wally/coffee/registry/ModItems.java">
+              <rect class="node" x="440" y="151" width="200" height="67"/>
+              <text class="svg-name" x="454" y="179">ModItems</text>
+              <text class="svg-detail" x="454" y="200">Item registry</text>
+            </a>
+            <a href="src/main/java/com/wally/coffee/registry/ModDataComponents.java">
+              <rect class="node" x="649" y="151" width="200" height="67"/>
+              <text class="svg-name" x="663" y="179">ModDataComponents</text>
+              <text class="svg-detail" x="663" y="200">Item data component registry</text>
+            </a>
+            <a href="src/main/java/com/wally/coffee/registry/ModCreativeTabs.java">
+              <rect class="node" x="858" y="151" width="200" height="67"/>
+              <text class="svg-name" x="872" y="179">ModCreativeTabs</text>
+              <text class="svg-detail" x="872" y="200">Tab and contents listener</text>
+            </a>
+            <a href="src/main/java/com/wally/coffee/block/CoffeePlantBlock.java">
+              <rect class="node node-world" x="22" y="250" width="200" height="68"/>
+              <text class="svg-name" x="36" y="278">CoffeePlantBlock</text>
+              <text class="svg-detail" x="36" y="299">Arabica and Robusta</text>
+            </a>
+            <a href="src/main/java/com/wally/coffee/block/CoffeePlantBlockEntity.java">
+              <rect class="node node-world" x="231" y="250" width="200" height="68"/>
+              <text class="svg-name" x="245" y="278">coffee_plant</text>
+              <text class="svg-detail" x="245" y="299">CoffeePlantBlockEntity type</text>
+            </a>
+            <a href="src/main/java/com/wally/coffee/registry/ModItems.java">
+              <rect class="node node-world" x="440" y="250" width="200" height="68"/>
+              <text class="svg-name" x="454" y="278">Coffee items</text>
+              <text class="svg-detail" x="454" y="299">Beans, cherries and loupe</text>
+            </a>
+            <a href="src/main/java/com/wally/coffee/registry/ModDataComponents.java">
+              <rect class="node node-model" x="649" y="250" width="200" height="68"/>
+              <text class="svg-name" x="663" y="278">Item components</text>
+              <text class="svg-detail" x="663" y="299">genetics and fruit_quality</text>
+            </a>
+            <a href="src/main/java/com/wally/coffee/registry/ModCreativeTabs.java">
+              <rect class="node node-world" x="858" y="250" width="200" height="68"/>
+              <text class="svg-name" x="872" y="278">Creative inventory</text>
+              <text class="svg-detail" x="872" y="299">Uses items from ModItems</text>
+            </a>
+          </svg>
+        </div>
+        <figcaption>Both shrub blocks share one block entity type. Each species’ bean is a vanilla <code>BlockItem</code> that places the corresponding shrub.</figcaption>
+      </figure>
+    </section>
+
+    <section id="growth" aria-labelledby="growth-heading">
+      <div class="section-head"><span class="number">02</span><h2 id="growth-heading">What happens in the world</h2></div>
+      <p class="intro"><code>CoffeePlantBlock</code> handles Minecraft’s random ticks and player interactions. The block entity owns the saved data, and <code>GrowthSimulator</code> applies the rules without reading the world directly.</p>
+      <p class="pan-hint">Scroll the diagram sideways to see all classes.</p>
+      <figure>
+        <div class="diagram" tabindex="0" role="region" aria-label="Scrollable growth and harvest diagram">
+          <svg viewBox="0 0 1080 456" role="group" aria-labelledby="growth-title growth-desc">
+            <title id="growth-title">Coffee plant runtime class relationships</title>
+            <desc id="growth-desc">CoffeePlantBlock calls EnvironmentSampler and GrowthSimulator, and reads and updates CoffeePlantBlockEntity. The entity stores PlantState and Genetics. The simulator uses Genetics and Environment to update PlantState and returns a Harvest with a FruitGrade and offspring Genetics.</desc>
+            <defs>
+              <marker id="growth-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+                <path class="arrow-head" d="M0 0 8 4 0 8z"/>
+              </marker>
+              <marker id="data-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+                <path class="data-head" d="M0 0 8 4 0 8z"/>
+              </marker>
+            </defs>
+            <g class="edge" marker-end="url(#growth-arrow)">
+              <path d="M409 62H264"/><path d="M671 62H816"/>
+              <path d="M540 107V191"/>
+              <path d="M671 236H816"/>
+              <path d="M936 107V191"/>
+              <path d="M1056 88H1068V403H1056"/>
+            </g>
+            <g class="edge data" marker-end="url(#data-arrow)">
+              <path d="M144 107V191"/><path d="M264 236H409"/>
+              <path d="M816 374H755V315H642V281"/>
+              <path d="M540 281V357"/>
+              <path d="M409 403H264"/><path d="M671 403H816"/>
+            </g>
+            <text class="edge-label" x="336" y="51">samples conditions</text>
+            <text class="edge-label" x="743" y="51">creates / updates</text>
+            <text class="edge-label" x="602" y="152">ticks / care / picks</text>
+            <text class="edge-label" x="743" y="225">mutates state</text>
+            <text class="edge-label" x="979" y="151">owns / saves</text>
+            <text class="edge-label" x="1008" y="322">owns / saves</text>
+            <text class="edge-label data-label" x="176" y="151">builds</text>
+            <text class="edge-label data-label" x="336" y="225">growth input</text>
+            <text class="edge-label data-label" x="699" y="304">trait input</text>
+            <text class="edge-label data-label" x="585" y="322">returns</text>
+            <text class="edge-label data-label" x="336" y="392">cherry grade</text>
+            <text class="edge-label data-label" x="743" y="425">offspring traits</text>
+
+            <a href="src/main/java/com/wally/coffee/block/EnvironmentSampler.java">
+              <rect class="node node-world" x="24" y="20" width="240" height="87"/>
+              <text class="svg-kicker" x="40" y="43">World adapter</text>
+              <text class="svg-name" x="40" y="66">EnvironmentSampler</text>
+              <text class="svg-detail" x="40" y="88">Climate, soil and pollen donors</text>
+            </a>
+            <a href="src/main/java/com/wally/coffee/block/CoffeePlantBlock.java">
+              <rect class="node node-main" x="409" y="20" width="262" height="87"/>
+              <text class="svg-kicker on-green-muted" x="425" y="43">World entry point</text>
+              <text class="svg-name on-green" x="425" y="66">CoffeePlantBlock</text>
+              <text class="svg-detail on-green-muted" x="425" y="88">Random ticks and interactions</text>
+            </a>
+            <a href="src/main/java/com/wally/coffee/block/CoffeePlantBlockEntity.java">
+              <rect class="node node-world" x="816" y="20" width="240" height="87"/>
+              <text class="svg-kicker" x="832" y="43">Per-shrub storage</text>
+              <text class="svg-name" x="832" y="66">CoffeePlantBlockEntity</text>
+              <text class="svg-detail" x="832" y="88">Persists genetics and plant state</text>
+            </a>
+            <a href="src/main/java/com/wally/coffee/plant/Environment.java">
+              <rect class="node node-model" x="24" y="191" width="240" height="90"/>
+              <text class="svg-kicker" x="40" y="215">Sampled input</text>
+              <text class="svg-name" x="40" y="239">Environment</text>
+              <text class="svg-detail" x="40" y="261">Temperature, water, light and Soil</text>
+            </a>
+            <a href="src/main/java/com/wally/coffee/plant/GrowthSimulator.java">
+              <rect class="node node-main" x="409" y="191" width="262" height="90"/>
+              <text class="svg-kicker on-green-muted" x="425" y="215">Simulation rules</text>
+              <text class="svg-name on-green" x="425" y="239">GrowthSimulator</text>
+              <text class="svg-detail on-green-muted" x="425" y="261">Suitability, care, growth and yield</text>
+            </a>
+            <a href="src/main/java/com/wally/coffee/plant/PlantState.java">
+              <rect class="node node-model" x="816" y="191" width="240" height="90"/>
+              <text class="svg-kicker" x="832" y="215">Mutable state</text>
+              <text class="svg-name" x="832" y="239">PlantState</text>
+              <text class="svg-detail" x="832" y="261">GrowthStage, health and progress</text>
+            </a>
+            <a href="src/main/java/com/wally/coffee/plant/FruitGrade.java">
+              <rect class="node node-model" x="24" y="357" width="240" height="78"/>
+              <text class="svg-name" x="40" y="390">FruitGrade</text>
+              <text class="svg-detail" x="40" y="412">Quality assigned at picking</text>
+            </a>
+            <a href="src/main/java/com/wally/coffee/plant/Harvest.java">
+              <rect class="node node-model" x="409" y="357" width="262" height="78"/>
+              <text class="svg-name" x="425" y="390">Harvest</text>
+              <text class="svg-detail" x="425" y="412">Cherry count, offspring, grade</text>
+            </a>
+            <a href="src/main/java/com/wally/coffee/plant/Genetics.java">
+              <rect class="node node-model" x="816" y="357" width="240" height="78"/>
+              <text class="svg-name" x="832" y="390">Genetics</text>
+              <text class="svg-detail" x="832" y="412">Species and heritable traits</text>
+            </a>
+          </svg>
+        </div>
+        <figcaption class="legend">
+          <span><i class="legend-line" aria-hidden="true"></i><b>Solid:</b> calls, updates or ownership</span>
+          <span><i class="legend-line legend-data" aria-hidden="true"></i><b>Dashed:</b> values built, passed or returned</span>
+        </figcaption>
+      </figure>
+      <div class="notes">
+        <div class="note">
+          <h3>Sample the surroundings</h3>
+          <p><a href="src/main/java/com/wally/coffee/registry/ModTags.java"><code>ModTags</code></a> defines valid planting blocks and rich/poor soil tags. <a href="src/main/java/com/wally/coffee/plant/Soil.java"><code>Soil</code></a> supplies nutrients and the quality bonus; <a href="src/main/java/com/wally/coffee/plant/Species.java"><code>Species</code></a> supplies climate and pollination rules.</p>
+        </div>
+        <div class="note">
+          <h3>Save state and update visuals</h3>
+          <p><code>CoffeePlantBlock.update()</code> marks the entity dirty and mirrors <a href="src/main/java/com/wally/coffee/plant/GrowthStage.java"><code>GrowthStage</code></a> and <a href="src/main/java/com/wally/coffee/plant/PlantCondition.java"><code>PlantCondition</code></a> into the block state that clients see.</p>
+        </div>
+        <div class="note">
+          <h3>Pick and regrow</h3>
+          <p>Picking a ripe or overripe shrub returns a <code>Harvest</code>, drops cherries with offspring genetics and grade, and resets the shrub to its mature stage for another crop.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="genetics" aria-labelledby="genetics-heading">
+      <div class="section-head"><span class="number">03</span><h2 id="genetics-heading">How genetics travel</h2></div>
+      <p class="intro"><code>ModDataComponents</code> defines the persistent <code>genetics</code> and <code>fruit_quality</code> item components. The plant stores its own genetics and state with codecs.</p>
+      <ol class="flow" aria-label="Bean-to-plant data flow">
+        <li><span class="step-name">01 / Bean</span><h3>Plant a bean</h3><p><code>ModItems</code> gives each species’ bean default genetics. A crafted or dropped bean can carry inherited traits.</p></li>
+        <li><span class="step-name">02 / Shrub</span><h3>Load and grow</h3><p><code>CoffeePlantBlockEntity</code> reads the placed bean’s genetics and saves them alongside <code>PlantState</code>.</p></li>
+        <li><span class="step-name">03 / Cherries</span><h3>Pick the fruit</h3><p><code>CoffeePlantBlock</code> puts the <code>Harvest</code> result’s offspring genetics and grade on the cherry stack.</p></li>
+        <li><span class="step-name">04 / New beans</span><h3>Pulp the cherries</h3><p>A <a href="src/main/resources/data/coffeebarista/recipe/arabica_beans_from_cherries.json"><code>crafting_transmute</code> recipe</a> copies the cherry stack’s components to two plantable beans.</p></li>
+      </ol>
+      <p class="intro">Breaking the shrub instead uses its <a href="src/main/resources/data/coffeebarista/loot_table/blocks/arabica_plant.json">loot table</a> to copy the parent plant’s genetics to a dropped bean.</p>
+    </section>
+
+    <section id="inspection" aria-labelledby="inspection-heading">
+      <div class="section-head"><span class="number">04</span><h2 id="inspection-heading">Inspection and tests</h2></div>
+      <div class="notes">
+        <div class="note">
+          <h3>Item tooltips</h3>
+          <p><a href="src/main/java/com/wally/coffee/CoffeeBaristaClient.java"><code>CoffeeBaristaClient</code></a> is a separate client-only entry point. Its tooltip listener reads <code>ModDataComponents</code> and uses <a href="src/main/java/com/wally/coffee/item/CoffeeText.java"><code>CoffeeText</code></a> to format the values.</p>
+        </div>
+        <div class="note">
+          <h3>Plant inspection</h3>
+          <p><a href="src/main/java/com/wally/coffee/item/CoffeeLoupeItem.java"><code>CoffeeLoupeItem</code></a> reads the block entity and samples the environment. It uses <code>GrowthSimulator</code> for suitability and <code>CoffeeText</code> to report genetics and grade in chat.</p>
+        </div>
+        <div class="note">
+          <h3>Automated coverage</h3>
+          <ul>
+            <li><a href="src/test/java/com/wally/coffee/plant/GrowthSimulatorTest.java"><code>GrowthSimulatorTest</code></a> exercises growth and quality rules without starting Minecraft.</li>
+            <li><code>CoffeeGameTests</code> exercises the registered blocks and items in a world: planting, growth, harvest, serialization, inspection and item drops/crafting.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <footer class="scope">CoffeeBarista · Source package: com.wally.coffee</footer>
+  </main>
+</body>
+</html>

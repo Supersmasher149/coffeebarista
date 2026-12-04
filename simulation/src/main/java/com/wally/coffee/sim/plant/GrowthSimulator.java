@@ -1,0 +1,194 @@
+package com.wally.coffee.sim.plant;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Supplier;
+
+import java.util.random.RandomGenerator;
+
+// The growth rules. Nothing here reads or changes the world.
+public final class GrowthSimulator {
+    // Even a badly placed plant keeps growing at this fraction of full speed
+    private static final double MIN_RATE = 0.15;
+    private static final int HIGH_ALTITUDE = 40;
+    private static final float ARABICA_CROSS_CHANCE = 0.25F;
+
+    private GrowthSimulator() {}
+
+    /** Advances a plant by one random tick. {@code partners} lists nearby pollen donors and is only asked for when needed. */
+    public static void step(Genetics genetics, PlantState state, Environment env, Supplier<List<Genetics>> partners,
+            RandomGenerator random, boolean diseaseEnabled, double speed) {
+        updateWaterAndNutrients(genetics, state, env);
+        double fit = fit(genetics, state, env);
+        updateStressAndHealth(state, fit);
+        updateDisease(genetics, state, env, random, diseaseEnabled);
+
+        if (state.stage == GrowthStage.FLOWERING || state.stage == GrowthStage.GREEN) {
+            state.qualitySum += qualityScore(genetics, state, env, fit);
+            state.fitSum += fit;
+            state.samples++;
+        }
+
+        // The harvest window runs on time alone, so poor conditions don't stretch it
+        double rate = speed;
+        if (!state.stage.harvestable()) {
+            rate *= (MIN_RATE + (1 - MIN_RATE) * fit)
+                    * (0.5 + 0.5 * state.health / 100)
+                    * (1 + (genetics.vigor() - 5) * 0.04)
+                    * (highAltitudeArabica(genetics, env) ? 0.9 : 1);
+        }
+        advance(genetics, state, rate, partners, random);
+    }
+
+    private static void advance(Genetics genetics, PlantState state, double amount, Supplier<List<Genetics>> partners, RandomGenerator random) {
+        state.progress += amount;
+        // At most one stage per step, so that no stage is ever skipped
+        if (state.progress < state.stage.duration() - 1.0E-6) {
+            return;
+        }
+        if (state.stage == GrowthStage.OVERRIPE) {
+            state.startFruitCycle();
+            return;
+        }
+        if (state.stage == GrowthStage.FLOWERING) {
+            pollinate(genetics, state, partners.get(), random);
+        }
+        state.stage = state.stage.next();
+        state.progress = 0;
+    }
+
+    // Bone meal feeds the plant and nudges it along, but never past ripeness
+    public static void fertilize(Genetics genetics, PlantState state, Supplier<List<Genetics>> partners, RandomGenerator random) {
+        state.nutrients = Math.min(100, state.nutrients + 40);
+        if (!state.stage.harvestable()) {
+            advance(genetics, state, 1.5, partners, random);
+        }
+    }
+
+    public static void water(PlantState state) {
+        state.hydration = Math.min(100, state.hydration + 50);
+    }
+
+    public static void prune(PlantState state) {
+        state.diseased = false;
+        state.health = Math.max(PlantState.MIN_HEALTH, state.health - 10);
+    }
+
+    private static void pollinate(Genetics genetics, PlantState state, List<Genetics> partners, RandomGenerator random) {
+        List<Genetics> donors = partners.stream().filter(p -> p.species() == genetics.species()).toList();
+        boolean selfFertile = genetics.species().selfFertile();
+        if (!donors.isEmpty() && (!selfFertile || random.nextFloat() < ARABICA_CROSS_CHANCE)) {
+            state.pollen = Optional.of(donors.get(random.nextInt(donors.size())));
+        } else {
+            state.pollen = Optional.empty();
+        }
+        if (!donors.isEmpty()) {
+            state.pollination = 1.0;
+        } else {
+            state.pollination = selfFertile ? 0.85 : 0.2;
+        }
+    }
+
+    /** Picks the cherries and returns the plant to its productive mature stage, or empty if there is nothing ripe. */
+    public static Optional<Harvest> harvest(Genetics genetics, PlantState state, RandomGenerator random) {
+        if (!state.stage.harvestable()) {
+            return Optional.empty();
+        }
+        double count = (2 + genetics.yield() * 0.6) * state.pollination
+                * (0.5 + 0.5 * state.health / 100)
+                * (0.4 + 0.6 * state.averageFit());
+        double score = state.averageQuality();
+        double defectChance = 0;
+        if (state.stage == GrowthStage.OVERRIPE) {
+            score -= 10 + 2 * state.progress;
+            defectChance = Math.min(0.8, 0.15 + state.progress / GrowthStage.OVERRIPE.duration());
+        }
+        FruitGrade grade = random.nextDouble() < defectChance ? FruitGrade.DEFECTIVE : FruitGrade.fromScore(score);
+        Genetics offspring = genetics.cross(state.pollen.orElse(genetics), random);
+        state.startFruitCycle();
+        return Optional.of(new Harvest(Math.max(1, (int) Math.round(count)), offspring, grade));
+    }
+
+    private static void updateWaterAndNutrients(Genetics genetics, PlantState state, Environment env) {
+        double drain = 4 * (1 + Math.max(0, env.effectiveTemperature() - 0.8))
+                * (env.shaded() ? 0.7 : 1)
+                * (1 - (genetics.droughtTolerance() - 5) * 0.08);
+        double supply = (env.waterNearby() ? 15 : 0) + (env.raining() ? 20 : 0);
+        state.hydration = Math.clamp(state.hydration + supply - drain, 0, 100);
+
+        double use = state.stage.harvestable() ? 0.2 : 1.0;
+        state.nutrients = Math.clamp(state.nutrients + env.soil().nutrientRecovery() - use, 0, 100);
+    }
+
+    /** How well the current surroundings suit the plant, from 0 to 1. */
+    public static double fit(Genetics genetics, PlantState state, Environment env) {
+        return temperatureFit(genetics, env) * waterFit(state) * nutrientFit(state) * lightFit(genetics, env);
+    }
+
+    public static double temperatureFit(Genetics genetics, Environment env) {
+        double margin = (genetics.temperatureTolerance() - 5) * 0.03;
+        double temperature = env.effectiveTemperature();
+        double outside = Math.max(genetics.species().minTemperature() - margin - temperature,
+                temperature - genetics.species().maxTemperature() - margin);
+        return Math.clamp(1 - outside / 0.8, 0, 1);
+    }
+
+    public static double waterFit(PlantState state) {
+        return Math.min(1, state.hydration / 50);
+    }
+
+    public static double nutrientFit(PlantState state) {
+        return Math.min(1, state.nutrients / 40);
+    }
+
+    public static double lightFit(Genetics genetics, Environment env) {
+        double fit = Math.clamp((env.light() - 5) / 7.0, 0, 1);
+        // Arabica scorches in hot, direct sun
+        if (genetics.species() == Species.ARABICA && !env.shaded() && env.temperature() > 0.9F) {
+            fit *= 0.7;
+        }
+        return fit;
+    }
+
+    private static void updateStressAndHealth(PlantState state, double fit) {
+        double deficit = 1 - fit;
+        state.stress = Math.clamp(state.stress + (deficit < 0.2 ? -4 : deficit * 6), 0, 100);
+        double change = state.diseased ? -3 : state.stress > 50 ? -2 : 1.5;
+        state.health = Math.clamp(state.health + change, PlantState.MIN_HEALTH, 100);
+    }
+
+    private static void updateDisease(Genetics genetics, PlantState state, Environment env, RandomGenerator random, boolean enabled) {
+        if (!enabled) {
+            state.diseased = false;
+            return;
+        }
+        if (state.stage == GrowthStage.SEED) {
+            return;
+        }
+        if (state.diseased) {
+            if (state.stress < 20 && random.nextDouble() < 0.03 + genetics.diseaseResistance() * 0.005) {
+                state.diseased = false;
+            }
+            return;
+        }
+        double chance = 0.001;
+        if (state.stress > 40) chance += 0.01;
+        if (env.effectiveTemperature() > 0.85F && (env.raining() || env.waterNearby())) chance += 0.003;
+        if (random.nextDouble() < chance * (1 - (genetics.diseaseResistance() - 1) / 12.0)) {
+            state.diseased = true;
+        }
+    }
+
+    private static double qualityScore(Genetics genetics, PlantState state, Environment env, double fit) {
+        double score = 65 + (genetics.quality() - 5) * 5 + env.soil().qualityBonus();
+        if (genetics.species() == Species.ARABICA) {
+            if (highAltitudeArabica(genetics, env)) score += 12;
+            if (env.shaded()) score += 5;
+        }
+        return Math.clamp(score * fit * (state.health / 100), 0, 100);
+    }
+
+    private static boolean highAltitudeArabica(Genetics genetics, Environment env) {
+        return genetics.species() == Species.ARABICA && env.altitude() >= HIGH_ALTITUDE;
+    }
+}

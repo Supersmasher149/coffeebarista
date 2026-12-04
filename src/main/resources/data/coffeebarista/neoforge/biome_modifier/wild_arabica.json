@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#coffeebarista:has_wild_arabica",
+  "features": "coffeebarista:wild_arabica",
+  "step": "vegetal_decoration"
+}

@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#coffeebarista:has_wild_robusta",
+  "features": "coffeebarista:wild_robusta",
+  "step": "vegetal_decoration"
+}

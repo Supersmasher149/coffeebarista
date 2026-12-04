@@ -1,0 +1,44 @@
+package com.wally.coffee.registry;
+
+import com.wally.coffee.CoffeeBarista;
+import com.wally.coffee.item.CoffeeLoupeItem;
+import com.wally.coffee.sim.plant.Genetics;
+import com.wally.coffee.sim.plant.Species;
+
+import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+public final class ModItems {
+    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(CoffeeBarista.MODID);
+
+    // Block items
+    public static final DeferredItem<BlockItem> EXAMPLE_BLOCK_ITEM = ITEMS.registerSimpleBlockItem("example_block", ModBlocks.EXAMPLE_BLOCK);
+
+    // Items
+    public static final DeferredItem<Item> EXAMPLE_ITEM = ITEMS.registerSimpleItem("example_item", p -> p.food(new FoodProperties.Builder()
+            .alwaysEdible().nutrition(1).saturationModifier(2f).build()));
+
+    // Coffee beans, which plant their shrub when used on soil
+    public static final DeferredItem<BlockItem> ARABICA_BEANS = ITEMS.registerItem("arabica_beans",
+            p -> new BlockItem(ModBlocks.ARABICA_PLANT.get(), p.useItemDescriptionPrefix()
+                    .component(ModDataComponents.GENETICS, Genetics.defaults(Species.ARABICA))));
+    public static final DeferredItem<BlockItem> ROBUSTA_BEANS = ITEMS.registerItem("robusta_beans",
+            p -> new BlockItem(ModBlocks.ROBUSTA_PLANT.get(), p.useItemDescriptionPrefix()
+                    .component(ModDataComponents.GENETICS, Genetics.defaults(Species.ROBUSTA))));
+
+    // Harvested fruit, carrying its genetics and grade as data components
+    public static final DeferredItem<Item> ARABICA_CHERRIES = ITEMS.registerSimpleItem("arabica_cherries");
+    public static final DeferredItem<Item> ROBUSTA_CHERRIES = ITEMS.registerSimpleItem("robusta_cherries");
+
+    public static final DeferredItem<CoffeeLoupeItem> COFFEE_LOUPE = ITEMS.registerItem("coffee_loupe", CoffeeLoupeItem::new, p -> p.stacksTo(1));
+
+    private ModItems() {}
+
+    public static void register(IEventBus modEventBus) {
+        ITEMS.register(modEventBus);
+    }
+}

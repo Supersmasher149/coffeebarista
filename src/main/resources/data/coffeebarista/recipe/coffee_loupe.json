@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "G": "minecraft:glass_pane",
+    "S": "minecraft:stick"
+  },
+  "pattern": [
+    "G",
+    "S"
+  ],
+  "result": {
+    "id": "coffeebarista:coffee_loupe"
+  }
+}

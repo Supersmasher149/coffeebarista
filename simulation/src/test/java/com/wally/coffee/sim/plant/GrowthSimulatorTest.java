@@ -1,0 +1,93 @@
+package com.wally.coffee.sim.plant;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+import java.util.Random;
+
+import org.junit.jupiter.api.Test;
+
+class GrowthSimulatorTest {
+    private static final Genetics ARABICA = Genetics.defaults(Species.ARABICA);
+    private static final Genetics ROBUSTA = Genetics.defaults(Species.ROBUSTA);
+    private static final Environment IDEAL = new Environment(0.8F, 0, true, false, Soil.RICH, 15, false);
+    private static final Environment HARSH = new Environment(1.6F, 0, false, false, Soil.POOR, 9, false);
+
+    private static int growUntil(Genetics genetics, PlantState state, Environment env, GrowthStage target, List<Genetics> partners) {
+        Random random = new Random(1);
+        for (int ticks = 1; ticks <= 2000; ticks++) {
+            GrowthSimulator.step(genetics, state, env, () -> partners, random, false, 1);
+            if (state.stage == target) {
+                return ticks;
+            }
+        }
+        throw new AssertionError("never reached " + target);
+    }
+
+    private static Harvest grow(Genetics genetics, Environment env, List<Genetics> partners) {
+        PlantState state = new PlantState();
+        growUntil(genetics, state, env, GrowthStage.RIPE, partners);
+        return GrowthSimulator.harvest(genetics, state, new Random(2)).orElseThrow();
+    }
+
+    @Test
+    void idealPlantRipensInAboutAnHourThenReFruitsInAboutADay() {
+        PlantState state = new PlantState();
+        assertEquals(53, growUntil(ARABICA, state, IDEAL, GrowthStage.RIPE, List.of()));
+        GrowthSimulator.harvest(ARABICA, state, new Random(2)).orElseThrow();
+        assertEquals(GrowthStage.MATURE, state.stage);
+        assertEquals(18, growUntil(ARABICA, state, IDEAL, GrowthStage.RIPE, List.of()));
+    }
+
+    @Test
+    void poorConditionsStillRipenButSlowerSmallerAndWorse() {
+        int ideal = growUntil(ARABICA, new PlantState(), IDEAL, GrowthStage.RIPE, List.of());
+        int harsh = growUntil(ARABICA, new PlantState(), HARSH, GrowthStage.RIPE, List.of());
+        assertTrue(harsh > ideal * 2, "harsh took " + harsh);
+        Harvest good = grow(ARABICA, IDEAL, List.of());
+        Harvest bad = grow(ARABICA, HARSH, List.of());
+        assertTrue(bad.cherries() >= 1 && bad.cherries() < good.cherries());
+        assertTrue(bad.grade().compareTo(good.grade()) < 0, bad.grade() + " vs " + good.grade());
+    }
+
+    @Test
+    void robustaNeedsAPartnerToFruitWell() {
+        Environment env = new Environment(1.0F, 0, true, false, Soil.RICH, 15, false);
+        int alone = grow(ROBUSTA, env, List.of()).cherries();
+        int paired = grow(ROBUSTA, env, List.of(ROBUSTA)).cherries();
+        int wrongSpecies = grow(ROBUSTA, env, List.of(ARABICA)).cherries();
+        assertTrue(paired >= alone * 3, paired + " vs " + alone);
+        assertEquals(alone, wrongSpecies);
+    }
+
+    @Test
+    void unpickedCherriesOverripenThenDrop() {
+        PlantState state = new PlantState();
+        growUntil(ARABICA, state, IDEAL, GrowthStage.RIPE, List.of());
+        assertEquals(12, growUntil(ARABICA, state, IDEAL, GrowthStage.OVERRIPE, List.of()));
+        assertEquals(18, growUntil(ARABICA, state, IDEAL, GrowthStage.MATURE, List.of()));
+        assertTrue(GrowthSimulator.harvest(ARABICA, state, new Random(2)).isEmpty());
+    }
+
+    @Test
+    void offspringTraitsStayCloseToTheirParents() {
+        Genetics low = new Genetics(Species.ARABICA, 1, 1, 1, 1, 1, 1, 0);
+        Genetics high = new Genetics(Species.ARABICA, 10, 10, 10, 10, 10, 10, 3);
+        Random random = new Random(3);
+        for (int i = 0; i < 500; i++) {
+            Genetics child = low.cross(high, random);
+            assertTrue(List.of(1, 2, 9, 10).contains(child.vigor()), "vigor " + child.vigor());
+            assertEquals(4, child.generation());
+        }
+    }
+
+    @Test
+    void pruningCuresDiseaseAndHealthNeverReachesZero() {
+        PlantState state = new PlantState();
+        state.diseased = true;
+        state.health = PlantState.MIN_HEALTH;
+        GrowthSimulator.prune(state);
+        assertTrue(!state.diseased && state.health == PlantState.MIN_HEALTH);
+    }
+}

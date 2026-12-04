@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "coffeebarista:block/arabica_plant_seed_diseased"
+  }
+}
