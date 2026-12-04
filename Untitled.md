@@ -11,10 +11,10 @@ Agriculture
 - [x] MVP-008: Environmental suitability and cherry quality
 
 Processing
-- [ ] MVP-009: Drying rack block
-- [ ] MVP-010: Moisture and drying simulation
-- [ ] MVP-011: Manual hulling recipe
-- [ ] MVP-012: Green coffee batch generation
+- [x] MVP-009: Drying rack block — four lots of up to 16 cherries; the loupe reports each one.
+- [x] MVP-010: Moisture and drying simulation — racks react to biome, altitude, sun, rain and roofs while loaded.
+- [x] MVP-011: Manual hulling recipe — dried cherries at 16% moisture or less are hulled in the crafting grid.
+- [x] MVP-012: Green coffee batch generation — hulling gives two green coffee carrying species, source grade, moisture and quality.
 
 Roasting and grinding
 - [ ] MVP-013: Roasting pan block

@@ -56,6 +56,8 @@ A `useItemOn` result of `TRY_WITH_EMPTY_HAND` picks ripe cherries, so items that
 
 The block textures and blockstate variants (every `stage` x `condition`) are generated placeholders.
 
+**Drying** follows the same split. `sim/drying` holds the rules, and `DryingRackBlockEntity` steps up to four lots once a second from a block ticker (so unloaded racks pause), with conditions from `EnvironmentSampler.sampleDrying`. Cherries the rack actually changed come off as `dried_cherries` carrying `coffeebarista:coffee_batch` and `coffeebarista:drying_history`, which lets them go back on; untouched ones come off as they went on. Hulling is the custom `coffeebarista:hulling` recipe (`HullingRecipe`), which checks moisture and passes only the batch to green coffee. `CoffeeBatches.fromCherries` decides what counts as cherries. The rack is not yet a container, so hoppers don't work with it (MVP-025).
+
 **Two event buses.** Lifecycle and registration events (setup, creative tab contents) go on the mod bus passed to the constructor. Gameplay events such as `ServerStartingEvent` go on `NeoForge.EVENT_BUS`.
 
 **Config.** `Config` builds a single `ModConfigSpec`, registered in the `CoffeeBarista` constructor as `ModConfig.Type.LOCAL`. The client class exposes it through NeoForge's `ConfigurationScreen`. Each new option needs a `coffeebarista.configuration.<key>` entry in `en_us.json`. The existing `section.coffeebarista.common.toml` keys name a `common` file while the registered type is `LOCAL`; check the config screen titles if you touch this.
