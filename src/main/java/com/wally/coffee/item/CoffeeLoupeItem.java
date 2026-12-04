@@ -26,6 +26,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.block.entity.BlockEntity;
 
 // Reports everything a coffee plant, drying rack or roasting pan is tracking
 public class CoffeeLoupeItem extends Item {
@@ -62,8 +63,7 @@ public class CoffeeLoupeItem extends Item {
         Genetics genetics = entity.genetics();
         PlantState plant = entity.plant();
 
-        player.sendSystemMessage(Component.translatable("coffeebarista.loupe.title", entity.getBlockState().getBlock().getName())
-                .withStyle(ChatFormatting.GREEN));
+        title(player, entity);
         CoffeeText.genetics(genetics).forEach(player::sendSystemMessage);
         player.sendSystemMessage(Component.translatable("coffeebarista.loupe.stage",
                 Component.translatable("coffeebarista.stage." + plant.stage.id()),
@@ -84,8 +84,7 @@ public class CoffeeLoupeItem extends Item {
     }
 
     private static void report(Player player, DryingRackBlockEntity rack, DryingConditions conditions) {
-        player.sendSystemMessage(Component.translatable("coffeebarista.loupe.title", rack.getBlockState().getBlock().getName())
-                .withStyle(ChatFormatting.GREEN));
+        title(player, rack);
         player.sendSystemMessage(Component.translatable("coffeebarista.drying.air",
                 Component.translatable("coffeebarista.loupe." + (conditions.inSun() ? "sun" : "shade")),
                 Component.translatable("coffeebarista.drying." + (conditions.wet() ? "rained_on" : "kept_dry"))));
@@ -112,8 +111,7 @@ public class CoffeeLoupeItem extends Item {
     }
 
     private static void report(Player player, RoastingPanBlockEntity pan) {
-        player.sendSystemMessage(Component.translatable("coffeebarista.loupe.title", pan.getBlockState().getBlock().getName())
-                .withStyle(ChatFormatting.GREEN));
+        title(player, pan);
         player.sendSystemMessage(Component.translatable("coffeebarista.roast.heat",
                 CoffeeText.roastHeat(RoastingPanBlockEntity.heatBelow(pan.getLevel(), pan.getBlockPos()))));
         if (pan.isEmpty()) {
@@ -133,6 +131,12 @@ public class CoffeeLoupeItem extends Item {
                 .withStyle(now.defective() ? ChatFormatting.RED : ChatFormatting.GOLD);
         player.sendSystemMessage(Component.translatable("coffeebarista.roast.preview", outcome,
                 CoffeeText.grade(FruitGrade.fromScore(Math.floor(now.quality())))).withStyle(ChatFormatting.GRAY));
+    }
+
+    // The name of the block being reported on, in green, above the details
+    private static void title(Player player, BlockEntity entity) {
+        player.sendSystemMessage(Component.translatable("coffeebarista.loupe.title", entity.getBlockState().getBlock().getName())
+                .withStyle(ChatFormatting.GREEN));
     }
 
     private static int whole(double value) {

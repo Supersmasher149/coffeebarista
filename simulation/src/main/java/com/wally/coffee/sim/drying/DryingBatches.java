@@ -41,7 +41,7 @@ public final class DryingBatches {
             // Mould grades a lot defective whatever its score; the batch's grade comes from its quality, so cap that
             quality = Math.min(quality, CoffeeBatch.startingQuality(FruitGrade.DEFECTIVE));
         }
-        return new CoffeeBatch(origin.species(), origin.sourceGrade(), round(state.moisture), quality, origin.roast());
+        return origin.withMoisture(round(state.moisture)).withQuality(quality);
     }
 
     public static DryingHistory history(DryingState state, double startQuality) {

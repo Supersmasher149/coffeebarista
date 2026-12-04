@@ -1,5 +1,6 @@
 package com.wally.coffee.block;
 
+import java.util.List;
 import java.util.Optional;
 
 import com.mojang.serialization.Codec;
@@ -11,7 +12,6 @@ import com.wally.coffee.registry.ModTags;
 import com.wally.coffee.sim.batch.CoffeeBatch;
 import com.wally.coffee.sim.roast.RoastBatches;
 import com.wally.coffee.sim.roast.RoastHeat;
-import com.wally.coffee.sim.roast.RoastInput;
 import com.wally.coffee.sim.roast.RoastResult;
 import com.wally.coffee.sim.roast.RoastSimulator;
 import com.wally.coffee.sim.roast.RoastState;
@@ -22,15 +22,14 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
 // Roasts one charge of green coffee at a time over the heat source below it. Time only passes while the pan is loaded.
-public class RoastingPanBlockEntity extends BlockEntity {
+public class RoastingPanBlockEntity extends StationBlockEntity<RoastingPanBlock.Contents> {
     public static final int CHARGE_SIZE = 16;
 
     // The green coffee as it went in; empty when the pan is empty
@@ -125,9 +124,10 @@ public class RoastingPanBlockEntity extends BlockEntity {
         return stack;
     }
 
-    public static void serverTick(Level level, BlockPos pos, BlockState state, RoastingPanBlockEntity pan) {
-        if (!pan.isEmpty()) {
-            pan.heat(heatBelow(level, pos).level(), 1);
+    @Override
+    public void tick(Level level, BlockPos pos) {
+        if (!this.isEmpty()) {
+            this.heat(heatBelow(level, pos).level(), 1);
         }
     }
 
@@ -144,25 +144,19 @@ public class RoastingPanBlockEntity extends BlockEntity {
         this.update();
     }
 
-    // Saves the roast and brings the visible state in line with it
-    private void update() {
-        this.setChanged();
-        if (this.level == null) {
-            return;
-        }
-        BlockState state = this.level.getBlockState(this.worldPosition);
-        if (state.hasProperty(RoastingPanBlock.CONTENTS)) {
-            RoastingPanBlock.Contents contents = RoastingPanBlock.Contents.of(this);
-            BlockState shown = state.setValue(RoastingPanBlock.CONTENTS, contents);
-            if (shown != state) {
-                this.level.setBlock(this.worldPosition, shown, Block.UPDATE_CLIENTS);
-                announce(contents);
-            }
-        }
+    @Override
+    protected RoastingPanBlock.Contents shownContents() {
+        return RoastingPanBlock.Contents.of(this);
+    }
+
+    @Override
+    protected EnumProperty<RoastingPanBlock.Contents> contentsProperty() {
+        return RoastingPanBlock.CONTENTS;
     }
 
     // A sound everyone nearby hears as the beans reach a cue, so a player looking away still notices
-    private void announce(RoastingPanBlock.Contents contents) {
+    @Override
+    protected void contentsChanged(RoastingPanBlock.Contents contents) {
         switch (contents) {
             case FIRST_CRACK -> this.level.playSound(null, this.worldPosition, SoundEvents.TURTLE_EGG_CRACK, SoundSource.BLOCKS, 1.0F, 1.6F);
             case SECOND_CRACK -> this.level.playSound(null, this.worldPosition, SoundEvents.TURTLE_EGG_CRACK, SoundSource.BLOCKS, 0.7F, 2.0F);
@@ -172,11 +166,13 @@ public class RoastingPanBlockEntity extends BlockEntity {
     }
 
     @Override
-    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
-        if (this.level != null && !this.isEmpty()) {
-            Block.popResource(this.level, pos, this.takenOff());
-            this.beans = ItemStack.EMPTY;
+    protected List<ItemStack> spill() {
+        if (this.isEmpty()) {
+            return List.of();
         }
+        ItemStack taken = this.takenOff();
+        this.beans = ItemStack.EMPTY;
+        return List.of(taken);
     }
 
     @Override

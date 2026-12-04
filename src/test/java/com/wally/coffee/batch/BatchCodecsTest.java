@@ -1,0 +1,186 @@
+package com.wally.coffee.batch;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.Optional;
+import java.util.OptionalDouble;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.wally.coffee.sim.batch.CoffeeBatch;
+import com.wally.coffee.sim.drying.DryingHistory;
+import com.wally.coffee.sim.plant.FruitGrade;
+import com.wally.coffee.sim.plant.Species;
+import com.wally.coffee.sim.roast.Roast;
+import com.wally.coffee.sim.roast.RoastDefect;
+import com.wally.coffee.sim.roast.RoastOutcome;
+
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.TagParser;
+
+// Saved coffee batches and drying histories in every shape they have been written in, from the first version
+// (no quality) through roasting (roast) and drying (start_quality). Fixtures live in src/test/resources/fixtures/batch.
+class BatchCodecsTest {
+    // ---- Old saves still load -------------------------------------------------------------------------------------
+
+    @Test
+    void batchSavedBeforeQualityStartsFromItsSourceGrade() throws Exception {
+        CoffeeBatch batch = decodeBatch("coffee_batch_before_quality.snbt");
+        assertEquals(new CoffeeBatch(Species.ARABICA, FruitGrade.FINE, 11.5, CoffeeBatch.startingQuality(FruitGrade.FINE)), batch);
+        assertFalse(batch.roast().isPresent());
+    }
+
+    @Test
+    void batchSavedBeforeRoastingLoadsAsUnroasted() throws Exception {
+        CoffeeBatch batch = decodeBatch("coffee_batch_before_roast.snbt");
+        assertEquals(new CoffeeBatch(Species.ROBUSTA, FruitGrade.STANDARD, 11.5, 40.25), batch);
+        assertFalse(batch.roast().isPresent());
+    }
+
+    @Test
+    void roastedBatchLoadsWithItsDefect() throws Exception {
+        CoffeeBatch batch = decodeBatch("coffee_batch_roasted_burnt.snbt");
+        assertEquals(new CoffeeBatch(Species.ARABICA, FruitGrade.SPECIALTY, 1.5, 83.5,
+                Optional.of(new Roast(RoastOutcome.DEFECTIVE, RoastDefect.BURNT, 4.3))), batch);
+    }
+
+    @Test
+    void roastWithoutDefectLoadsAsNoDefect() throws Exception {
+        CoffeeBatch batch = decodeBatch("coffee_batch_roasted_no_defect.snbt");
+        assertEquals(Optional.of(new Roast(RoastOutcome.MEDIUM, RoastDefect.NONE, 1.42)), batch.roast());
+    }
+
+    @Test
+    void dryingHistorySavedBeforeStartQualityHasNoStartQuality() throws Exception {
+        DryingHistory history = decode(BatchCodecs.DRYING, "drying_history_before_start_quality.snbt");
+        assertEquals(new DryingHistory(10.4, 1.2, OptionalDouble.empty()), history);
+    }
+
+    @Test
+    void currentDryingHistoryKeepsStartQuality() throws Exception {
+        DryingHistory history = decode(BatchCodecs.DRYING, "drying_history_current.snbt");
+        assertEquals(new DryingHistory(10.4, 1.2, 70.0), history);
+    }
+
+    // ---- Current-shape data encodes exactly as before --------------------------------------------------------------
+
+    @ParameterizedTest
+    @ValueSource(strings = {"coffee_batch_before_roast.snbt", "coffee_batch_roasted_burnt.snbt"})
+    void batchEncodesToTheSavedShape(String fixture) throws Exception {
+        CompoundTag saved = fixture(fixture);
+        CoffeeBatch batch = BatchCodecs.BATCH.parse(NbtOps.INSTANCE, saved).getOrThrow();
+        assertEquals(saved, BatchCodecs.BATCH.encodeStart(NbtOps.INSTANCE, batch).getOrThrow());
+    }
+
+    @Test
+    void currentDryingHistoryEncodesToTheSavedShape() throws Exception {
+        CompoundTag saved = fixture("drying_history_current.snbt");
+        DryingHistory history = BatchCodecs.DRYING.parse(NbtOps.INSTANCE, saved).getOrThrow();
+        assertEquals(saved, BatchCodecs.DRYING.encodeStart(NbtOps.INSTANCE, history).getOrThrow());
+    }
+
+    // ---- Round trips -----------------------------------------------------------------------------------------------
+
+    @ParameterizedTest
+    @ValueSource(strings = {"coffee_batch_before_quality.snbt", "coffee_batch_before_roast.snbt",
+            "coffee_batch_roasted_burnt.snbt", "coffee_batch_roasted_no_defect.snbt"})
+    void batchRoundTripsThroughTheCodec(String fixture) throws Exception {
+        CoffeeBatch batch = decodeBatch(fixture);
+        assertRoundTrip(BatchCodecs.BATCH, batch);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"coffee_batch_before_quality.snbt", "coffee_batch_before_roast.snbt",
+            "coffee_batch_roasted_burnt.snbt", "coffee_batch_roasted_no_defect.snbt"})
+    void batchRoundTripsThroughTheStreamCodec(String fixture) throws Exception {
+        CoffeeBatch batch = decodeBatch(fixture);
+        ByteBuf buf = Unpooled.buffer();
+        BatchCodecs.BATCH_STREAM.encode(buf, batch);
+        assertEquals(batch, BatchCodecs.BATCH_STREAM.decode(buf));
+        assertEquals(0, buf.readableBytes(), "the stream codec reads exactly what it wrote");
+    }
+
+    @Test
+    void dryingHistoryRoundTripsThroughTheCodec() throws Exception {
+        assertRoundTrip(BatchCodecs.DRYING, new DryingHistory(10.4, 1.2, 70.0));
+        assertRoundTrip(BatchCodecs.DRYING, new DryingHistory(10.4, 1.2, OptionalDouble.empty()));
+    }
+
+    // ---- Malformed data is rejected, not thrown --------------------------------------------------------------------
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "{species: \"arabica\", source_grade: \"fine\", moisture: 140.0d}",
+            "{species: \"arabica\", source_grade: \"fine\", moisture: -1.0d}",
+            "{species: \"arabica\", source_grade: \"fine\", moisture: 11.5d, quality: 101.0d}",
+            "{species: \"arabica\", source_grade: \"fine\", moisture: 11.5d, quality: -0.5d}",
+            "{species: \"mystery\", source_grade: \"fine\", moisture: 11.5d}",
+            "{species: \"arabica\", source_grade: \"legendary\", moisture: 11.5d}",
+            "{species: \"arabica\", source_grade: \"fine\"}",
+            "{species: \"arabica\", source_grade: \"fine\", moisture: 11.5d, roast: {outcome: \"scorched\", development: 1d}}",
+            "{species: \"arabica\", source_grade: \"fine\", moisture: 11.5d, roast: {outcome: \"medium\", development: -1d}}",
+            "{species: \"arabica\", source_grade: \"fine\", moisture: 11.5d, roast: {outcome: \"medium\", defect: \"burnt\", development: 1d}}",
+    })
+    void malformedBatchFailsToDecode(String snbt) throws Exception {
+        assertDecodeFails(BatchCodecs.BATCH, tag(snbt));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "{lowest_moisture: 120.0d, spoilage: 1.2d}",
+            "{lowest_moisture: -1.0d, spoilage: 1.2d}",
+            "{lowest_moisture: 10.4d, spoilage: -1.2d}",
+            "{lowest_moisture: 10.4d, spoilage: 1.2d, start_quality: 150.0d}",
+    })
+    void malformedDryingHistoryFailsToDecode(String snbt) throws Exception {
+        assertDecodeFails(BatchCodecs.DRYING, tag(snbt));
+    }
+
+    // ---- Helpers ---------------------------------------------------------------------------------------------------
+
+    private static CoffeeBatch decodeBatch(String fixture) throws Exception {
+        return decode(BatchCodecs.BATCH, fixture);
+    }
+
+    private static <A> A decode(Codec<A> codec, String fixture) throws Exception {
+        return codec.parse(NbtOps.INSTANCE, fixture(fixture)).getOrThrow();
+    }
+
+    private static <A> void assertRoundTrip(Codec<A> codec, A value) {
+        Tag encoded = codec.encodeStart(NbtOps.INSTANCE, value).getOrThrow();
+        assertEquals(value, codec.parse(NbtOps.INSTANCE, encoded).getOrThrow());
+    }
+
+    private static <A> void assertDecodeFails(Codec<A> codec, Tag tag) {
+        DataResult<A> result = codec.parse(NbtOps.INSTANCE, tag);
+        assertTrue(result.error().isPresent(), "should be rejected: " + tag);
+        assertFalse(result.result().isPresent());
+    }
+
+    private static CompoundTag fixture(String name) throws IOException, CommandSyntaxException {
+        try (InputStream in = BatchCodecsTest.class.getResourceAsStream("/fixtures/batch/" + name)) {
+            if (in == null) {
+                throw new IllegalStateException("missing fixture " + name);
+            }
+            return tag(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+        }
+    }
+
+    private static CompoundTag tag(String snbt) throws CommandSyntaxException {
+        return TagParser.parseCompoundFully(snbt);
+    }
+}

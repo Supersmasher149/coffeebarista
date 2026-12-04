@@ -11,12 +11,15 @@ import com.wally.coffee.sim.roast.Roast;
  * One lot of coffee as it moves from picked cherries towards the cup. The item it sits on says what form the coffee is
  * in (dried cherries, green coffee, ...); the batch records where it came from and how good it still is.
  *
- * <p>Quality carries forward: each processing step changes the batch through {@link #withMoisture} or
- * {@link #adjustQuality} and every other attribute is kept. {@link #sourceGrade} never changes, so a finished cup can
+ * <p>Quality carries forward: each processing step changes the batch through its {@code with} methods (or
+ * {@link #adjustQuality}), which keep every other attribute. A batch made from another batch must be derived this way,
+ * never rebuilt through a constructor, so attributes added by later stages can't be dropped. {@link #sourceGrade} never changes, so a finished cup can
  * still name the cherries it came from.
  *
  * <p>Later stages add their own attributes (roast, grind, brew) as new components of this record. Each must have a
- * "not yet" value, such as an empty {@code Optional}, so batches saved before that stage existed keep loading.
+ * "not yet" value, such as an empty {@code Optional}, so batches saved before that stage existed keep loading. A new
+ * attribute also needs a field in {@link Builder} and a line in {@link #toBuilder} and {@link Builder#build}; the
+ * existing {@code with} methods don't change.
  *
  * @param species     the species the cherries were picked from
  * @param sourceGrade the grade of the picked cherries
@@ -38,7 +41,7 @@ public record CoffeeBatch(Species species, FruitGrade sourceGrade, double moistu
         Objects.requireNonNull(roast, "roast");
     }
 
-    /** A batch that hasn't been roasted. */
+    /** A batch that has been through no processing stage yet. To change an existing batch, use its {@code with} methods. */
     public CoffeeBatch(Species species, FruitGrade sourceGrade, double moisture, double quality) {
         this(species, sourceGrade, moisture, quality, Optional.empty());
     }
@@ -61,25 +64,58 @@ public record CoffeeBatch(Species species, FruitGrade sourceGrade, double moistu
         };
     }
 
-    /** The batch after it has gained or lost water; everything else carries forward. */
+    /** The batch after it has gained or lost water, kept within 0 to 100; everything else carries forward. */
     public CoffeeBatch withMoisture(double moisture) {
-        return new CoffeeBatch(this.species, this.sourceGrade, Math.clamp(moisture, MIN_PERCENT, MAX_PERCENT), this.quality, this.roast);
+        Builder builder = this.toBuilder();
+        builder.moisture = Math.clamp(moisture, MIN_PERCENT, MAX_PERCENT);
+        return builder.build();
+    }
+
+    /** The batch with a new quality score, kept within 0 to 100; everything else carries forward. */
+    public CoffeeBatch withQuality(double quality) {
+        Builder builder = this.toBuilder();
+        builder.quality = Math.clamp(quality, MIN_PERCENT, MAX_PERCENT);
+        return builder.build();
     }
 
     /** The batch after a step improved (positive) or damaged (negative) it, kept within 0 to 100. */
     public CoffeeBatch adjustQuality(double change) {
-        return new CoffeeBatch(this.species, this.sourceGrade, this.moisture, Math.clamp(this.quality + change, MIN_PERCENT, MAX_PERCENT),
-                this.roast);
+        return this.withQuality(this.quality + change);
     }
 
     /** The batch once it has been roasted; everything else carries forward. */
     public CoffeeBatch withRoast(Roast roast) {
-        return new CoffeeBatch(this.species, this.sourceGrade, this.moisture, this.quality, Optional.of(roast));
+        Builder builder = this.toBuilder();
+        builder.roast = Optional.of(Objects.requireNonNull(roast, "roast"));
+        return builder.build();
     }
 
     /** The grade the batch is worth now, which may differ from the cherries it started as. */
     public FruitGrade grade() {
         return FruitGrade.fromScore(this.quality);
+    }
+
+    private Builder toBuilder() {
+        Builder builder = new Builder();
+        builder.species = this.species;
+        builder.sourceGrade = this.sourceGrade;
+        builder.moisture = this.moisture;
+        builder.quality = this.quality;
+        builder.roast = this.roast;
+        return builder;
+    }
+
+    /** A copy of a batch's attributes for the {@code with} methods to change one of; it never leaves this class. */
+    private static final class Builder {
+        private Species species;
+        private FruitGrade sourceGrade;
+        private double moisture;
+        private double quality;
+        private Optional<Roast> roast;
+
+        private CoffeeBatch build() {
+            return new CoffeeBatch(this.species, this.sourceGrade, this.moisture, this.quality, this.roast);
+        }
     }
 
     private static double percent(double value, String name) {

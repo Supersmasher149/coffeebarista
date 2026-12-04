@@ -33,6 +33,15 @@ There is no linter.
 ./gradlew :simulation:test --tests 'com.wally.coffee.sim.plant.GrowthSimulatorTest.robustaNeedsAPartnerToFruitWell'
 ```
 
+**Mod unit tests** (JUnit, `src/test/java`, ModDevGradle `unitTest`) run the mod's codecs with Minecraft on the classpath. `BatchCodecsTest` decodes checked-in saved batches and drying histories from `src/test/resources/fixtures/batch` (every shape since the first version), round-trips them through the Codec and StreamCodec, and checks malformed data is rejected:
+
+```sh
+./gradlew test
+./gradlew test --tests 'com.wally.coffee.batch.BatchCodecsTest.batchSavedBeforeRoastingLoadsAsUnroasted'
+```
+
+A field added in a later version goes through `BatchCodecs.addedLater`, never a required field, and gets a new fixture in that test.
+
 **Gametests** (`com.wally.coffee.gametest.CoffeeGameTests`) cover in-world behavior: `./gradlew runGameTestServer` runs them all headlessly; also read the log for data loading errors. To run one, use `/test run coffeebarista:<name>` inside `runClient` or `runServer`. A new test is added with a `test(...)` line in the static block.
 
 ## Architecture
@@ -52,7 +61,7 @@ There is no linter.
 
 A `useItemOn` result of `TRY_WITH_EMPTY_HAND` picks ripe cherries, so items that should act on a plant themselves must return `PASS` there.
 
-**Coffee batches** follow harvested coffee through processing. `CoffeeBatch` (in `:simulation`, package `com.wally.coffee.sim.batch`) holds species, source cherry grade, moisture and a 0-100 quality score that each step adjusts rather than replaces. In the mod it is the `coffeebarista:coffee_batch` item component (`BatchCodecs`, `ModDataComponents.BATCH`). Green coffee carries it; planting beans never do, and picked cherries don't either (the pulping `crafting_transmute` recipe would copy it onto planting beans). A processing step starts a batch from cherries with `CoffeeBatches.fromCherries`. Fields added for later stages (roast, grind, brew) must be optional in the codec so older batches keep loading.
+**Coffee batches** follow harvested coffee through processing. `CoffeeBatch` (in `:simulation`, package `com.wally.coffee.sim.batch`) holds species, source cherry grade, moisture and a 0-100 quality score that each step adjusts rather than replaces. In the mod it is the `coffeebarista:coffee_batch` item component (`BatchCodecs`, `ModDataComponents.BATCH`). Green coffee carries it; planting beans never do, and picked cherries don't either (the pulping `crafting_transmute` recipe would copy it onto planting beans). A processing step starts a batch from cherries with `CoffeeBatches.fromCherries`. Fields added for later stages (roast, grind, brew) must be optional in the codec so older batches keep loading. A batch made from another batch is derived with its `with` methods (`withMoisture`, `withQuality`, `adjustQuality`, `withRoast`), never rebuilt through a constructor, so later fields can't be dropped. A new field goes into the record, its private `Builder` and `toBuilder`, and the `EVERYTHING` sample in `CoffeeBatchTest`, which checks that every `with` method keeps it.
 
 The block textures and blockstate variants (every `stage` x `condition`) are generated placeholders.
 

@@ -22,14 +22,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
 // Holds up to four lots of cherries, each drying on its own. Time only passes for the lots while the rack is loaded.
-public class DryingRackBlockEntity extends BlockEntity {
+public class DryingRackBlockEntity extends StationBlockEntity<DryingRackBlock.Contents> {
     public static final int SLOTS = 4;
     public static final int LOT_SIZE = 16;
     // One exact step per second is plenty for something that takes many minutes
@@ -118,10 +117,11 @@ public class DryingRackBlockEntity extends BlockEntity {
         return this.lots.stream().min(Comparator.comparingDouble(l -> l.state.moisture));
     }
 
-    public static void serverTick(Level level, BlockPos pos, BlockState state, DryingRackBlockEntity rack) {
+    @Override
+    public void tick(Level level, BlockPos pos) {
         // Offset by position so a field of racks does not all step in the same tick
-        if (!rack.lots.isEmpty() && Math.floorMod(level.getGameTime() + pos.hashCode(), STEP_TICKS) == 0) {
-            rack.dry(EnvironmentSampler.sampleDrying((ServerLevel) level, pos), STEP_TICKS);
+        if (!this.lots.isEmpty() && Math.floorMod(level.getGameTime() + pos.hashCode(), STEP_TICKS) == 0) {
+            this.dry(EnvironmentSampler.sampleDrying((ServerLevel) level, pos), STEP_TICKS);
         }
     }
 
@@ -134,23 +134,14 @@ public class DryingRackBlockEntity extends BlockEntity {
         this.update();
     }
 
-    // Saves the lots and brings the visible state in line with them
-    private void update() {
-        this.setChanged();
-        if (this.level == null) {
-            return;
-        }
-        BlockState state = this.level.getBlockState(this.worldPosition);
-        if (state.hasProperty(DryingRackBlock.CONTENTS)) {
-            BlockState shown = state.setValue(DryingRackBlock.CONTENTS, this.contents());
-            if (shown != state) {
-                this.level.setBlock(this.worldPosition, shown, Block.UPDATE_CLIENTS);
-            }
-        }
+    @Override
+    protected EnumProperty<DryingRackBlock.Contents> contentsProperty() {
+        return DryingRackBlock.CONTENTS;
     }
 
     // Good coffee waiting to be taken off matters most, then mould
-    private DryingRackBlock.Contents contents() {
+    @Override
+    protected DryingRackBlock.Contents shownContents() {
         if (this.lots.isEmpty()) {
             return DryingRackBlock.Contents.EMPTY;
         }
@@ -162,11 +153,10 @@ public class DryingRackBlockEntity extends BlockEntity {
     }
 
     @Override
-    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
-        if (this.level != null) {
-            this.lots.forEach(lot -> Block.popResource(this.level, pos, lot.takenOff()));
-            this.lots.clear();
-        }
+    protected List<ItemStack> spill() {
+        List<ItemStack> spilled = this.lots.stream().map(Lot::takenOff).toList();
+        this.lots.clear();
+        return spilled;
     }
 
     @Override

@@ -6,6 +6,7 @@ import java.util.function.IntFunction;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.wally.coffee.plant.PlantCodecs;
 import com.wally.coffee.sim.batch.CoffeeBatch;
@@ -48,8 +49,8 @@ public final class BatchCodecs {
             PlantCodecs.SPECIES.fieldOf("species").forGetter(CoffeeBatch::species),
             PlantCodecs.FRUIT_GRADE.fieldOf("source_grade").forGetter(CoffeeBatch::sourceGrade),
             PERCENT.fieldOf("moisture").forGetter(CoffeeBatch::moisture),
-            PERCENT.optionalFieldOf("quality").forGetter(batch -> Optional.of(batch.quality())),
-            ROAST.optionalFieldOf("roast").forGetter(CoffeeBatch::roast)
+            addedLater("quality", PERCENT).forGetter(batch -> Optional.of(batch.quality())),
+            addedLater("roast", ROAST).forGetter(CoffeeBatch::roast)
     ).apply(i, BatchCodecs::restore));
 
     public static final StreamCodec<ByteBuf, CoffeeBatch> BATCH_STREAM = StreamCodec.composite(
@@ -57,7 +58,7 @@ public final class BatchCodecs {
             ordinal(FruitGrade.values()), CoffeeBatch::sourceGrade,
             ByteBufCodecs.DOUBLE, CoffeeBatch::moisture,
             ByteBufCodecs.DOUBLE, CoffeeBatch::quality,
-            ByteBufCodecs.optional(ROAST_STREAM), CoffeeBatch::roast,
+            addedLater(ROAST_STREAM), CoffeeBatch::roast,
             CoffeeBatch::new);
 
     // {lowest_moisture: 10.4d, spoilage: 1.2d, start_quality: 70.0d}
@@ -65,11 +66,25 @@ public final class BatchCodecs {
     public static final Codec<DryingHistory> DRYING = RecordCodecBuilder.create(i -> i.group(
             PERCENT.fieldOf("lowest_moisture").forGetter(DryingHistory::lowestMoisture),
             Codec.doubleRange(0, Double.MAX_VALUE).fieldOf("spoilage").forGetter(DryingHistory::spoilage),
-            PERCENT.optionalFieldOf("start_quality").forGetter(h -> boxed(h.startQuality()))
+            addedLater("start_quality", PERCENT).forGetter(h -> boxed(h.startQuality()))
     ).apply(i, (lowest, spoilage, start) -> new DryingHistory(lowest, spoilage,
             start.map(OptionalDouble::of).orElse(OptionalDouble.empty()))));
 
     private BatchCodecs() {}
+
+    /**
+     * A field added in a later version of a save format. Data saved without it decodes to an empty Optional, and the
+     * restoring code supplies the fallback. Every field added after the first version must go through this helper,
+     * never a plain required field, so older saves keep loading.
+     */
+    public static <A> MapCodec<Optional<A>> addedLater(String name, Codec<A> codec) {
+        return codec.optionalFieldOf(name);
+    }
+
+    /** The network form of {@link #addedLater(String, Codec)}: a presence flag, then the value if present. */
+    public static <A> StreamCodec<ByteBuf, Optional<A>> addedLater(StreamCodec<ByteBuf, A> codec) {
+        return ByteBufCodecs.optional(codec);
+    }
 
     private static Optional<Double> boxed(OptionalDouble value) {
         return value.isPresent() ? Optional.of(value.getAsDouble()) : Optional.empty();

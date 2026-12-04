@@ -108,6 +108,7 @@ public final class CoffeeGameTests {
         test("pan_survives_saving", CoffeeGameTests::panSurvivesSaving);
         test("breaking_pan_drops_beans", CoffeeGameTests::breakingPanDropsBeans);
         test("loupe_does_not_empty_the_pan", CoffeeGameTests::loupeDoesNotEmptyThePan);
+        test("loupe_does_not_take_from_the_rack", CoffeeGameTests::loupeDoesNotTakeFromTheRack);
         test("roasted_batch_survives_saving", CoffeeGameTests::roastedBatchSurvivesSaving);
         test("roasted_tooltip_is_translated", CoffeeGameTests::roastedTooltipIsTranslated);
         test("pan_recipe_loads", CoffeeGameTests::panRecipeLoads);
@@ -462,6 +463,16 @@ public final class CoffeeGameTests {
             helper.assertValueEqual(rack.add(fineCherries(1)), 1, "slot filled");
         }
         helper.assertValueEqual(rack.add(fineCherries(1)), 0, "full rack takes no more");
+        helper.succeed();
+    }
+
+    private static void loupeDoesNotTakeFromTheRack(GameTestHelper helper) {
+        DryingRackBlockEntity rack = rack(helper);
+        rack.add(fineCherries(16));
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(ModItems.COFFEE_LOUPE.get()));
+        helper.useBlock(PLANT, player);
+        helper.assertValueEqual(rack.lots().size(), 1, "lot still on the rack");
         helper.succeed();
     }
 
