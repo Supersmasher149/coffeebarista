@@ -14,7 +14,7 @@ import com.wally.coffee.sim.plant.Species;
 import net.minecraft.util.ExtraCodecs;
 
 public final class PlantCodecs {
-    private static final Codec<Species> SPECIES = enumCodec(Species.values(), Species::id);
+    public static final Codec<Species> SPECIES = enumCodec(Species.values(), Species::id);
     private static final Codec<GrowthStage> STAGE = enumCodec(GrowthStage.values(), GrowthStage::id);
     private static final Codec<Integer> TRAIT = Codec.intRange(Genetics.MIN_TRAIT, Genetics.MAX_TRAIT);
 

@@ -1,7 +1,9 @@
 package com.wally.coffee.registry;
 
 import com.wally.coffee.CoffeeBarista;
+import com.wally.coffee.batch.BatchCodecs;
 import com.wally.coffee.plant.PlantCodecs;
+import com.wally.coffee.sim.batch.CoffeeBatch;
 import com.wally.coffee.sim.plant.FruitGrade;
 import com.wally.coffee.sim.plant.Genetics;
 
@@ -19,6 +21,9 @@ public final class ModDataComponents {
             b -> b.persistent(PlantCodecs.GENETICS).networkSynchronized(ByteBufCodecs.fromCodec(PlantCodecs.GENETICS)));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<FruitGrade>> FRUIT_QUALITY = COMPONENTS.registerComponentType("fruit_quality",
             b -> b.persistent(PlantCodecs.FRUIT_GRADE).networkSynchronized(ByteBufCodecs.fromCodec(PlantCodecs.FRUIT_GRADE)));
+    // Processing state of harvested coffee. Never set on planting stock (the bean items), which only carries genetics.
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<CoffeeBatch>> BATCH = COMPONENTS.registerComponentType("coffee_batch",
+            b -> b.persistent(BatchCodecs.BATCH).networkSynchronized(BatchCodecs.BATCH_STREAM));
 
     private ModDataComponents() {}
 

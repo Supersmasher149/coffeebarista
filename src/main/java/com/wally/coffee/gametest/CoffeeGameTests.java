@@ -7,12 +7,17 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+
+import io.netty.buffer.Unpooled;
 import com.wally.coffee.CoffeeBarista;
+import com.wally.coffee.batch.CoffeeBatches;
 import com.wally.coffee.block.CoffeePlantBlock;
 import com.wally.coffee.block.CoffeePlantBlockEntity;
+import com.wally.coffee.item.CoffeeText;
 import com.wally.coffee.registry.ModBlocks;
 import com.wally.coffee.registry.ModDataComponents;
 import com.wally.coffee.registry.ModItems;
+import com.wally.coffee.sim.batch.CoffeeBatch;
 import com.wally.coffee.sim.plant.FruitGrade;
 import com.wally.coffee.sim.plant.Genetics;
 import com.wally.coffee.sim.plant.GrowthStage;
@@ -21,6 +26,7 @@ import com.wally.coffee.sim.plant.Species;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.locale.Language;
 import net.minecraft.gametest.framework.FunctionGameTestInstance;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestData;
@@ -29,10 +35,14 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.TagParser;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -45,6 +55,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+import net.neoforged.neoforge.network.connection.ConnectionType;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 // In-world checks, run by runGameTestServer or /test in game
@@ -52,6 +63,7 @@ public final class CoffeeGameTests {
     private static final BlockPos GROUND = new BlockPos(0, 1, 0);
     private static final BlockPos PLANT = GROUND.above();
     private static final Genetics STOCK = new Genetics(Species.ARABICA, 9, 8, 7, 6, 5, 4, 2);
+    private static final CoffeeBatch BATCH = CoffeeBatch.fromCherries(Species.ROBUSTA, FruitGrade.FINE).withMoisture(11.5).adjustQuality(-3.25);
 
     private static final DeferredRegister<Consumer<GameTestHelper>> FUNCTIONS = DeferredRegister.create(Registries.TEST_FUNCTION, CoffeeBarista.MODID);
     private static final Map<String, Supplier<Consumer<GameTestHelper>>> TESTS = new LinkedHashMap<>();
@@ -65,6 +77,12 @@ public final class CoffeeGameTests {
         test("loupe_does_not_harvest", CoffeeGameTests::loupeDoesNotHarvest);
         test("breaking_drops_bean_with_genetics", CoffeeGameTests::breakingDropsBeanWithGenetics);
         test("pulping_keeps_genetics", CoffeeGameTests::pulpingKeepsGenetics);
+        test("batch_survives_saving", CoffeeGameTests::batchSurvivesSaving);
+        test("batch_syncs_to_clients", CoffeeGameTests::batchSyncsToClients);
+        test("loads_fixed_batch_data", CoffeeGameTests::loadsFixedBatchData);
+        test("cherries_start_a_batch", CoffeeGameTests::cherriesStartABatch);
+        test("planting_stock_stays_apart_from_green_coffee", CoffeeGameTests::plantingStockStaysApartFromGreenCoffee);
+        test("batch_tooltip_is_translated", CoffeeGameTests::batchTooltipIsTranslated);
         test("wild_arabica_provides_starter_beans",
                 helper -> wildCoffeeProvidesStarterBeans(helper, Species.ARABICA, ModItems.ARABICA_BEANS.get()));
         test("wild_robusta_provides_starter_beans",
@@ -237,6 +255,126 @@ public final class CoffeeGameTests {
         helper.assertTrue(beans.is(ModItems.ARABICA_BEANS.get()) && beans.getCount() == 2, "makes two beans");
         helper.assertValueEqual(beans.get(ModDataComponents.GENETICS.get()), STOCK, "bean genetics");
         helper.succeed();
+    }
+
+    private static ItemStack greenCoffee(CoffeeBatch batch) {
+        ItemStack stack = new ItemStack(ModItems.GREEN_COFFEE.get(), 5);
+        stack.set(ModDataComponents.BATCH.get(), batch);
+        return stack;
+    }
+
+    private static void batchSurvivesSaving(GameTestHelper helper) {
+        var registries = helper.getLevel().registryAccess();
+        var ops = registries.createSerializationContext(NbtOps.INSTANCE);
+        var saved = ItemStack.CODEC.encodeStart(ops, greenCoffee(BATCH)).getOrThrow();
+        ItemStack loaded = ItemStack.CODEC.parse(ops, saved).getOrThrow();
+        helper.assertTrue(loaded.is(ModItems.GREEN_COFFEE.get()) && loaded.getCount() == 5, "reloads as five green coffee");
+        helper.assertValueEqual(loaded.get(ModDataComponents.BATCH.get()), BATCH, "saved batch");
+        helper.succeed();
+    }
+
+    private static void batchSyncsToClients(GameTestHelper helper) {
+        var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess(), ConnectionType.NEOFORGE);
+        try {
+            ItemStack.STREAM_CODEC.encode(buffer, greenCoffee(BATCH));
+            ItemStack received = ItemStack.STREAM_CODEC.decode(buffer);
+            helper.assertValueEqual(received.get(ModDataComponents.BATCH.get()), BATCH, "batch received by the client");
+            helper.assertValueEqual(buffer.readableBytes(), 0, "bytes left over");
+        } finally {
+            buffer.release();
+        }
+        helper.succeed();
+    }
+
+    private static void loadsFixedBatchData(GameTestHelper helper) {
+        // The saved format, plus a field a later version might add: unknown fields are skipped, and a missing
+        // quality starts from the source grade.
+        CompoundTag fixture;
+        try {
+            fixture = TagParser.parseCompoundFully("""
+                    {
+                      full: {id: "coffeebarista:green_coffee", count: 5, components: {"coffeebarista:coffee_batch":
+                             {species: "robusta", source_grade: "fine", moisture: 11.5d, quality: 66.75d, roast: {level: "medium"}}}},
+                      short: {id: "coffeebarista:green_coffee", count: 1, components: {"coffeebarista:coffee_batch":
+                             {species: "arabica", source_grade: "specialty", moisture: 60.0d}}},
+                      bad: {id: "coffeebarista:green_coffee", count: 1, components: {"coffeebarista:coffee_batch":
+                             {species: "arabica", source_grade: "fine", moisture: 140.0d}}}
+                    }
+                    """);
+        } catch (CommandSyntaxException e) {
+            throw new IllegalStateException("Invalid coffee batch test data", e);
+        }
+        var ops = helper.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
+        ItemStack full = ItemStack.CODEC.parse(ops, fixture.getCompoundOrEmpty("full")).getOrThrow();
+        helper.assertValueEqual(full.get(ModDataComponents.BATCH.get()), BATCH, "fixed batch");
+        ItemStack fresh = ItemStack.CODEC.parse(ops, fixture.getCompoundOrEmpty("short")).getOrThrow();
+        helper.assertValueEqual(fresh.get(ModDataComponents.BATCH.get()), CoffeeBatch.fromCherries(Species.ARABICA, FruitGrade.SPECIALTY),
+                "batch without quality");
+        helper.assertTrue(ItemStack.CODEC.parse(ops, fixture.getCompoundOrEmpty("bad")).isError(), "moisture over 100% is rejected");
+        helper.succeed();
+    }
+
+    private static void cherriesStartABatch(GameTestHelper helper) {
+        ripePlant(helper);
+        helper.useBlock(PLANT, helper.makeMockPlayer(GameType.SURVIVAL));
+        ItemStack cherries = drops(helper).stream().filter(s -> s.is(ModItems.ARABICA_CHERRIES.get())).findFirst().orElseThrow();
+        helper.assertTrue(!cherries.has(ModDataComponents.BATCH.get()), "picked cherries carry no batch until processed");
+        CoffeeBatch batch = CoffeeBatches.fromCherries(cherries).orElseThrow();
+        helper.assertValueEqual(batch, CoffeeBatch.fromCherries(Species.ARABICA, cherries.get(ModDataComponents.FRUIT_QUALITY.get())),
+                "batch from picked cherries");
+
+        helper.assertValueEqual(CoffeeBatches.fromCherries(new ItemStack(ModItems.ROBUSTA_CHERRIES.get())).orElseThrow(),
+                CoffeeBatch.fromCherries(Species.ROBUSTA, FruitGrade.STANDARD), "ungraded cherries count as standard");
+        helper.assertTrue(CoffeeBatches.fromCherries(new ItemStack(ModItems.ARABICA_BEANS.get())).isEmpty(), "beans are not cherries");
+        helper.succeed();
+    }
+
+    private static void plantingStockStaysApartFromGreenCoffee(GameTestHelper helper) {
+        helper.assertTrue(!(ModItems.GREEN_COFFEE.get() instanceof BlockItem), "green coffee is not plantable");
+        helper.assertTrue(!new ItemStack(ModItems.ARABICA_BEANS.get()).has(ModDataComponents.BATCH.get()), "fresh beans carry no batch");
+
+        ItemStack cherry = new ItemStack(ModItems.ARABICA_CHERRIES.get());
+        cherry.set(ModDataComponents.GENETICS.get(), STOCK);
+        cherry.set(ModDataComponents.FRUIT_QUALITY.get(), FruitGrade.FINE);
+        CraftingInput input = CraftingInput.of(2, 1, List.of(cherry, new ItemStack(Items.WATER_BUCKET)));
+        ItemStack beans = helper.getLevel().getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel())
+                .orElseThrow().value().assemble(input);
+        helper.assertTrue(!beans.has(ModDataComponents.BATCH.get()), "pulped beans carry no batch");
+
+        helper.setBlock(GROUND, Blocks.DIRT);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        ItemStack green = greenCoffee(BATCH);
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, green);
+        helper.placeAt(player, green, GROUND, Direction.UP);
+        helper.assertBlockNotPresent(ModBlocks.ARABICA_PLANT.get(), PLANT);
+        helper.assertBlockNotPresent(ModBlocks.ROBUSTA_PLANT.get(), PLANT);
+        helper.assertValueEqual(player.getMainHandItem().getCount(), 5, "green coffee kept");
+        helper.succeed();
+    }
+
+    private static void batchTooltipIsTranslated(GameTestHelper helper) {
+        Language language = Language.getInstance();
+        for (Component line : CoffeeText.batch(BATCH)) {
+            helper.assertTrue(allTranslated(line, language), "untranslated tooltip line " + line);
+        }
+        String text = CoffeeText.batch(BATCH).stream().map(Component::getString).reduce((a, b) -> a + " | " + b).orElseThrow();
+        helper.assertValueEqual(text, "Robusta, from Fine grade cherries | Quality: Fine grade (67/100) | Moisture: 11.5%", "tooltip text");
+        helper.assertTrue(language.has(ModItems.GREEN_COFFEE.get().getDescriptionId()), "green coffee has a name");
+        helper.succeed();
+    }
+
+    private static boolean allTranslated(Component component, Language language) {
+        if (component.getContents() instanceof TranslatableContents translatable) {
+            if (!language.has(translatable.getKey())) {
+                return false;
+            }
+            for (Object arg : translatable.getArgs()) {
+                if (arg instanceof Component argument && !allTranslated(argument, language)) {
+                    return false;
+                }
+            }
+        }
+        return component.getSiblings().stream().allMatch(sibling -> allTranslated(sibling, language));
     }
 
     private static void wildCoffeeProvidesStarterBeans(GameTestHelper helper, Species species, Item beans) {

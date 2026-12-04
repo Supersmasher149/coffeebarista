@@ -2,6 +2,7 @@ package com.wally.coffee;
 
 import com.wally.coffee.item.CoffeeText;
 import com.wally.coffee.registry.ModDataComponents;
+import com.wally.coffee.sim.batch.CoffeeBatch;
 import com.wally.coffee.sim.plant.FruitGrade;
 import com.wally.coffee.sim.plant.Genetics;
 
@@ -32,7 +33,10 @@ public class CoffeeBaristaClient {
     static void onItemTooltip(ItemTooltipEvent event) {
         Genetics genetics = event.getItemStack().get(ModDataComponents.GENETICS.get());
         FruitGrade grade = event.getItemStack().get(ModDataComponents.FRUIT_QUALITY.get());
-        if (grade != null) {
+        CoffeeBatch batch = event.getItemStack().get(ModDataComponents.BATCH.get());
+        if (batch != null) {
+            event.getToolTip().addAll(CoffeeText.batch(batch));
+        } else if (grade != null) {
             event.getToolTip().add(CoffeeText.grade(grade));
         }
         if (genetics != null) {

@@ -34,6 +34,9 @@ public final class ModItems {
     public static final DeferredItem<Item> ARABICA_CHERRIES = ITEMS.registerSimpleItem("arabica_cherries");
     public static final DeferredItem<Item> ROBUSTA_CHERRIES = ITEMS.registerSimpleItem("robusta_cherries");
 
+    // Hulled coffee for roasting. Its species, grade and moisture travel in its coffee batch component; it cannot be planted.
+    public static final DeferredItem<Item> GREEN_COFFEE = ITEMS.registerSimpleItem("green_coffee");
+
     public static final DeferredItem<CoffeeLoupeItem> COFFEE_LOUPE = ITEMS.registerItem("coffee_loupe", CoffeeLoupeItem::new, p -> p.stacksTo(1));
 
     private ModItems() {}

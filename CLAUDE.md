@@ -52,6 +52,8 @@ There is no linter.
 
 A `useItemOn` result of `TRY_WITH_EMPTY_HAND` picks ripe cherries, so items that should act on a plant themselves must return `PASS` there.
 
+**Coffee batches** follow harvested coffee through processing. `CoffeeBatch` (in `:simulation`, package `com.wally.coffee.sim.batch`) holds species, source cherry grade, moisture and a 0-100 quality score that each step adjusts rather than replaces. In the mod it is the `coffeebarista:coffee_batch` item component (`BatchCodecs`, `ModDataComponents.BATCH`). Green coffee carries it; planting beans never do, and picked cherries don't either (the pulping `crafting_transmute` recipe would copy it onto planting beans). A processing step starts a batch from cherries with `CoffeeBatches.fromCherries`. Fields added for later stages (roast, grind, brew) must be optional in the codec so older batches keep loading.
+
 The block textures and blockstate variants (every `stage` x `condition`) are generated placeholders.
 
 **Two event buses.** Lifecycle and registration events (setup, creative tab contents) go on the mod bus passed to the constructor. Gameplay events such as `ServerStartingEvent` go on `NeoForge.EVENT_BUS`.

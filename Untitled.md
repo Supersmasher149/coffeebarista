@@ -1,7 +1,7 @@
 Foundation
 - [x] MVP-001: NeoForge project and development environment
 - [x] MVP-002: Independent simulation module — growth rules and unit tests run in the plain Java `:simulation` subproject, bundled into the mod JAR.
-- [ ] MVP-003: Persistent coffee batch data component — genetics and fruit grade persist on items; the production batch component is still pending.
+- [x] MVP-003: Persistent coffee batch data component — the `coffeebarista:coffee_batch` item component (species, source cherry grade, moisture, carried-forward quality) is saved and synced; green coffee carries it and planting beans never do.
 - [x] MVP-004: Registries, serialization and automated tests
 
 Agriculture
