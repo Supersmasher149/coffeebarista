@@ -64,7 +64,7 @@ public final class CoffeeText {
                 .withStyle(ChatFormatting.GOLD);
     }
 
-    // "Extraction: 19.7% of the dose, 1.18% strength, tastes balanced"
+    // "Extraction yield 19.7%, strength 1.18% TDS, tastes balanced"
     public static Component extraction(Extraction extraction) {
         return Component.translatable("coffeebarista.brew.extraction", String.format(Locale.ROOT, "%.1f", extraction.yield()),
                 String.format(Locale.ROOT, "%.2f", extraction.strength()), flavour(extraction.flavour()))
@@ -77,10 +77,15 @@ public final class CoffeeText {
 
     // "Pour-over: 15 g to 250 ml (1:16.7), 3:27"
     public static Component brew(Brew brew) {
-        long seconds = Math.round(brew.seconds());
         return Component.translatable("coffeebarista.brew.line", whole(brew.dose()), whole(brew.water()),
-                String.format(Locale.ROOT, "%.1f", brew.ratio()), String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60))
+                String.format(Locale.ROOT, "%.1f", brew.ratio()), clock(brew.seconds()))
                 .withStyle(ChatFormatting.GOLD);
+    }
+
+    // A time in model seconds as minutes and seconds, "3:27", the way every brewing and roasting time is shown
+    public static String clock(double seconds) {
+        long whole = Math.round(seconds);
+        return String.format(Locale.ROOT, "%d:%02d", whole / 60, whole % 60);
     }
 
     private static String whole(double value) {

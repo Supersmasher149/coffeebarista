@@ -59,6 +59,6 @@ Goal: by the time the alpha ships, a few hundred people are waiting for it.
 ## Decisions only you can make
 
 1. License: ARR, or MIT/LGPL?
-2. Display name: "CoffeeBarista" or "Coffee Barista"? (The spaced form is easier to search for.)
+2. Display name: decided, "CoffeeBarista" everywhere in the game (mods list, creative tab, advancement tab, settings).
 3. Will you show your face or voice, or post clips only? Clips only works fine.
 4. Announce now with the WIP, or wait until the client has been play-tested? I recommend waiting the few days it takes to finish Phase 0.

@@ -2,6 +2,7 @@ package com.wally.coffee.block;
 
 import java.util.Locale;
 
+import com.wally.coffee.item.CoffeeText;
 import com.wally.coffee.registry.ModBlockEntities;
 import com.wally.coffee.registry.ModItems;
 import com.wally.coffee.sim.brew.PourOver;
@@ -156,7 +157,7 @@ public class PourOverBrewerBlock extends StationBlock<PourOverBrewerBlock.Stage>
         return switch (brewer.stage()) {
             case EMPTY -> Component.translatable("coffeebarista.brew.no_grounds");
             case GROUNDS -> Component.translatable("coffeebarista.brew.add_water");
-            case BREWING -> Component.translatable("coffeebarista.brew.dripping", Math.round(brewer.seconds()), Math.round(brewer.drawdown()));
+            case BREWING -> Component.translatable("coffeebarista.brew.dripping", CoffeeText.clock(brewer.seconds()), CoffeeText.clock(brewer.drawdown()));
             case READY -> Component.translatable("coffeebarista.brew.ready", brewer.cups());
         };
     }
