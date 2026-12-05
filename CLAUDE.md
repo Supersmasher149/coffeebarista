@@ -22,7 +22,11 @@ Docs: https://docs.neoforged.net/
 ./gradlew clean
 ```
 
-The code targets Java 25 (Gradle toolchain, resolved through the foojay plugin; CI uses Temurin 25). The wrapper is Gradle 9.2.1. Gradle 9.2.1 cannot run on JDK 27, the local default (`Unsupported class file major version 71`). Set `JAVA_HOME` to a JDK 25 or older to launch it, e.g. the JDK 21 under `~/.gradle/jdks/`.
+The code targets Java 25 (Gradle toolchain, resolved through the foojay plugin; CI uses Temurin 25). The wrapper is Gradle 9.2.1. Gradle 9.2.1 cannot run on JDK 27, the local default (`Unsupported class file major version 71`). Set `JAVA_HOME` to a JDK 25 or older to launch it, e.g. `JAVA_HOME=~/.gradle/jdks/jdk-25.0.5.1+2` (also in `~/.local/jdks/`). Agents in task worktrees may find no `java` on `PATH` at all; use the same path.
+
+`runServer` doesn't read stdin, so console commands typed into it are lost. To drive the server from its console, run it with a Gradle init script that sets `standardInput = System.in` on the `runServer` task. Set `pause-when-empty-seconds=-1` in `run/server.properties` so a server with no players keeps ticking.
+
+Git has no `user.name`/`user.email` configured here. Commit with `git -c user.name=... -c user.email=...`, copying the values from `git log`, and don't change the git config.
 
 There is no linter.
 
