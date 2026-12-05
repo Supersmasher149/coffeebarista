@@ -37,6 +37,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.transfer.ResourceHandler;
@@ -135,6 +136,10 @@ final class AutomationGameTests {
         helper.assertTrue(pan.isEmpty(), "taking from the pan takes the whole charge off the heat");
         helper.assertTrue(ItemStack.matches(pan.output(), offered.toStack(11)), "the rest wait in the output as one stack");
         helper.assertValueEqual(handler.getAmountAsInt(1), 11, "and are on offer");
+
+        var registries = helper.getLevel().registryAccess();
+        BlockEntity loaded = BlockEntity.loadStatic(pan.getBlockPos(), pan.getBlockState(), pan.saveWithFullMetadata(registries), registries);
+        helper.assertTrue(ItemStack.matches(((RoastingPanBlockEntity) loaded).output(), pan.output()), "the output survives saving");
         helper.succeed();
     }
 
