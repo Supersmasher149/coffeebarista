@@ -5,7 +5,6 @@ import com.wally.coffee.item.CoffeeLoupeItem;
 import com.wally.coffee.sim.plant.Genetics;
 import com.wally.coffee.sim.plant.Species;
 
-import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.neoforged.bus.api.IEventBus;
@@ -16,16 +15,10 @@ public final class ModItems {
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(CoffeeBarista.MODID);
 
     // Block items
-    public static final DeferredItem<BlockItem> EXAMPLE_BLOCK_ITEM = ITEMS.registerSimpleBlockItem("example_block", ModBlocks.EXAMPLE_BLOCK);
-
     public static final DeferredItem<BlockItem> DRYING_RACK = ITEMS.registerSimpleBlockItem("drying_rack", ModBlocks.DRYING_RACK);
     public static final DeferredItem<BlockItem> ROASTING_PAN = ITEMS.registerSimpleBlockItem("roasting_pan", ModBlocks.ROASTING_PAN);
     public static final DeferredItem<BlockItem> HAND_GRINDER = ITEMS.registerSimpleBlockItem("hand_grinder", ModBlocks.HAND_GRINDER);
     public static final DeferredItem<BlockItem> POUR_OVER_BREWER = ITEMS.registerSimpleBlockItem("pour_over_brewer", ModBlocks.POUR_OVER_BREWER);
-
-    // Items
-    public static final DeferredItem<Item> EXAMPLE_ITEM = ITEMS.registerSimpleItem("example_item", p -> p.food(new FoodProperties.Builder()
-            .alwaysEdible().nutrition(1).saturationModifier(2f).build()));
 
     // Coffee beans, which plant their shrub when used on soil
     public static final DeferredItem<BlockItem> ARABICA_BEANS = ITEMS.registerItem("arabica_beans",
