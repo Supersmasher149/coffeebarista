@@ -15,9 +15,10 @@ displayName="${mod_name}"
 # The mod's homepage, linked from the mod list.
 displayURL="https://github.com/Supersmasher149/coffeebarista"
 
-# A square logo in the root of the mod JAR, made from the item textures. Pixel art, so no blur when scaled.
-logoFile="coffeebarista_logo.png"
-logoBlur=false
+# The square icon shown beside the mod in the mod list, in the root of the mod JAR, made from the item textures.
+# Pixel art, so no blur when scaled. (logoFile is deprecated: it only fed the info panel's banner.)
+iconFile="coffeebarista_logo.png"
+iconBlur=false
 
 authors="Supersmasher149"
 
