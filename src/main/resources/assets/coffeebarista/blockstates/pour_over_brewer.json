@@ -1,0 +1,33 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "coffeebarista:block/pour_over_brewer"
+      }
+    },
+    {
+      "when": {
+        "stage": "grounds|brewing|ready"
+      },
+      "apply": {
+        "model": "coffeebarista:block/pour_over_brewer_grounds"
+      }
+    },
+    {
+      "when": {
+        "stage": "brewing"
+      },
+      "apply": {
+        "model": "coffeebarista:block/pour_over_brewer_coffee_brewing"
+      }
+    },
+    {
+      "when": {
+        "stage": "ready"
+      },
+      "apply": {
+        "model": "coffeebarista:block/pour_over_brewer_coffee_ready"
+      }
+    }
+  ]
+}

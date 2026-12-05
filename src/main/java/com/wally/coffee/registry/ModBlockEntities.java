@@ -6,6 +6,7 @@ import com.wally.coffee.CoffeeBarista;
 import com.wally.coffee.block.CoffeePlantBlockEntity;
 import com.wally.coffee.block.DryingRackBlockEntity;
 import com.wally.coffee.block.HandGrinderBlockEntity;
+import com.wally.coffee.block.PourOverBrewerBlockEntity;
 import com.wally.coffee.block.RoastingPanBlockEntity;
 
 import net.minecraft.core.registries.Registries;
@@ -27,6 +28,9 @@ public final class ModBlockEntities {
 
     public static final Supplier<BlockEntityType<HandGrinderBlockEntity>> HAND_GRINDER = BLOCK_ENTITIES.register("hand_grinder",
             () -> new BlockEntityType<>(HandGrinderBlockEntity::new, ModBlocks.HAND_GRINDER.get()));
+
+    public static final Supplier<BlockEntityType<PourOverBrewerBlockEntity>> POUR_OVER_BREWER = BLOCK_ENTITIES.register("pour_over_brewer",
+            () -> new BlockEntityType<>(PourOverBrewerBlockEntity::new, ModBlocks.POUR_OVER_BREWER.get()));
 
     private ModBlockEntities() {}
 

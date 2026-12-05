@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "T": "minecraft:white_terracotta",
+    "G": "minecraft:glass"
+  },
+  "pattern": [
+    "T T",
+    " T ",
+    "GGG"
+  ],
+  "result": {
+    "id": "coffeebarista:pour_over_brewer"
+  }
+}
