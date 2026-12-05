@@ -47,6 +47,26 @@ class ExtractionTest {
     }
 
     @Test
+    void biggerBrewsAtTheOrdinaryRatioStayBalanced() {
+        CoffeeBatch roasted = CoffeeBatch.fromCherries(Species.ARABICA, FruitGrade.FINE).withMoisture(1.6).withRoast(MEDIUM);
+        CoffeeBatch ground = HandGrinder.grind(roasted, GrindSize.MEDIUM);
+        Extraction one = PourOver.brew(ground, 1, 1).extraction().orElseThrow();
+        for (int doses = 2; doses <= PourOver.MAX_GROUNDS; doses++) {
+            Extraction more = PourOver.brew(ground, doses, doses).extraction().orElseThrow();
+            assertEquals(Flavour.BALANCED, more.flavour(), doses + " doses in " + doses + " pours");
+            assertEquals(one.yield(), more.yield(), 0.5, "yield of " + doses + " doses in " + doses + " pours");
+        }
+    }
+
+    @Test
+    void grindStillDecidesABigBrew() {
+        CoffeeBatch roasted = CoffeeBatch.fromCherries(Species.ARABICA, FruitGrade.FINE).withMoisture(1.6).withRoast(MEDIUM);
+        int full = PourOver.MAX_GROUNDS;
+        assertEquals(Flavour.SOUR, PourOver.brew(HandGrinder.grind(roasted, GrindSize.COARSE), full, full).extraction().orElseThrow().flavour());
+        assertEquals(Flavour.BITTER, PourOver.brew(HandGrinder.grind(roasted, GrindSize.FINE), full, full).extraction().orElseThrow().flavour());
+    }
+
+    @Test
     void tooCoarseAndShortIsSour() {
         Extraction extraction = Extraction.measure(cup(Species.ARABICA, MEDIUM, new Grind(GrindSize.COARSE, 72), 15, 250, 120));
         assertEquals(Flavour.SOUR, extraction.flavour());
@@ -62,15 +82,16 @@ class ExtractionTest {
 
     @Test
     void theSameBrewWithWaterTooMuchOrLittleIsWeakOrStrong() {
-        Grind grind = new Grind(GrindSize.MEDIUM, 80);
-        Extraction ordinary = Extraction.measure(cup(Species.ARABICA, MEDIUM, grind, 15, 250, 200));
-        Extraction diluted = Extraction.measure(cup(Species.ARABICA, MEDIUM, grind, 15, 500, 200));
-        Extraction concentrated = Extraction.measure(cup(Species.ARABICA, MEDIUM, grind, 30, 250, 200));
+        // Through the brewer, so each brew drains for as long as its size takes
+        CoffeeBatch roasted = CoffeeBatch.fromCherries(Species.ARABICA, FruitGrade.FINE).withMoisture(1.6).withRoast(MEDIUM);
+        CoffeeBatch ground = HandGrinder.grind(roasted, GrindSize.MEDIUM);
+        Extraction ordinary = PourOver.brew(ground, 1, 1).extraction().orElseThrow();
+        Extraction diluted = PourOver.brew(ground, 1, 2).extraction().orElseThrow();
+        Extraction concentrated = PourOver.brew(ground, 2, 1).extraction().orElseThrow();
         assertEquals(Flavour.BALANCED, ordinary.flavour());
-        assertEquals(ordinary.yield(), diluted.yield(), 1e-9, "more water doesn't change what the grounds give up");
-        assertEquals(ordinary.strength() / 2, diluted.strength(), 1e-9);
+        assertEquals(ordinary.yield(), diluted.yield(), 0.5, "more water, drained for as long as it takes, gives up about as much");
         assertEquals(Flavour.WEAK, diluted.flavour());
-        assertEquals(Flavour.STRONG, Extraction.measure(cup(Species.ARABICA, MEDIUM, grind, 15, 100, 200)).flavour());
+        assertEquals(Flavour.STRONG, concentrated.flavour());
         assertTrue(concentrated.strength() > ordinary.strength());
     }
 
