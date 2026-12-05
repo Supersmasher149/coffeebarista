@@ -191,6 +191,12 @@ test {
     useJUnitPlatform()
 }
 
+// The promo filming functions (promo/FILMING.md) load in dev runs from the resources but never ship to players
+tasks.named('jar', Jar) {
+    exclude 'data/coffeebarista/function/film/**'
+    includeEmptyDirs = false
+}
+
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
 }

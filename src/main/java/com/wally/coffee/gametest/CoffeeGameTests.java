@@ -116,6 +116,10 @@ public final class CoffeeGameTests {
     private static final Map<String, Integer> TIMEOUTS = new LinkedHashMap<>();
     private static final int TIMEOUT = 100;
 
+    // Tests that change the world around them too much to run beside others: the film scenes clear a wide area and set
+    // the weather
+    private static final java.util.Set<String> ALONE = java.util.Set.of("film_functions_build_their_scenes");
+
     static {
         test("planting_keeps_genetics", CoffeeGameTests::plantingKeepsGenetics);
         test("plant_survives_saving", CoffeeGameTests::plantSurvivesSaving);
@@ -190,6 +194,7 @@ public final class CoffeeGameTests {
         test("station_output_goes_to_an_empty_hand", AutomationGameTests::stationOutputGoesToAnEmptyHand);
         test("pollen_reaches_mature_neighbours", AutomationGameTests::pollenReachesMatureNeighbours);
         test("many_plants_and_stations_tick_quickly", AutomationGameTests::manyPlantsAndStationsTickQuickly);
+        test("film_functions_build_their_scenes", FilmGameTests::filmFunctionsBuildTheirScenes);
     }
 
     private CoffeeGameTests() {}
@@ -211,9 +216,11 @@ public final class CoffeeGameTests {
 
     private static void registerTests(RegisterGameTestsEvent event) {
         var environment = event.registerEnvironment(id("default"), new TestEnvironmentDefinition.AllOf());
+        // Each environment is a batch of its own, run after the others rather than beside them
+        var alone = event.registerEnvironment(id("alone"), new TestEnvironmentDefinition.AllOf());
         TIMEOUTS.forEach((name, maxTicks) -> event.registerTest(id(name), new FunctionGameTestInstance(
                 ResourceKey.create(Registries.TEST_FUNCTION, id(name)),
-                new TestData<>(environment, Identifier.withDefaultNamespace("empty"), maxTicks, 0, true))));
+                new TestData<>(ALONE.contains(name) ? alone : environment, Identifier.withDefaultNamespace("empty"), maxTicks, 0, true))));
     }
 
     private static Identifier id(String name) {
