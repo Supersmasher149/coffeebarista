@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
 
@@ -22,14 +24,25 @@ import com.wally.coffee.sim.brew.Brew;
 import com.wally.coffee.sim.brew.Extraction;
 import com.wally.coffee.sim.brew.Flavour;
 import com.wally.coffee.sim.brew.PourOver;
+import com.wally.coffee.sim.drying.DryingBatches;
+import com.wally.coffee.sim.drying.DryingConditions;
 import com.wally.coffee.sim.drying.DryingHistory;
+import com.wally.coffee.sim.drying.DryingSimulator;
+import com.wally.coffee.sim.drying.DryingState;
+import com.wally.coffee.sim.drying.DryingStatus;
 import com.wally.coffee.sim.grind.Grind;
 import com.wally.coffee.sim.grind.GrindSize;
 import com.wally.coffee.sim.plant.FruitGrade;
 import com.wally.coffee.sim.plant.Species;
 import com.wally.coffee.sim.roast.Roast;
 import com.wally.coffee.sim.roast.RoastDefect;
+import com.wally.coffee.sim.roast.RoastBatches;
+import com.wally.coffee.sim.roast.RoastHeat;
+import com.wally.coffee.sim.roast.RoastInput;
 import com.wally.coffee.sim.roast.RoastOutcome;
+import com.wally.coffee.sim.roast.RoastPhase;
+import com.wally.coffee.sim.roast.RoastSimulator;
+import com.wally.coffee.sim.roast.RoastState;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
@@ -184,6 +197,45 @@ class BatchCodecsTest {
     void dryingHistoryRoundTripsThroughTheCodec() throws Exception {
         assertRoundTrip(BatchCodecs.DRYING, new DryingHistory(10.4, 1.2, 70.0));
         assertRoundTrip(BatchCodecs.DRYING, new DryingHistory(10.4, 1.2, OptionalDouble.empty()));
+    }
+
+    // Each form a lot takes from picked cherries to a roast, made by the rules themselves, as a stack would save it
+    @Test
+    void aLotSurvivesASaveAtEveryStepFromCherriesToRoast() {
+        CoffeeBatch picked = CoffeeBatch.fromCherries(Species.ARABICA, FruitGrade.FINE);
+        DryingState rack = DryingState.fresh(picked.species());
+        DryingConditions sun = new DryingConditions(0.8F, 0.4F, true, false, false);
+        List<CoffeeBatch> batches = new ArrayList<>(List.of(picked));
+        List<DryingHistory> histories = new ArrayList<>();
+        double start = DryingBatches.startQuality(picked, Optional.empty());
+        while (DryingSimulator.status(rack) != DryingStatus.DRIED) {
+            DryingSimulator.step(rack, picked.species(), picked.sourceGrade(), sun, DryingSimulator.TICKS_PER_DAY / 24);
+            batches.add(DryingBatches.toBatch(rack, picked, start));
+            histories.add(DryingBatches.history(rack, start));
+        }
+        CoffeeBatch green = batches.getLast();
+        assertTrue(DryingBatches.hullable(green));
+
+        RoastInput input = RoastBatches.input(green);
+        RoastState pan = RoastState.charge(input);
+        while (pan.phase() != RoastPhase.DEVELOPING) {
+            RoastSimulator.tick(input, pan, RoastHeat.MEDIUM.level());
+            if (pan.ticks % RoastSimulator.TICKS_PER_SECOND == 0) {
+                batches.add(RoastBatches.toBatch(green, pan));
+            }
+        }
+        batches.add(RoastBatches.toBatch(green, pan));
+        assertTrue(batches.getLast().roast().isPresent());
+
+        for (CoffeeBatch batch : batches) {
+            assertRoundTrip(BatchCodecs.BATCH, batch);
+            ByteBuf buf = Unpooled.buffer();
+            BatchCodecs.BATCH_STREAM.encode(buf, batch);
+            assertEquals(batch, BatchCodecs.BATCH_STREAM.decode(buf));
+        }
+        for (DryingHistory history : histories) {
+            assertRoundTrip(BatchCodecs.DRYING, history);
+        }
     }
 
     // ---- Malformed data is rejected, not thrown --------------------------------------------------------------------
