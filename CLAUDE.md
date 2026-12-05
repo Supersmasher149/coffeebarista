@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-CoffeeBarista (`coffeebarista`) is a Minecraft 26.3 mod on NeoForge, built with the ModDevGradle plugin (`net.neoforged.moddev`). It is still essentially the NeoForge MDK template: the blocks, items, tab and config values are `example_*` placeholders. `README.md` and `TEMPLATE_LICENSE.txt` come from the template; the mod's own license is `mod_license` in `gradle.properties`.
+CoffeeBarista (`coffeebarista`) is a Minecraft 26.3 mod on NeoForge, built with the ModDevGradle plugin (`net.neoforged.moddev`). It is a playable coffee mod: plants, drying, roasting, grinding and brewing are implemented, and every block and item is obtainable in survival. The NeoForge MDK template scaffolding (`example_*` blocks, items, tab and config values) has been removed. `README.md` and `TEMPLATE_LICENSE.txt` still come from the template; the mod's own license is `mod_license` in `gradle.properties`.
 
 Docs: https://docs.neoforged.net/
 
@@ -52,7 +52,7 @@ A field added in a later version goes through `BatchCodecs.addedLater`, never a 
 - `CoffeeBarista` is the common `@Mod` class, loaded on both sides. Its constructor wires up the registries, config and listeners.
 - `CoffeeBaristaClient` is `@Mod(dist = Dist.CLIENT)`. Client-only code (anything touching `net.minecraft.client`) belongs here or in other client-only classes, otherwise dedicated servers crash.
 
-**Registration lives in `com.wally.coffee.registry`.** `ModBlocks`, `ModItems` and `ModCreativeTabs` each own a private `DeferredRegister`, expose entries as `public static final` fields, and have a `register(modEventBus)` method called from the `CoffeeBarista` constructor. Block items go in `ModItems`. Additions to vanilla creative tabs go in `ModCreativeTabs.addToVanillaTabs`. `ModDataComponents` and `ModBlockEntities` follow the same pattern. A new registry type gets its own class following the same pattern, and must be added to the constructor.
+**Registration lives in `com.wally.coffee.registry`.** `ModBlocks`, `ModItems` and `ModCreativeTabs` each own a private `DeferredRegister`, expose entries as `public static final` fields, and have a `register(modEventBus)` method called from the `CoffeeBarista` constructor. Block items go in `ModItems`. The mod's own `CoffeeBarista` creative tab lists every mod item in progression order in `ModCreativeTabs`, so a new item goes there too. Additions to vanilla creative tabs need a `BuildCreativeModeTabContentsEvent` listener on the mod bus. `ModDataComponents` and `ModBlockEntities` follow the same pattern. A new registry type gets its own class following the same pattern, and must be added to the constructor.
 
 **Coffee plants** are split in three layers:
 - `simulation/src/main/java/com/wally/coffee/sim/plant/` holds the rules (`GrowthSimulator`, `Genetics`, `PlantState`, `Environment`, stage durations in `GrowthStage`). The `:simulation` subproject uses only the JDK at runtime and is bundled into the mod JAR.
@@ -77,8 +77,7 @@ The block textures and blockstate variants (every `stage` x `condition`) are gen
 
 **Config.** `Config` builds a single `ModConfigSpec`, registered in the `CoffeeBarista` constructor as `ModConfig.Type.LOCAL`. The client class exposes it through NeoForge's `ConfigurationScreen`. Each new option needs a `coffeebarista.configuration.<key>` entry in `en_us.json`. The existing `section.coffeebarista.common.toml` keys name a `common` file while the registered type is `LOCAL`; check the config screen titles if you touch this.
 
-**Resources.** Hand-written assets go in `src/main/resources`. Datagen writes to `src/generated/resources`, which is also on the resource path; don't hand-edit it. No data providers are registered yet. An item needs `items/<id>.json`, `models/item/<id>.json`, `textures/item/<id>.png` and a lang entry (see `arabica_beans`). Recipes, loot tables and block tags (soil types: `supports_coffee`, `rich_coffee_soil`, `poor_coffee_soil`) are hand-written under `src/main/resources/data`. The example block and item have no models or textures.
-
+**Resources.** Hand-written assets go in `src/main/resources`. Datagen writes to `src/generated/resources`, which is also on the resource path; don't hand-edit it. No data providers are registered yet. An item needs `items/<id>.json`, `models/item/<id>.json`, `textures/item/<id>.png` and a lang entry (see `arabica_beans`). Recipes, loot tables and block tags (soil types: `supports_coffee`, `rich_coffee_soil`, `poor_coffee_soil`) are hand-written under `src/main/resources/data`.
 
 ## Design pillars
 Pillar	Requirement
