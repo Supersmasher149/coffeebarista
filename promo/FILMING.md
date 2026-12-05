@@ -41,4 +41,4 @@ The clips from `PLAN.md`, in the order to record them:
 
 ## Checking the functions
 
-The gametest `film_functions_build_their_scenes` (in `FilmGameTests`) runs every function as a player in `./gradlew runGameTestServer` and checks each loads, reports no errors (including from the functions it calls) and builds what its shot needs. A function with a line that doesn't parse is dropped whole, and the log says which line: look for `Failed to load function` in the log after changing one.
+The gametest `film_functions_build_their_scenes` (in `FilmGameTests`) runs every function as a player in `./gradlew runGameTestServer` and checks each loads (also at singleplayer's permission level, where `/tick` isn't allowed), reports no errors (including from the functions it calls) and builds what its shot needs. A function with a line that doesn't parse is dropped whole, and the log says which line: look for `Failed to load function` in the log after changing one.

@@ -1,7 +1,10 @@
 package com.wally.coffee.gametest;
 
+import java.io.BufferedReader;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import com.wally.coffee.CoffeeBarista;
 import com.wally.coffee.block.CoffeePlantBlock;
@@ -20,6 +23,7 @@ import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.FunctionInstantiationException;
+import net.minecraft.commands.functions.CommandFunction;
 import net.minecraft.commands.execution.ExecutionContext;
 import net.minecraft.commands.execution.TraceCallbacks;
 import net.minecraft.commands.functions.InstantiatedFunction;
@@ -32,6 +36,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.world.entity.Marker;
 import net.minecraft.world.item.Item;
@@ -66,6 +71,7 @@ final class FilmGameTests {
                 forced.add(new ChunkPos(x, z));
             }
         }
+        compilesInSingleplayer(helper, level.getServer());
         @SuppressWarnings("removal")
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         buildScenes(helper, player, origin, forced);
@@ -200,6 +206,23 @@ final class FilmGameTests {
                 level.setChunkForced(chunk.x(), chunk.z(), false);
             }
         }
+    }
+
+    // This server compiles functions at the owner's permission level, but singleplayer (runClient) only at a game master's,
+    // where a line needing more (such as /tick) doesn't parse. Compile each film function the way singleplayer does.
+    private static void compilesInSingleplayer(GameTestHelper helper, MinecraftServer server) {
+        CommandSourceStack singleplayer = Commands.createCompilationContext(LevelBasedPermissionSet.GAMEMASTER);
+        Map<Identifier, Resource> files = server.getResourceManager().listResources("function/film",
+                file -> file.getNamespace().equals(CoffeeBarista.MODID) && file.getPath().endsWith(".mcfunction"));
+        helper.assertTrue(files.size() >= FUNCTIONS.size(), "the film functions are on the resource path: " + files.keySet());
+        files.forEach((file, resource) -> {
+            Identifier id = file.withPath(path -> path.substring("function/".length(), path.length() - ".mcfunction".length()));
+            try (BufferedReader reader = resource.openAsReader()) {
+                CommandFunction.fromLines(id, server.getFunctions().getDispatcher(), singleplayer, reader.lines().toList());
+            } catch (IOException | IllegalArgumentException e) {
+                helper.fail(id + " doesn't load in singleplayer: " + e.getMessage());
+            }
+        });
     }
 
     // Runs a film function the way /function does for a player standing at origin, collecting every error it reports
