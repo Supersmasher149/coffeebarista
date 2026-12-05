@@ -41,3 +41,4 @@ repo/
 
 ### Claude Code ###
 .claude/worktrees/
+tools/textures/__pycache__/
