@@ -1,6 +1,6 @@
 # CoffeeBarista: getting it out there
 
-Written 2026-12-04. Status at that point: 16 of 25 MVP tasks are done (farm, dry, hull, roast and grind work, with 138 automated tests), but brewing and drinking are not finished, the textures are placeholders, and nobody has opened the game client yet.
+Written 2026-12-04, updated 2026-12-05. Status now: all 25 MVP tasks are done and the version is `0.1.0-alpha`. The whole loop works, from wild beans to a drunk cup, with hoppers on every station, Shift tooltips, an advancement tutorial and a recipe book, all covered by about 210 automated tests (138 unit tests, 71 in-world gametests). Still open before anyone outside sees it: nobody has played it in the game client yet, the textures are placeholders, the license is undecided, and the names aren't claimed.
 
 **The one rule:** hype comes from footage, and right now there is none. Every step below starts from "can I show a 10-second clip of this?"
 
@@ -10,10 +10,10 @@ Written 2026-12-04. Status at that point: 16 of 25 MVP tasks are done (farm, dry
 
 Blockers. Do these before anyone outside sees it.
 
-- [ ] **Launch the client** (`./gradlew runClient`) and play from seed to roasted bean. Fix anything ugly.
+- [ ] **Launch the client** (`./gradlew runClient`) and play from seed to a drunk cup. Fix anything ugly.
 - [ ] **Hero art.** Most of the textures can stay rough for now, but these five appear in every clip: ripe plant, cherries, drying rack, roasting pan, roasted coffee. Make those good.
-- [ ] **Remove the template leftovers**: `example_block`, `example_item`, `example_tab`, and "Example mod description." in `neoforge.mods.toml`.
-- [ ] **Version**: change `mod_version` from `1.0.0` to `0.1.0-alpha`. A 1.0 that cannot brew coffee sets the wrong expectations.
+- [x] **Remove the template leftovers**: `example_block`, `example_item`, `example_tab`, and "Example mod description." in `neoforge.mods.toml`. *Done: the `example_*` content is gone and the mod has its own description, creative tab and icon.*
+- [x] **Version**: change `mod_version` from `1.0.0` to `0.1.0-alpha`. A 1.0 that cannot brew coffee sets the wrong expectations. *Done: `mod_version=0.1.0-alpha` in `gradle.properties`.*
 - [ ] **License decision.** "All Rights Reserved" is allowed, but modpack makers hesitate to use ARR mods. Either pick an open license (MIT, or LGPL-3.0 to keep forks open) or state on the page that "modpacks: yes, go ahead".
 - [ ] **Claim the name** everywhere today, even if the pages stay empty: Modrinth (as a draft project), CurseForge, a GitHub repo, a Discord server, and one short-form social account (Bluesky/X, plus YouTube Shorts or TikTok).
 
@@ -41,7 +41,7 @@ Goal: by the time the alpha ships, a few hundred people are waiting for it.
 - **Real coffee facts.** First crack, Robusta needing a partner, rain ruining natural process drying: each one is true in the real world *and* in the mod. Coffee nerds share this kind of thing.
 - **A public roadmap.** Post a cleaned-up version of `ROADMAP.md` (Homestead, then Artisan, then Professional). Espresso machines and cafés in a later phase give people a reason to follow.
 
-## Phase 2: alpha launch (when MVP-017 to 019 work: a player can brew and drink a cup)
+## Phase 2: alpha launch (MVP-017 to 019 are done: a player can brew and drink a cup; launch once Phase 0 is finished)
 
 - [ ] Release `0.1.0-alpha` on **Modrinth and CurseForge on the same day**, each with a gallery of 4–6 screenshots and the GIFs (page copy in `modrinth-description.md`).
 - [ ] Launch post on r/feedthebeast and Discord, with the clip of a full seed-to-cup run.
