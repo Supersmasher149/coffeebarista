@@ -23,6 +23,7 @@ import com.wally.coffee.block.RoastingPanBlock;
 import com.wally.coffee.block.RoastingPanBlockEntity;
 import com.wally.coffee.item.CoffeeText;
 import com.wally.coffee.registry.ModBlocks;
+import com.wally.coffee.registry.ModCreativeTabs;
 import com.wally.coffee.registry.ModDataComponents;
 import com.wally.coffee.registry.ModItems;
 import com.wally.coffee.sim.batch.CoffeeBatch;
@@ -131,6 +132,7 @@ public final class CoffeeGameTests {
         test("ground_batch_survives_saving", CoffeeGameTests::groundBatchSurvivesSaving);
         test("ground_tooltip_is_translated", CoffeeGameTests::groundTooltipIsTranslated);
         test("grinder_recipe_loads", CoffeeGameTests::grinderRecipeLoads);
+        test("creative_tab_samples_work_in_the_stations", CoffeeGameTests::creativeTabSamplesWorkInTheStations);
         test("brewer_brews_an_ordinary_cup", CoffeeGameTests::brewerBrewsAnOrdinaryCup);
         test("brewer_takes_each_step_in_order", CoffeeGameTests::brewerTakesEachStepInOrder);
         test("brewer_ticks_on_its_own", CoffeeGameTests::brewerTicks);
@@ -856,6 +858,35 @@ public final class CoffeeGameTests {
         helper.assertValueEqual(batch, HandGrinder.grind(ROASTED, GrindSize.MEDIUM), "grounds carry the roast and the grind");
         helper.assertValueEqual(batch.grind().orElseThrow().size(), GrindSize.MEDIUM, "ground at the grinder's setting");
         helper.assertValueEqual(batch.quality(), ROASTED.quality(), "grinding keeps the quality");
+        helper.succeed();
+    }
+
+    // The tab's processed coffee must carry a batch the next station accepts, or creative players get dead items
+    private static void creativeTabSamplesWorkInTheStations(GameTestHelper helper) {
+        for (RoastOutcome outcome : List.of(RoastOutcome.LIGHT, RoastOutcome.MEDIUM, RoastOutcome.DARK)) {
+            CoffeeBatch batch = ModCreativeTabs.roastedSample(outcome).get(ModDataComponents.BATCH.get());
+            helper.assertValueEqual(batch.roast().orElseThrow().outcome(), outcome, "the " + outcome.id() + " sample's roast");
+        }
+        HandGrinderBlockEntity grinder = grinder(helper);
+        ItemStack roasted = ModCreativeTabs.roastedSample(RoastOutcome.MEDIUM);
+        roasted.setCount(16);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, roasted);
+        helper.useBlock(PLANT, player);
+        helper.assertTrue(player.getMainHandItem().isEmpty(), "the grinder takes the tab's roasted coffee");
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        int needed = grinder.turnsNeeded();
+        for (int i = 0; i < needed; i++) {
+            helper.useBlock(PLANT, player);
+        }
+        helper.assertTrue(grinder.isEmpty(), "ground in the turns it asked for");
+        ItemStack ground = drops(helper).stream().filter(s -> s.is(ModItems.GROUND_COFFEE.get())).findFirst().orElseThrow();
+        helper.assertValueEqual(ground.get(ModDataComponents.BATCH.get()),
+                ModCreativeTabs.groundSample().get(ModDataComponents.BATCH.get()),
+                "grinding the tab's roasted coffee gives the tab's ground coffee");
+        helper.assertTrue(PourOver.brewable(ground.get(ModDataComponents.BATCH.get())), "the tab's ground coffee can brew");
+        helper.assertValueEqual(ModCreativeTabs.brewedSample().get(ModDataComponents.BATCH.get()),
+                PourOver.brew(ground.get(ModDataComponents.BATCH.get()), 1, 1), "the tab's brewed coffee is one dose, one pour");
         helper.succeed();
     }
 
