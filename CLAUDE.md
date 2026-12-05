@@ -42,7 +42,7 @@ There is no linter.
 
 A field added in a later version goes through `BatchCodecs.addedLater`, never a required field, and gets a new fixture in that test.
 
-**Gametests** (`com.wally.coffee.gametest.CoffeeGameTests`) cover in-world behavior: `./gradlew runGameTestServer` runs them all headlessly; also read the log for data loading errors. To run one, use `/test run coffeebarista:<name>` inside `runClient` or `runServer`. A new test is added with a `test(...)` line in the static block.
+**Gametests** (`com.wally.coffee.gametest.CoffeeGameTests`) cover in-world behavior: `./gradlew runGameTestServer` runs them all headlessly; also read the log for data loading errors. To run one, use `/test run coffeebarista:<name>` inside `runClient` or `runServer`. A new test is added with a `test(...)` line in the static block. A station's save test goes through `reopen`, which saves the block entity the way the chunk does (compressed, with the block state), loads it back in place with its ticker, and checks nothing beyond the block state is synced to clients; the `*_carries_on_after_reopening` tests then carry on and compare with a twin that never reopened. A new station gets one too.
 
 ## Architecture
 

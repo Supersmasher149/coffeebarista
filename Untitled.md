@@ -31,7 +31,7 @@ Remaining work, in dispatch order
 Wave 1 — independent, run in parallel (one branch and worktree each)
 - [x] MVP-021: Crafting recipes and textures — every item and block is obtainable in survival, has a model, texture and lang entry, and the `CoffeeBarista` creative tab lists the mod items in progression order; the `example_*` template content is gone.
 - [ ] MVP-025: Basic hopper automation and performance testing — `task/automation`. One shared item handler capability on `StationBlockEntity` for the rack, pan, grinder and brewer; a performance check of many plants and stations.
-- [ ] MVP-023 + MVP-024: World save/reload and dedicated server testing — `task/server-checks`. The plant block entity passes a serialization round trip and all gametests pass on the headless GameTestServer; still unverified: a full world reopen with loaded stations and a standard `runServer` session.
+- [x] MVP-023 + MVP-024: World save/reload and dedicated server testing — every station keeps its contents, progress and block state through a world reopen (gametests reopen each mid-process and carry on; checked by hand on a real `runServer` world closed and reopened), and `runServer` starts cleanly with no client-class or data loading errors.
 
 Wave 2 — after MVP-018 merges
 - [ ] MVP-019: Coffee cup item and consumption effects — drinking `brewed_coffee` returns the empty cup; effects scale with strength and flavour (ordinary coffee gives a small buff, bad coffee a mild penalty).
