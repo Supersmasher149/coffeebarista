@@ -1,0 +1,25 @@
+{
+  "textures": {
+    "particle": "coffeebarista:block/wet_coffee_grounds",
+    "grounds": "coffeebarista:block/wet_coffee_grounds"
+  },
+  "elements": [
+    {
+      "from": [
+        4.5,
+        10,
+        4.5
+      ],
+      "to": [
+        11.5,
+        10.5,
+        11.5
+      ],
+      "faces": {
+        "up": {
+          "texture": "#grounds"
+        }
+      }
+    }
+  ]
+}

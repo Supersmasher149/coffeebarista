@@ -21,6 +21,7 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> DRYING_RACK = ITEMS.registerSimpleBlockItem("drying_rack", ModBlocks.DRYING_RACK);
     public static final DeferredItem<BlockItem> ROASTING_PAN = ITEMS.registerSimpleBlockItem("roasting_pan", ModBlocks.ROASTING_PAN);
     public static final DeferredItem<BlockItem> HAND_GRINDER = ITEMS.registerSimpleBlockItem("hand_grinder", ModBlocks.HAND_GRINDER);
+    public static final DeferredItem<BlockItem> POUR_OVER_BREWER = ITEMS.registerSimpleBlockItem("pour_over_brewer", ModBlocks.POUR_OVER_BREWER);
 
     // Items
     public static final DeferredItem<Item> EXAMPLE_ITEM = ITEMS.registerSimpleItem("example_item", p -> p.food(new FoodProperties.Builder()
@@ -49,6 +50,12 @@ public final class ModItems {
 
     // Roasted coffee through the hand grinder. The grind joins the roast in the coffee batch component, ready for brewing.
     public static final DeferredItem<Item> GROUND_COFFEE = ITEMS.registerSimpleItem("ground_coffee");
+
+    // An empty cup, filled at a brewer
+    public static final DeferredItem<Item> COFFEE_CUP = ITEMS.registerSimpleItem("coffee_cup", p -> p.stacksTo(16));
+
+    // A cup of coffee from a brewer. The brew joins the roast and grind in the coffee batch component.
+    public static final DeferredItem<Item> BREWED_COFFEE = ITEMS.registerSimpleItem("brewed_coffee", p -> p.stacksTo(16));
 
     public static final DeferredItem<CoffeeLoupeItem> COFFEE_LOUPE = ITEMS.registerItem("coffee_loupe", CoffeeLoupeItem::new, p -> p.stacksTo(1));
 

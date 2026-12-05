@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Locale;
 
 import com.wally.coffee.sim.batch.CoffeeBatch;
+import com.wally.coffee.sim.brew.Brew;
 import com.wally.coffee.sim.drying.DryingBatches;
 import com.wally.coffee.sim.drying.DryingState;
 import com.wally.coffee.sim.drying.DryingStatus;
@@ -45,17 +46,21 @@ public final class CoffeeText {
         return Component.translatable("coffeebarista.species." + species.id());
     }
 
-    // Plain words first (roast, grind, origin and grade), the numbers behind them after
+    // Plain words first (brew, roast, grind, origin and grade), the numbers behind them after
     public static List<Component> batch(CoffeeBatch batch) {
-        List<Component> lines = new ArrayList<>(5);
+        List<Component> lines = new ArrayList<>(6);
+        batch.brew().ifPresent(brew -> lines.add(brew(brew)));
         batch.roast().ifPresent(roast -> lines.add(roast(roast)));
         batch.grind().ifPresent(grind -> lines.add(grind(grind)));
         lines.add(Component.translatable("coffeebarista.batch.origin", species(batch.species()),
                 Component.translatable("coffeebarista.grade." + batch.sourceGrade().id())).withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable("coffeebarista.batch.quality", grade(batch.grade()), Math.round(batch.quality()))
                 .withStyle(ChatFormatting.GRAY));
-        lines.add(Component.translatable("coffeebarista.batch.moisture", percent(batch.moisture()))
-                .withStyle(ChatFormatting.DARK_AQUA));
+        // A cup of coffee is nearly all water; the beans' moisture means nothing once brewed
+        if (batch.brew().isEmpty()) {
+            lines.add(Component.translatable("coffeebarista.batch.moisture", percent(batch.moisture()))
+                    .withStyle(ChatFormatting.DARK_AQUA));
+        }
         return List.copyOf(lines);
     }
 
@@ -74,6 +79,18 @@ public final class CoffeeText {
     public static Component grind(Grind grind) {
         return Component.translatable("coffeebarista.grind.line", grindSize(grind.size()), Math.round(grind.consistency()))
                 .withStyle(ChatFormatting.GOLD);
+    }
+
+    // "Pour-over: 15 g to 250 ml (1:16.7), 3:27"
+    public static Component brew(Brew brew) {
+        long seconds = Math.round(brew.seconds());
+        return Component.translatable("coffeebarista.brew.line", whole(brew.dose()), whole(brew.water()),
+                String.format(Locale.ROOT, "%.1f", brew.ratio()), String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60))
+                .withStyle(ChatFormatting.GOLD);
+    }
+
+    private static String whole(double value) {
+        return String.valueOf(Math.round(value));
     }
 
     public static Component grindSize(GrindSize size) {

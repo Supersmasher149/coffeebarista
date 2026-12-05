@@ -32,6 +32,8 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.DRYING_RACK.get());
                 output.accept(ModItems.ROASTING_PAN.get());
                 output.accept(ModItems.HAND_GRINDER.get());
+                output.accept(ModItems.POUR_OVER_BREWER.get());
+                output.accept(ModItems.COFFEE_CUP.get());
                 for (Species species : Species.values()) {
                     output.accept(sample(ModItems.DRIED_CHERRIES.get(), species));
                     output.accept(sample(ModItems.GREEN_COFFEE.get(), species));

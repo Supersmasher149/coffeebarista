@@ -1,0 +1,37 @@
+{
+  "textures": {
+    "particle": "coffeebarista:block/brewed_coffee",
+    "coffee": "coffeebarista:block/brewed_coffee"
+  },
+  "elements": [
+    {
+      "from": [
+        5.5,
+        0.5,
+        5.5
+      ],
+      "to": [
+        10.5,
+        2.5,
+        10.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#coffee"
+        },
+        "south": {
+          "texture": "#coffee"
+        },
+        "east": {
+          "texture": "#coffee"
+        },
+        "west": {
+          "texture": "#coffee"
+        },
+        "up": {
+          "texture": "#coffee"
+        }
+      }
+    }
+  ]
+}

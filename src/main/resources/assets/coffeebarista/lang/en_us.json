@@ -116,5 +116,19 @@
   "coffeebarista.grind.setting": "Grind size: %s",
   "coffeebarista.grind.empty": "Nothing in the hopper. Use roasted coffee on it.",
   "coffeebarista.grind.load": "%s roasted coffee, %s: %s of %s turns",
-  "coffeebarista.grind.preview": "Will come out: %s"
+  "coffeebarista.grind.preview": "Will come out: %s",
+  "block.coffeebarista.pour_over_brewer": "Pour-Over Brewer",
+  "item.coffeebarista.coffee_cup": "Coffee Cup",
+  "item.coffeebarista.brewed_coffee": "Cup of Coffee",
+  "coffeebarista.brew.line": "Pour-over: %s g to %s ml (1:%s), %s",
+  "coffeebarista.brew.no_grounds": "The filter is empty. Put ground coffee in it.",
+  "coffeebarista.brew.add_water": "Pour water over the grounds: a water bottle for each cup.",
+  "coffeebarista.brew.filter_full": "The filter holds %s ground coffee at most.",
+  "coffeebarista.brew.wet": "The water is already on. Finish this brew first.",
+  "coffeebarista.brew.no_room": "The brewer holds %s bottles of water at most.",
+  "coffeebarista.brew.no_room_bucket": "A bucket is three bottles; the brewer holds %s at most.",
+  "coffeebarista.brew.serve_first": "The carafe is full. Fill coffee cups from it first.",
+  "coffeebarista.brew.dripping": "Dripping through: %ss of %ss",
+  "coffeebarista.brew.ready": "Cups left in the carafe: %s. Use an empty coffee cup on it.",
+  "coffeebarista.brew.filter": "%s ground coffee (%s g), %s, %s"
 }
