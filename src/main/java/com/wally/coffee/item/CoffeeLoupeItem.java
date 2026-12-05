@@ -184,8 +184,10 @@ public class CoffeeLoupeItem extends Item {
             player.sendSystemMessage(Component.translatable("coffeebarista.brew.add_water"));
             return;
         }
-        // Ratio and contact time as the cups will carry them
-        player.sendSystemMessage(CoffeeText.brew(PourOver.brew(ground, grounds, brewer.pours()).brew().orElseThrow()));
+        // Ratio, contact time and extraction as the cups will carry them
+        CoffeeBatch preview = PourOver.brew(ground, grounds, brewer.pours());
+        player.sendSystemMessage(CoffeeText.brew(preview.brew().orElseThrow()));
+        player.sendSystemMessage(CoffeeText.extraction(preview.extraction().orElseThrow()));
         player.sendSystemMessage(brewer.cups() > 0
                 ? Component.translatable("coffeebarista.brew.ready", brewer.cups())
                 : Component.translatable("coffeebarista.brew.dripping", whole(brewer.seconds()), whole(brewer.drawdown()))

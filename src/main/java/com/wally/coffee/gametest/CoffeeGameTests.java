@@ -1085,6 +1085,7 @@ public final class CoffeeGameTests {
         helper.assertValueEqual(batch, PourOver.brew(GROUND_BATCH, 1, 1), "the cup carries the brew");
         helper.assertValueEqual(batch.brew().orElseThrow().ratio(), 250.0 / 15, "ordinary ratio");
         helper.assertValueEqual(batch.grind(), GROUND_BATCH.grind(), "and the grind");
+        helper.assertTrue(batch.extraction().isPresent(), "and its extraction");
         helper.assertValueEqual(brewerShows(helper), PourOverBrewerBlock.Stage.EMPTY, "the last cup empties the brewer");
         helper.succeed();
     }

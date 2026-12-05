@@ -6,6 +6,8 @@ import java.util.Locale;
 
 import com.wally.coffee.sim.batch.CoffeeBatch;
 import com.wally.coffee.sim.brew.Brew;
+import com.wally.coffee.sim.brew.Extraction;
+import com.wally.coffee.sim.brew.Flavour;
 import com.wally.coffee.sim.drying.DryingBatches;
 import com.wally.coffee.sim.drying.DryingState;
 import com.wally.coffee.sim.drying.DryingStatus;
@@ -79,6 +81,17 @@ public final class CoffeeText {
     public static Component grind(Grind grind) {
         return Component.translatable("coffeebarista.grind.line", grindSize(grind.size()), Math.round(grind.consistency()))
                 .withStyle(ChatFormatting.GOLD);
+    }
+
+    // "Extraction: 19.7% of the dose, 1.18% strength, tastes balanced"
+    public static Component extraction(Extraction extraction) {
+        return Component.translatable("coffeebarista.brew.extraction", String.format(Locale.ROOT, "%.1f", extraction.yield()),
+                String.format(Locale.ROOT, "%.2f", extraction.strength()), flavour(extraction.flavour()))
+                .withStyle(ChatFormatting.GOLD);
+    }
+
+    public static Component flavour(Flavour flavour) {
+        return Component.translatable("coffeebarista.flavour." + flavour.id());
     }
 
     // "Pour-over: 15 g to 250 ml (1:16.7), 3:27"

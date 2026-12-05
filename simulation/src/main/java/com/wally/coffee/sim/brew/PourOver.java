@@ -47,10 +47,18 @@ public final class PourOver {
             case MEDIUM -> MEDIUM_DRAWDOWN;
             case FINE -> FINE_DRAWDOWN;
         };
+        double clogging = 1 + (Grind.MAX_CONSISTENCY - grind.consistency()) / Grind.MAX_CONSISTENCY * MAX_CLOGGING;
+        return base * brewScale(dose, water) * clogging;
+    }
+
+    /**
+     * How much longer than one pour through one dose a brew of this size drains: a deeper bed and more pours take
+     * longer. Extraction measures contact time against it, so a bigger brew at the same ratio isn't over-extracted.
+     */
+    public static double brewScale(double dose, double water) {
         double bed = Math.sqrt(dose / DOSE_PER_GROUNDS);
         double pours = Math.pow(water / WATER_PER_POUR, POUR_EXPONENT);
-        double clogging = 1 + (Grind.MAX_CONSISTENCY - grind.consistency()) / Grind.MAX_CONSISTENCY * MAX_CLOGGING;
-        return base * bed * pours * clogging;
+        return bed * pours;
     }
 
     /** Drawdown for a filter of {@code grounds} ground coffee and {@code pours} pours of water. */
@@ -70,8 +78,9 @@ public final class PourOver {
     }
 
     /**
-     * The batch each cup carries: the grounds' batch with the brew added. Contact time is rounded to the second so
-     * cups from the same brew stack.
+     * The batch each cup carries: the grounds' batch with the brew added, its {@link Extraction} measured and its
+     * quality adjusted for how well the brew came out. Contact time is rounded to the second so cups from the same
+     * brew stack.
      */
     public static CoffeeBatch brew(CoffeeBatch ground, int grounds, int pours) {
         if (!brewable(ground)) {
@@ -82,7 +91,7 @@ public final class PourOver {
                     + " pours, not " + grounds + " and " + pours);
         }
         double seconds = Math.max(1, Math.round(drawdown(ground, grounds, pours)));
-        return ground.withBrew(new Brew(grounds * DOSE_PER_GROUNDS, pours * WATER_PER_POUR, seconds));
+        return Extraction.extract(ground.withBrew(new Brew(grounds * DOSE_PER_GROUNDS, pours * WATER_PER_POUR, seconds)));
     }
 
     private static Grind grind(CoffeeBatch batch) {
