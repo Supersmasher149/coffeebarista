@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-CoffeeBarista (`coffeebarista`) is a Minecraft 26.3 mod on NeoForge, built with the ModDevGradle plugin (`net.neoforged.moddev`). It is a playable coffee mod: plants, drying, roasting, grinding and brewing are implemented, and every block and item is obtainable in survival. The NeoForge MDK template scaffolding (`example_*` blocks, items, tab and config values) has been removed. `README.md` and `TEMPLATE_LICENSE.txt` still come from the template; the mod's own license is `mod_license` in `gradle.properties`.
+CoffeeBarista (`coffeebarista`) is a Minecraft 26.3 mod on NeoForge, built with the ModDevGradle plugin (`net.neoforged.moddev`). It is a playable coffee mod: plants, drying, roasting, grinding and brewing are implemented, and every block and item is obtainable in survival. The NeoForge MDK template scaffolding (`example_*` blocks, items, tab and config values) has been removed. `README.md` is the mod's own player- and contributor-facing page (loop, versions, build commands, license). `TEMPLATE_LICENSE.txt` still comes from the template; the mod's own license is `mod_license` in `gradle.properties` (All Rights Reserved, undecided).
 
 Docs: https://docs.neoforged.net/
 
@@ -52,7 +52,7 @@ A field added in a later version goes through `BatchCodecs.addedLater`, never a 
 
 ## Architecture
 
-**Properties drive the metadata.** `gradle.properties` holds the Minecraft and NeoForge versions (which must agree) and the mod id, name, version, license and group. The `generateModMetadata` task expands them into `src/main/templates/META-INF/neoforge.mods.toml`. Edit that template, not the output under `build/`. A new `${...}` placeholder also needs an entry in `replaceProperties` in `build.gradle`. `mod_id` must match `CoffeeBarista.MODID`, and the assets namespace directory must match both.
+**Properties drive the metadata.** `gradle.properties` holds the Minecraft and NeoForge versions (which must agree) and the mod id, name, version, license and group. The `generateModMetadata` task expands them into `src/main/templates/META-INF/neoforge.mods.toml`. Edit that template, not the output under `build/`. The template also sets the GitHub `displayURL` and `issueTrackerURL`, and `logoFile` points at `src/main/resources/coffeebarista_logo.png` (128x128, a 4x upscale of a 32x32 composition of the `brewed_coffee`, `roasted_coffee_medium` and `arabica_cherries` item textures, shown unblurred). The template is Groovy-expanded, so even a comment must not contain a literal dollar-brace. A new `${...}` placeholder also needs an entry in `replaceProperties` in `build.gradle`. `mod_id` must match `CoffeeBarista.MODID`, and the assets namespace directory must match both.
 
 **Two entry points in `com.wally.coffee`:**
 - `CoffeeBarista` is the common `@Mod` class, loaded on both sides. Its constructor wires up the registries, config and listeners.
