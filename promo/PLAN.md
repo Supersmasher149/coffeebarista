@@ -1,6 +1,6 @@
 # CoffeeBarista: getting it out there
 
-Written 2026-12-04, updated 2026-12-05. Status now: all 25 MVP tasks are done and the version is `0.1.0-alpha`. The whole loop works, from wild beans to a drunk cup, with hoppers on every station, Shift tooltips, an advancement tutorial and a recipe book, all covered by about 210 automated tests (138 unit tests, 71 in-world gametests). Still open before anyone outside sees it: nobody has played it in the game client yet, the textures are placeholders, the license is undecided, and the names aren't claimed.
+Written 2026-12-04, updated 2026-12-05. Status now: all 25 MVP tasks are done and the version is `0.1.0-alpha`. The whole loop works, from wild beans to a drunk cup, with hoppers on every station, Shift tooltips, an advancement tutorial and a recipe book, all covered by about 210 automated tests (138 unit tests, 71 in-world gametests). Still open before anyone outside sees it: nobody has played it in the game client yet, the textures are placeholders, and the names aren't claimed. The license is decided: LGPL-3.0-only.
 
 **The one rule:** hype comes from footage, and right now there is none. Every step below starts from "can I show a 10-second clip of this?"
 
@@ -14,7 +14,7 @@ Blockers. Do these before anyone outside sees it.
 - [ ] **Hero art.** Most of the textures can stay rough for now, but these five appear in every clip: ripe plant, cherries, drying rack, roasting pan, roasted coffee. Make those good.
 - [x] **Remove the template leftovers**: `example_block`, `example_item`, `example_tab`, and "Example mod description." in `neoforge.mods.toml`. *Done: the `example_*` content is gone and the mod has its own description, creative tab and icon.*
 - [x] **Version**: change `mod_version` from `1.0.0` to `0.1.0-alpha`. A 1.0 that cannot brew coffee sets the wrong expectations. *Done: `mod_version=0.1.0-alpha` in `gradle.properties`.*
-- [ ] **License decision.** "All Rights Reserved" is allowed, but modpack makers hesitate to use ARR mods. Either pick an open license (MIT, or LGPL-3.0 to keep forks open) or state on the page that "modpacks: yes, go ahead".
+- [x] **License decision.** "All Rights Reserved" is allowed, but modpack makers hesitate to use ARR mods. Either pick an open license (MIT, or LGPL-3.0 to keep forks open) or state on the page that "modpacks: yes, go ahead". *Done: LGPL-3.0-only for the whole mod, code and art (`mod_license`, `COPYING` and `COPYING.LESSER`); the page says modpacks are welcome.*
 - [ ] **Claim the name** everywhere today, even if the pages stay empty: Modrinth (as a draft project), CurseForge, a GitHub repo, a Discord server, and one short-form social account (Bluesky/X, plus YouTube Shorts or TikTok).
 
 ## Phase 1: build in public (now until the alpha, roughly 4–6 weeks)
@@ -58,7 +58,7 @@ Goal: by the time the alpha ships, a few hundred people are waiting for it.
 
 ## Decisions only you can make
 
-1. License: ARR, or MIT/LGPL?
+1. License: decided, LGPL-3.0-only for code and art.
 2. Display name: decided, "CoffeeBarista" everywhere in the game (mods list, creative tab, advancement tab, settings).
 3. Will you show your face or voice, or post clips only? Clips only works fine.
 4. Announce now with the WIP, or wait until the client has been play-tested? I recommend waiting the few days it takes to finish Phase 0.

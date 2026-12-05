@@ -47,7 +47,8 @@ You don't need to understand any of the maths to make a decent cup. You will nee
 ### ℹ️ Details
 - Version `0.1.0-alpha` · Minecraft 26.3 · NeoForge
 - Required on both client and server
-- Modpacks: **TODO: fill in once the license is decided** (currently All Rights Reserved)
+- Modpacks: ✅ welcome, no need to ask
+- Open source under LGPL-3.0-only (code and art): forks and changes stay open too
 - Alpha: expect balance changes and back up your worlds. Saves from older builds are tested to keep loading.
 
 [Discord] · [Issues] · [Source]
