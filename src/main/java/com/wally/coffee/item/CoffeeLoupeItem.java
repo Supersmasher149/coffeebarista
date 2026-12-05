@@ -87,8 +87,8 @@ public class CoffeeLoupeItem extends Item {
         player.sendSystemMessage(Component.translatable("coffeebarista.loupe.health", whole(plant.health), whole(plant.stress),
                 Component.translatable("coffeebarista.condition." + plant.condition().id())));
         player.sendSystemMessage(Component.translatable("coffeebarista.loupe.supply", whole(plant.hydration), whole(plant.nutrients)));
-        player.sendSystemMessage(Component.translatable("coffeebarista.loupe.climate", String.format("%.2f", env.effectiveTemperature()),
-                env.altitude(), env.light(), Component.translatable("coffeebarista.loupe." + (env.shaded() ? "shade" : "sun"))));
+        player.sendSystemMessage(Component.translatable("coffeebarista.loupe.climate", String.format(Locale.ROOT, "%.2f", env.effectiveTemperature()),
+                altitude(env.altitude()), env.light(), Component.translatable("coffeebarista.loupe." + (env.shaded() ? "shade" : "sun"))));
         player.sendSystemMessage(Component.translatable("coffeebarista.loupe.ground",
                 Component.translatable("coffeebarista.soil." + env.soil().name().toLowerCase(java.util.Locale.ROOT)),
                 Component.translatable("coffeebarista.loupe." + (env.waterNearby() || env.raining() ? "wet" : "dry")),
@@ -136,7 +136,7 @@ public class CoffeeLoupeItem extends Item {
         }
         RoastState roast = pan.roast();
         player.sendSystemMessage(Component.translatable("coffeebarista.roast.beans", pan.beans().getCount(),
-                CoffeeText.roastPhase(roast.phase()), whole(roast.beanTemperature), whole(roast.seconds()),
+                CoffeeText.roastPhase(roast.phase()), whole(roast.beanTemperature), CoffeeText.clock(roast.seconds()),
                 String.format(Locale.ROOT, "%.1f", roast.moisture)));
         if (!RoastBatches.started(roast)) {
             player.sendSystemMessage(Component.translatable("coffeebarista.roast.still_green").withStyle(ChatFormatting.GRAY));
@@ -149,10 +149,16 @@ public class CoffeeLoupeItem extends Item {
                 CoffeeText.grade(FruitGrade.fromScore(Math.floor(now.quality())))).withStyle(ChatFormatting.GRAY));
     }
 
-    // The name of the block being reported on, in green, above the details
+    // The name of the block being reported on, as a bold green heading above the details
     private static void title(Player player, BlockEntity entity) {
-        player.sendSystemMessage(Component.translatable("coffeebarista.loupe.title", entity.getBlockState().getBlock().getName())
-                .withStyle(ChatFormatting.GREEN));
+        player.sendSystemMessage(entity.getBlockState().getBlock().getName().withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD));
+    }
+
+    private static Component altitude(int blocks) {
+        if (blocks == 0) {
+            return Component.translatable("coffeebarista.loupe.sea_level");
+        }
+        return Component.translatable(blocks > 0 ? "coffeebarista.loupe.above_sea" : "coffeebarista.loupe.below_sea", Math.abs(blocks));
     }
 
     private static void report(Player player, HandGrinderBlockEntity grinder) {
@@ -170,8 +176,7 @@ public class CoffeeLoupeItem extends Item {
     }
 
     private static void report(Player player, PourOverBrewerBlockEntity brewer) {
-        player.sendSystemMessage(Component.translatable("coffeebarista.loupe.title", brewer.getBlockState().getBlock().getName())
-                .withStyle(ChatFormatting.GREEN));
+        title(player, brewer);
         if (brewer.grounds().isEmpty()) {
             player.sendSystemMessage(Component.translatable("coffeebarista.brew.no_grounds"));
             return;
@@ -190,7 +195,7 @@ public class CoffeeLoupeItem extends Item {
         player.sendSystemMessage(CoffeeText.extraction(preview.extraction().orElseThrow()));
         player.sendSystemMessage(brewer.cups() > 0
                 ? Component.translatable("coffeebarista.brew.ready", brewer.cups())
-                : Component.translatable("coffeebarista.brew.dripping", whole(brewer.seconds()), whole(brewer.drawdown()))
+                : Component.translatable("coffeebarista.brew.dripping", CoffeeText.clock(brewer.seconds()), CoffeeText.clock(brewer.drawdown()))
                         .withStyle(ChatFormatting.GRAY));
     }
 

@@ -38,4 +38,4 @@ Wave 2 — after MVP-018 merges
 - [x] MVP-020: Coffee inspection tooltips — beans and cherries show genetics and fruit grade; items carrying a coffee batch show a short stage summary (species and grade, moisture, roast, grind, a cup's taste) and, with Shift held, the brew, extraction yield, strength, a flavour note and the quality score.
 
 Wave 3 — after MVP-019
-- [x] MVP-022: Advancement-based tutorial — a Coffee Barista advancement tab walks a new player through wild beans, planting, harvest, drying, hulling, roasting, grinding, brewing and drinking, each description saying in plain words how to do that step; the stations award theirs through the custom `coffeebarista:processed_coffee` trigger.
+- [x] MVP-022: Advancement-based tutorial — a CoffeeBarista advancement tab walks a new player through wild beans, planting, harvest, drying, hulling, roasting, grinding, brewing and drinking, each description saying in plain words how to do that step; the stations award theirs through the custom `coffeebarista:processed_coffee` trigger.

@@ -130,9 +130,9 @@ class CoffeeTooltipTest {
 
     @Test
     void driedCherriesShowMoistureAndWhetherTheyCanBeHulled() {
-        assertEquals(List.of("Arabica, Specialty grade", "Moisture: 14.2%", "Place in a crafting grid to hull", "Hold Shift for details"),
+        assertEquals(List.of("Arabica, Specialty grade", "Moisture: 14.2%", "Hull them in a crafting grid", "Hold Shift for details"),
                 text(DRIED, true, false));
-        assertEquals("Too wet to hull. Put it back on a drying rack.", text(DRIED.withMoisture(30), true, false).get(2));
+        assertEquals("Too wet to hull. Put them back on a Drying Rack.", text(DRIED.withMoisture(30), true, false).get(2));
     }
 
     @Test
