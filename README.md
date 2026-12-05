@@ -1,25 +1,51 @@
+# CoffeeBarista
 
-Installation information
-=======
+CoffeeBarista is a Minecraft mod that combines cozy farming and café building, deep specialty-coffee simulation, and optional industrial automation. Players can make a decent cup with simple equipment. Better growing conditions, careful processing, and precise brewing produce a noticeably better cup.
 
-This template repository can be directly cloned to get you started with a new
-mod. Simply create a new repository cloned from this one, by following the
-instructions provided by [GitHub](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template).
+This is **0.1.0-alpha**, the first playable tier: one manual method per production stage, all obtainable in survival. Expect balance changes, and back up your worlds.
 
-Once you have your clone, simply open the repository in the IDE of your choice. The usual recommendation for an IDE is either IntelliJ IDEA or Eclipse.
+## From seed to cup
 
-If at any point you are missing libraries in your IDE, or you've run into problems you can
-run `gradlew --refresh-dependencies` to refresh the local cache. `gradlew clean` to reset everything 
-{this does not affect your code} and then start the process again.
+1. **Find** wild Arabica or Robusta shrubs in warm biomes, plains and temperate forests, and break them for starter beans.
+2. **Grow** the beans on good soil with water and light. Shrubs are perennial and fruit again and again; better spots give bigger, better crops.
+3. **Dry** ripe cherries on a drying rack in the sun, then **hull** them in the crafting grid into green coffee.
+4. **Roast** green coffee in a roasting pan over heat (a campfire, fire, magma or lava) until it is as light or dark as you want, but not burnt.
+5. **Grind** the roasted beans in a hand grinder, coarse, medium or fine.
+6. **Brew** ground coffee and water in a pour-over brewer, fill coffee cups, and **drink**. A well-made cup gives a short boost; a sour, bitter or weak one doesn't.
 
-Mapping Names:
-============
-By default, the MDK is configured to use the official mapping names from Mojang for methods and fields 
-in the Minecraft codebase. These names are covered by a specific license. All modders should be aware of this
-license. For the latest license text, refer to the mapping file itself, or the reference copy here:
-https://github.com/NeoForged/NeoForm/blob/main/Mojang.md
+Every step carries the batch's quality forward, and tooltips (hold Shift) show what each step did. The Coffee Barista advancement tab walks you through the whole chain. Hoppers can load and empty every station.
 
-Additional Resources: 
-==========
-Community Documentation: https://docs.neoforged.net/  
-NeoForged Discord: https://discord.neoforged.net/
+## Versions
+
+| | Version |
+| --- | --- |
+| Minecraft | 26.3 |
+| NeoForge | 26.3.0.119 or newer |
+| Java | 25 |
+
+These come from [`gradle.properties`](gradle.properties).
+
+## Building and running
+
+Building needs a JDK 25 (Gradle resolves the toolchain itself). The Gradle wrapper (9.2.1) cannot run on JDK 27 or newer, so point `JAVA_HOME` at a JDK 25 or older first:
+
+```sh
+export JAVA_HOME=/path/to/jdk-25
+chmod +x gradlew                 # once, if gradlew isn't executable
+
+./gradlew build                  # compile and package the jar into build/libs
+./gradlew runClient              # launch the game with the mod
+./gradlew runServer              # dedicated server (--nogui)
+./gradlew runGameTestServer      # run all in-world gametests, then exit
+./gradlew test                   # mod unit tests (codecs, tooltips)
+./gradlew :simulation:test       # simulation unit tests, without Minecraft
+./gradlew --refresh-dependencies # fix missing or stale libraries
+```
+
+The finished jar goes into `mods/` of a NeoForge 26.3 installation.
+
+Contributors: [`CLAUDE.md`](CLAUDE.md) describes the architecture and testing, and [`ROADMAP.md`](ROADMAP.md) the plans. Report problems at [the issue tracker](https://github.com/Supersmasher149/coffeebarista/issues).
+
+## License
+
+All Rights Reserved, as set by `mod_license` in [`gradle.properties`](gradle.properties). `TEMPLATE_LICENSE.txt` is the license of the NeoForge MDK template this project started from, not of the mod.
