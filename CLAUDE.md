@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-CoffeeBarista (`coffeebarista`) is a Minecraft 26.3 mod on NeoForge, built with the ModDevGradle plugin (`net.neoforged.moddev`). It is a playable coffee mod: plants, drying, roasting, grinding and brewing are implemented, and every block and item is obtainable in survival. The NeoForge MDK template scaffolding (`example_*` blocks, items, tab and config values) has been removed. `README.md` is the mod's own player- and contributor-facing page (loop, versions, build commands, license). `TEMPLATE_LICENSE.txt` still comes from the template; the mod's own license is `mod_license` in `gradle.properties` (All Rights Reserved, undecided).
+CoffeeBarista (`coffeebarista`) is a Minecraft 26.3 mod on NeoForge, built with the ModDevGradle plugin (`net.neoforged.moddev`). It is a playable coffee mod: plants, drying, roasting, grinding and brewing are implemented, and every block and item is obtainable in survival. The NeoForge MDK template scaffolding (`example_*` blocks, items, tab and config values) has been removed. `README.md` is the mod's own player- and contributor-facing page (loop, versions, build commands, license). `TEMPLATE_LICENSE.txt` still comes from the template; the mod's own license is `LGPL-3.0-only` for code and art alike (`mod_license` in `gradle.properties`, texts in `COPYING.LESSER` and `COPYING`).
 
 Docs: https://docs.neoforged.net/
 

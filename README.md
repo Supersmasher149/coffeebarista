@@ -48,4 +48,6 @@ Contributors: [`CLAUDE.md`](CLAUDE.md) describes the architecture and testing, a
 
 ## License
 
-All Rights Reserved, as set by `mod_license` in [`gradle.properties`](gradle.properties). `TEMPLATE_LICENSE.txt` is the license of the NeoForge MDK template this project started from, not of the mod.
+CoffeeBarista, code and art alike, is licensed under the [GNU Lesser General Public License v3.0](COPYING.LESSER) only (`LGPL-3.0-only`), which builds on the [GNU General Public License v3.0](COPYING). You may use, modify and redistribute it, and include it in modpacks; changes to its files that you distribute must stay under the same license.
+
+`TEMPLATE_LICENSE.txt` is the MIT license of the NeoForge MDK template files this project started from, not of the mod.
