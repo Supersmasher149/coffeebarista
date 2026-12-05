@@ -56,11 +56,12 @@ class DryingSimulatorTest {
     }
 
     @Test
-    void plainsSunDriesWholeCherriesInAboutADayAndAHalfAndKeepsTheirGrade() {
+    void plainsSunDriesWholeCherriesInAboutHalfADayAndKeepsTheirGrade() {
         DryingState state = DryingState.fresh(Species.ARABICA);
         assertEquals(DryingStatus.DRYING, DryingSimulator.status(state));
         int hours = hoursUntil(state, Species.ARABICA, FruitGrade.FINE, PLAINS, false, DryingStatus.DRIED);
-        assertTrue(hours >= 24 && hours <= 40, "took " + hours + " hours");
+        // Loaded at dawn, done by dusk: about 10 minutes of play
+        assertTrue(hours >= 9 && hours <= 14, "took " + hours + " hours");
 
         DriedResult result = DryingSimulator.evaluate(state, FruitGrade.FINE);
         assertEquals(FruitGrade.FINE, result.grade());
@@ -143,9 +144,32 @@ class DryingSimulatorTest {
 
         int open = hoursOfGrace(DESERT, false);
         int shaded = hoursOfGrace(DESERT, true);
-        assertTrue(open >= 6, "open desert grace " + open + " hours");
+        assertTrue(open >= 4, "open desert grace " + open + " hours");
         assertTrue(shaded > open, shaded + " vs " + open);
         assertEquals(Integer.MAX_VALUE, hoursOfGrace(PLAINS, false));
+    }
+
+    @Test
+    void theWorstUsualSpotTakesAboutFiveTimesTheBestButStillDries() {
+        int best = hoursUntil(DryingState.fresh(Species.ARABICA), Species.ARABICA, FruitGrade.FINE, PLAINS, false, DryingStatus.DRIED);
+        int worst = hoursUntil(DryingState.fresh(Species.ARABICA), Species.ARABICA, FruitGrade.FINE, JUNGLE, true, DryingStatus.DRIED);
+        assertTrue(worst >= best * 3 && worst <= best * 7, worst + " vs " + best);
+        // A roofed jungle rack still reaches the ideal window within three days, and is hullable within two
+        assertTrue(worst <= 24 * 3, "roofed jungle took " + worst + " hours");
+        int hullable = hoursUntil(DryingState.fresh(Species.ARABICA), Species.ARABICA, FruitGrade.FINE, JUNGLE, true, DryingStatus.UNDER_DRIED);
+        assertTrue(hullable <= 24 * 2, "roofed jungle hullable after " + hullable + " hours");
+    }
+
+    @Test
+    void aShowerCostsFreshCherriesAGradeButOnlyALongRainMouldsThem() {
+        DryingState shower = DryingState.fresh(Species.ARABICA);
+        DryingSimulator.step(shower, Species.ARABICA, FruitGrade.FINE, rain(PLAINS, false), DryingSimulator.TICKS_PER_DAY / 2);
+        assertFalse(DryingSimulator.mouldy(shower), "spoilage " + shower.spoilage);
+        assertTrue(shower.spoilage >= 10, "spoilage " + shower.spoilage);
+
+        DryingState storm = DryingState.fresh(Species.ARABICA);
+        DryingSimulator.step(storm, Species.ARABICA, FruitGrade.FINE, rain(PLAINS, false), DryingSimulator.TICKS_PER_DAY);
+        assertTrue(DryingSimulator.mouldy(storm), "spoilage " + storm.spoilage);
     }
 
     @Test

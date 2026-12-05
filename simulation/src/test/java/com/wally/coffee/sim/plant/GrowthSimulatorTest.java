@@ -32,19 +32,33 @@ class GrowthSimulatorTest {
     }
 
     @Test
-    void idealPlantRipensInAboutAnHourThenReFruitsInAboutADay() {
+    void idealPlantRipensInAboutHalfAnHourThenReFruitsInAboutAQuarter() {
+        // A random tick comes about every 68 seconds at the default randomTickSpeed
         PlantState state = new PlantState();
-        assertEquals(53, growUntil(ARABICA, state, IDEAL, GrowthStage.RIPE, List.of()));
+        assertEquals(28, growUntil(ARABICA, state, IDEAL, GrowthStage.RIPE, List.of()));
         GrowthSimulator.harvest(ARABICA, state, new Random(2)).orElseThrow();
         assertEquals(GrowthStage.MATURE, state.stage);
-        assertEquals(18, growUntil(ARABICA, state, IDEAL, GrowthStage.RIPE, List.of()));
+        assertEquals(12, growUntil(ARABICA, state, IDEAL, GrowthStage.RIPE, List.of()));
+    }
+
+    @Test
+    void aPlantSavedWithMoreProgressThanItsStageNowTakesMovesOnOneStageAtATime() {
+        // Saved under the older, longer stages, part way through juvenile
+        PlantState state = new PlantState();
+        state.stage = GrowthStage.JUVENILE;
+        state.progress = 15;
+        assertEquals(1, growUntil(ARABICA, state, IDEAL, GrowthStage.MATURE, List.of()));
+        assertEquals(0, state.progress);
+        assertEquals(GrowthStage.MATURE.duration() + GrowthStage.FLOWERING.duration() + GrowthStage.GREEN.duration(),
+                growUntil(ARABICA, state, IDEAL, GrowthStage.RIPE, List.of()));
     }
 
     @Test
     void poorConditionsStillRipenButSlowerSmallerAndWorse() {
         int ideal = growUntil(ARABICA, new PlantState(), IDEAL, GrowthStage.RIPE, List.of());
         int harsh = growUntil(ARABICA, new PlantState(), HARSH, GrowthStage.RIPE, List.of());
-        assertTrue(harsh > ideal * 2, "harsh took " + harsh);
+        // Noticeably slower, but a badly placed plant still fruits within about four times as long
+        assertTrue(harsh > ideal * 2 && harsh <= ideal * 4, "harsh took " + harsh);
         Harvest good = grow(ARABICA, IDEAL, List.of());
         Harvest bad = grow(ARABICA, HARSH, List.of());
         assertTrue(bad.cherries() >= 1 && bad.cherries() < good.cherries());
