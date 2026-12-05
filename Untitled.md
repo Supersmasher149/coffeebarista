@@ -34,7 +34,7 @@ Wave 1 — independent, run in parallel (one branch and worktree each)
 - [x] MVP-023 + MVP-024: World save/reload and dedicated server testing — every station keeps its contents, progress and block state through a world reopen (gametests reopen each mid-process and carry on; checked by hand on a real `runServer` world closed and reopened), and `runServer` starts cleanly with no client-class or data loading errors.
 
 Wave 2 — after MVP-018 merges
-- [ ] MVP-019: Coffee cup item and consumption effects — drinking `brewed_coffee` returns the empty cup; effects scale with strength and flavour (ordinary coffee gives a small buff, bad coffee a mild penalty).
+- [x] MVP-019: Coffee cup item and consumption effects — cups of coffee are drunk like potions and give the empty cup back; a balanced or strong cup gives speed and haste for longer the better the coffee (great coffee a stronger lift), while sour, bitter, weak or defective cups give a short hunger, mining fatigue or slowness; old cups and cups without a batch drink as ordinary coffee.
 - [x] MVP-020: Coffee inspection tooltips — beans and cherries show genetics and fruit grade; items carrying a coffee batch show a short stage summary (species and grade, moisture, roast, grind, a cup's taste) and, with Shift held, the brew, extraction yield, strength, a flavour note and the quality score.
 
 Wave 3 — after MVP-019

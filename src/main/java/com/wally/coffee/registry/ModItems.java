@@ -1,12 +1,15 @@
 package com.wally.coffee.registry;
 
 import com.wally.coffee.CoffeeBarista;
+import com.wally.coffee.item.BrewedCoffeeItem;
 import com.wally.coffee.item.CoffeeLoupeItem;
 import com.wally.coffee.sim.plant.Genetics;
 import com.wally.coffee.sim.plant.Species;
 
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.component.Consumables;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -47,8 +50,11 @@ public final class ModItems {
     // An empty cup, filled at a brewer
     public static final DeferredItem<Item> COFFEE_CUP = ITEMS.registerSimpleItem("coffee_cup", p -> p.stacksTo(16));
 
-    // A cup of coffee from a brewer. The brew joins the roast and grind in the coffee batch component.
-    public static final DeferredItem<Item> BREWED_COFFEE = ITEMS.registerSimpleItem("brewed_coffee", p -> p.stacksTo(16));
+    // A cup of coffee from a brewer. The brew joins the roast and grind in the coffee batch component. Drinking it gives
+    // effects from the batch's extraction and quality, and the empty cup back.
+    public static final DeferredItem<BrewedCoffeeItem> BREWED_COFFEE = ITEMS.registerItem("brewed_coffee", BrewedCoffeeItem::new,
+            p -> p.food(new FoodProperties.Builder().nutrition(1).saturationModifier(0.1F).alwaysEdible().build(), Consumables.DEFAULT_DRINK)
+                    .usingConvertsTo(COFFEE_CUP.get()).stacksTo(16));
 
     public static final DeferredItem<CoffeeLoupeItem> COFFEE_LOUPE = ITEMS.registerItem("coffee_loupe", CoffeeLoupeItem::new, p -> p.stacksTo(1));
 
