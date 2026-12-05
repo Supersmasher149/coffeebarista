@@ -35,7 +35,7 @@ Wave 1 — independent, run in parallel (one branch and worktree each)
 
 Wave 2 — after MVP-018 merges
 - [ ] MVP-019: Coffee cup item and consumption effects — drinking `brewed_coffee` returns the empty cup; effects scale with strength and flavour (ordinary coffee gives a small buff, bad coffee a mild penalty).
-- [ ] MVP-020: Coffee inspection tooltips — beans and cherries show genetics and fruit grade where available; brewed coffee tooltips (strength, extraction, flavour notes) are still pending.
+- [x] MVP-020: Coffee inspection tooltips — beans and cherries show genetics and fruit grade; items carrying a coffee batch show a short stage summary (species and grade, moisture, roast, grind, a cup's taste) and, with Shift held, the brew, extraction yield, strength, a flavour note and the quality score.
 
 Wave 3 — after MVP-019
 - [ ] MVP-022: Advancement-based tutorial — one advancement per stage: wild beans, planting, harvest, drying, hulling, roasting, grinding, brewing, drinking.

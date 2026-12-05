@@ -130,5 +130,15 @@
   "coffeebarista.flavour.balanced": "balanced",
   "coffeebarista.flavour.bitter": "bitter",
   "coffeebarista.flavour.weak": "weak",
-  "coffeebarista.flavour.strong": "strong"
+  "coffeebarista.flavour.strong": "strong",
+  "coffeebarista.flavour.note.sour": "Sharp and thin: too little was drawn out. Grind finer.",
+  "coffeebarista.flavour.note.balanced": "Sweet and rounded.",
+  "coffeebarista.flavour.note.bitter": "Harsh and drying: too much was drawn out. Grind coarser.",
+  "coffeebarista.flavour.note.weak": "Watery. Use more ground coffee for each pour.",
+  "coffeebarista.flavour.note.strong": "Heavy and intense. Use more water for each dose.",
+  "coffeebarista.tooltip.summary": "%s, %s",
+  "coffeebarista.tooltip.taste": "Tastes %s",
+  "coffeebarista.tooltip.yield": "Extraction yield: %s%% (ideal %s to %s%%)",
+  "coffeebarista.tooltip.strength": "Strength: %s%% TDS (ideal %s to %s%%)",
+  "coffeebarista.tooltip.more": "Hold Shift for details"
 }

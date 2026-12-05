@@ -22,6 +22,7 @@ import com.wally.coffee.block.PourOverBrewerBlockEntity;
 import com.wally.coffee.block.RoastingPanBlock;
 import com.wally.coffee.block.RoastingPanBlockEntity;
 import com.wally.coffee.item.CoffeeText;
+import com.wally.coffee.item.CoffeeTooltip;
 import com.wally.coffee.registry.ModBlocks;
 import com.wally.coffee.registry.ModCreativeTabs;
 import com.wally.coffee.registry.ModDataComponents;
@@ -441,10 +442,10 @@ public final class CoffeeGameTests {
 
     private static void batchTooltipIsTranslated(GameTestHelper helper) {
         Language language = Language.getInstance();
-        for (Component line : CoffeeText.batch(BATCH)) {
+        for (Component line : CoffeeTooltip.lines(BATCH, false, true)) {
             helper.assertTrue(allTranslated(line, language), "untranslated tooltip line " + line);
         }
-        String text = CoffeeText.batch(BATCH).stream().map(Component::getString).reduce((a, b) -> a + " | " + b).orElseThrow();
+        String text = CoffeeTooltip.lines(BATCH, false, true).stream().map(Component::getString).reduce((a, b) -> a + " | " + b).orElseThrow();
         helper.assertValueEqual(text, "Robusta, from Fine grade cherries | Quality: Fine grade (67/100) | Moisture: 11.5%", "tooltip text");
         helper.assertTrue(language.has(ModItems.GREEN_COFFEE.get().getDescriptionId()), "green coffee has a name");
         helper.succeed();
@@ -782,12 +783,12 @@ public final class CoffeeGameTests {
         Language language = Language.getInstance();
         CoffeeBatch burnt = BATCH.withRoast(new Roast(RoastOutcome.DEFECTIVE, RoastDefect.BURNT, 4.5)).adjustQuality(-60);
         for (CoffeeBatch batch : List.of(ROASTED, burnt)) {
-            for (Component line : CoffeeText.batch(batch)) {
+            for (Component line : CoffeeTooltip.lines(batch, false, true)) {
                 helper.assertTrue(allTranslated(line, language), "untranslated tooltip line " + line);
             }
         }
-        helper.assertValueEqual(CoffeeText.batch(ROASTED).getFirst().getString(), "Medium roast", "roast line");
-        helper.assertValueEqual(CoffeeText.batch(burnt).getFirst().getString(), "Defective roast (burnt)", "defect line");
+        helper.assertValueEqual(CoffeeTooltip.lines(ROASTED, false, true).getFirst().getString(), "Medium roast", "roast line");
+        helper.assertValueEqual(CoffeeTooltip.lines(burnt, false, true).getFirst().getString(), "Defective roast (burnt)", "defect line");
         for (RoastingPanBlock.Contents contents : RoastingPanBlock.Contents.values()) {
             if (contents != RoastingPanBlock.Contents.EMPTY) {
                 var phase = com.wally.coffee.sim.roast.RoastPhase.valueOf(contents.name());
@@ -994,10 +995,10 @@ public final class CoffeeGameTests {
 
     private static void groundTooltipIsTranslated(GameTestHelper helper) {
         Language language = Language.getInstance();
-        for (Component line : CoffeeText.batch(GROUND_BATCH)) {
+        for (Component line : CoffeeTooltip.lines(GROUND_BATCH, false, true)) {
             helper.assertTrue(allTranslated(line, language), "untranslated tooltip line " + line);
         }
-        helper.assertValueEqual(CoffeeText.batch(GROUND_BATCH).get(1).getString(),
+        helper.assertValueEqual(CoffeeTooltip.lines(GROUND_BATCH, false, true).get(1).getString(),
                 "Coarse grind, " + Math.round(GROUND_BATCH.grind().orElseThrow().consistency()) + "% even", "grind line");
         for (GrindSize size : GrindSize.values()) {
             helper.assertTrue(allTranslated(CoffeeText.grindSize(size), language), "grind size " + size.id());
@@ -1197,7 +1198,7 @@ public final class CoffeeGameTests {
 
     private static void brewedTooltipIsTranslated(GameTestHelper helper) {
         Language language = Language.getInstance();
-        List<Component> lines = CoffeeText.batch(BREWED);
+        List<Component> lines = CoffeeTooltip.lines(BREWED, false, true);
         for (Component line : lines) {
             helper.assertTrue(allTranslated(line, language), "untranslated tooltip line " + line);
         }

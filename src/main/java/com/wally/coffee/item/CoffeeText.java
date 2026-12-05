@@ -1,6 +1,5 @@
 package com.wally.coffee.item;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -46,24 +45,6 @@ public final class CoffeeText {
 
     public static Component species(Species species) {
         return Component.translatable("coffeebarista.species." + species.id());
-    }
-
-    // Plain words first (brew, roast, grind, origin and grade), the numbers behind them after
-    public static List<Component> batch(CoffeeBatch batch) {
-        List<Component> lines = new ArrayList<>(6);
-        batch.brew().ifPresent(brew -> lines.add(brew(brew)));
-        batch.roast().ifPresent(roast -> lines.add(roast(roast)));
-        batch.grind().ifPresent(grind -> lines.add(grind(grind)));
-        lines.add(Component.translatable("coffeebarista.batch.origin", species(batch.species()),
-                Component.translatable("coffeebarista.grade." + batch.sourceGrade().id())).withStyle(ChatFormatting.GRAY));
-        lines.add(Component.translatable("coffeebarista.batch.quality", grade(batch.grade()), Math.round(batch.quality()))
-                .withStyle(ChatFormatting.GRAY));
-        // A cup of coffee is nearly all water; the beans' moisture means nothing once brewed
-        if (batch.brew().isEmpty()) {
-            lines.add(Component.translatable("coffeebarista.batch.moisture", percent(batch.moisture()))
-                    .withStyle(ChatFormatting.DARK_AQUA));
-        }
-        return List.copyOf(lines);
     }
 
     // "Medium roast", or "Defective roast (burnt)"

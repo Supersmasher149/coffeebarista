@@ -2,6 +2,7 @@ package com.wally.coffee;
 
 import com.wally.coffee.client.RoastLevelProperty;
 import com.wally.coffee.item.CoffeeText;
+import com.wally.coffee.item.CoffeeTooltip;
 import com.wally.coffee.registry.ModDataComponents;
 import com.wally.coffee.registry.ModItems;
 import com.wally.coffee.sim.batch.CoffeeBatch;
@@ -39,10 +40,8 @@ public class CoffeeBaristaClient {
         FruitGrade grade = event.getItemStack().get(ModDataComponents.FRUIT_QUALITY.get());
         CoffeeBatch batch = event.getItemStack().get(ModDataComponents.BATCH.get());
         if (batch != null) {
-            event.getToolTip().addAll(CoffeeText.batch(batch));
-            if (event.getItemStack().is(ModItems.DRIED_CHERRIES.get())) {
-                event.getToolTip().add(CoffeeText.hulling(batch));
-            }
+            boolean driedCherries = event.getItemStack().is(ModItems.DRIED_CHERRIES.get());
+            event.getToolTip().addAll(CoffeeTooltip.lines(batch, driedCherries, Minecraft.getInstance().hasShiftDown()));
         } else if (grade != null) {
             event.getToolTip().add(CoffeeText.grade(grade));
         }
