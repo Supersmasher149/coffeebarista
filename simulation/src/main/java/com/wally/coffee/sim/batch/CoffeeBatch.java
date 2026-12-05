@@ -3,6 +3,7 @@ package com.wally.coffee.sim.batch;
 import java.util.Objects;
 import java.util.Optional;
 
+import com.wally.coffee.sim.brew.Brew;
 import com.wally.coffee.sim.grind.Grind;
 import com.wally.coffee.sim.plant.FruitGrade;
 import com.wally.coffee.sim.plant.Species;
@@ -28,9 +29,10 @@ import com.wally.coffee.sim.roast.Roast;
  * @param quality     overall quality score from 0 to 100, on the same scale as {@link FruitGrade#fromScore}
  * @param roast       how the beans were roasted; empty until they come off a roasting pan
  * @param grind       how the beans were ground; empty until they go through a grinder, which only takes roasted coffee
+ * @param brew        how the coffee was brewed; empty until it comes out of a brewer, which only takes ground coffee
  */
 public record CoffeeBatch(Species species, FruitGrade sourceGrade, double moisture, double quality, Optional<Roast> roast,
-        Optional<Grind> grind) {
+        Optional<Grind> grind, Optional<Brew> brew) {
     public static final double MIN_PERCENT = 0;
     public static final double MAX_PERCENT = 100;
     // Ripe coffee cherries are roughly 60% water when picked
@@ -43,14 +45,18 @@ public record CoffeeBatch(Species species, FruitGrade sourceGrade, double moistu
         quality = percent(quality, "quality");
         Objects.requireNonNull(roast, "roast");
         Objects.requireNonNull(grind, "grind");
+        Objects.requireNonNull(brew, "brew");
         if (grind.isPresent() && roast.isEmpty()) {
             throw new IllegalArgumentException("only roasted coffee can be ground");
+        }
+        if (brew.isPresent() && grind.isEmpty()) {
+            throw new IllegalArgumentException("only ground coffee can be brewed");
         }
     }
 
     /** A batch that has been through no processing stage yet. To change an existing batch, use its {@code with} methods. */
     public CoffeeBatch(Species species, FruitGrade sourceGrade, double moisture, double quality) {
-        this(species, sourceGrade, moisture, quality, Optional.empty(), Optional.empty());
+        this(species, sourceGrade, moisture, quality, Optional.empty(), Optional.empty(), Optional.empty());
     }
 
     /** A batch of freshly picked cherries. */
@@ -104,6 +110,13 @@ public record CoffeeBatch(Species species, FruitGrade sourceGrade, double moistu
         return builder.build();
     }
 
+    /** The batch once it has been brewed; everything else carries forward. Only ground coffee can be brewed. */
+    public CoffeeBatch withBrew(Brew brew) {
+        Builder builder = this.toBuilder();
+        builder.brew = Optional.of(Objects.requireNonNull(brew, "brew"));
+        return builder.build();
+    }
+
     /** The grade the batch is worth now, which may differ from the cherries it started as. */
     public FruitGrade grade() {
         return FruitGrade.fromScore(this.quality);
@@ -117,6 +130,7 @@ public record CoffeeBatch(Species species, FruitGrade sourceGrade, double moistu
         builder.quality = this.quality;
         builder.roast = this.roast;
         builder.grind = this.grind;
+        builder.brew = this.brew;
         return builder;
     }
 
@@ -128,9 +142,10 @@ public record CoffeeBatch(Species species, FruitGrade sourceGrade, double moistu
         private double quality;
         private Optional<Roast> roast;
         private Optional<Grind> grind;
+        private Optional<Brew> brew;
 
         private CoffeeBatch build() {
-            return new CoffeeBatch(this.species, this.sourceGrade, this.moisture, this.quality, this.roast, this.grind);
+            return new CoffeeBatch(this.species, this.sourceGrade, this.moisture, this.quality, this.roast, this.grind, this.brew);
         }
     }
 
