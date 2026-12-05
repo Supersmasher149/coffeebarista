@@ -1,8 +1,13 @@
 package com.wally.coffee.gametest;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -53,6 +58,8 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestData;
 import net.minecraft.gametest.framework.TestEnvironmentDefinition;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.TagParser;
@@ -72,6 +79,7 @@ import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -142,6 +150,11 @@ public final class CoffeeGameTests {
         test("brewed_batch_survives_saving", CoffeeGameTests::brewedBatchSurvivesSaving);
         test("brewed_tooltip_is_translated", CoffeeGameTests::brewedTooltipIsTranslated);
         test("brewer_and_cup_recipes_load", CoffeeGameTests::brewerAndCupRecipesLoad);
+        test("rack_carries_on_after_reopening", CoffeeGameTests::rackCarriesOnAfterReopening);
+        test("pan_carries_on_after_reopening", CoffeeGameTests::panCarriesOnAfterReopening);
+        test("grinder_carries_on_after_reopening", CoffeeGameTests::grinderCarriesOnAfterReopening);
+        test("brewer_carries_on_after_reopening", CoffeeGameTests::brewerCarriesOnAfterReopening);
+        test("ready_brewer_serves_after_reopening", CoffeeGameTests::readyBrewerServesAfterReopening);
         test("wild_arabica_provides_starter_beans",
                 helper -> wildCoffeeProvidesStarterBeans(helper, Species.ARABICA, ModItems.ARABICA_BEANS.get()));
         test("wild_robusta_provides_starter_beans",
@@ -1252,6 +1265,213 @@ public final class CoffeeGameTests {
         level.destroyBlock(pos, true);
         helper.assertTrue(drops(helper).stream().anyMatch(stack -> stack.is(beans)
                 && entity.genetics().equals(stack.get(ModDataComponents.GENETICS.get()))), "wild shrub drops beans with its genetics");
+        helper.succeed();
+    }
+
+    // What closing and reopening the world does to a block entity: the chunk saves it to its region file, compressed,
+    // and on loading creates a new one from that against the block state saved with the chunk. The new one takes the
+    // old one's place, ticker included, so whatever the test does next happens to the reopened station.
+    @SuppressWarnings("unchecked")
+    private static <T extends BlockEntity> T reopen(GameTestHelper helper, T entity) {
+        var level = helper.getLevel();
+        var registries = level.registryAccess();
+        BlockPos pos = entity.getBlockPos();
+        CompoundTag saved = level.getChunkAt(pos).getBlockEntityNbtForSaving(pos, registries);
+        helper.assertTrue(saved != null, "the chunk saves the block entity");
+        BlockState state = level.getBlockState(pos);
+        try {
+            ByteArrayOutputStream file = new ByteArrayOutputStream();
+            NbtIo.writeCompressed(saved, file);
+            saved = NbtIo.readCompressed(new ByteArrayInputStream(file.toByteArray()), NbtAccounter.unlimitedHeap());
+            ByteArrayOutputStream palette = new ByteArrayOutputStream();
+            NbtIo.writeCompressed(NbtUtils.writeBlockState(state), palette);
+            state = NbtUtils.readBlockState(level.holderLookup(Registries.BLOCK),
+                    NbtIo.readCompressed(new ByteArrayInputStream(palette.toByteArray()), NbtAccounter.unlimitedHeap()));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        helper.assertValueEqual(state, level.getBlockState(pos), "the block state survives saving");
+        BlockEntity loaded = BlockEntity.loadStatic(pos, state, saved, registries);
+        helper.assertTrue(loaded != null && loaded.getClass() == entity.getClass(), "reloads as the same station");
+        loaded.setLevel(level);
+        level.getChunkAt(pos).addAndRegisterBlockEntity(loaded);
+        helper.assertTrue(entity.isRemoved() && level.getBlockEntity(pos) == loaded, "the reloaded station replaced the old one");
+        // Clients get only the block state: no station sends its contents in chunk data or updates
+        helper.assertTrue(loaded.getUpdateTag(registries).isEmpty() && loaded.getUpdatePacket() == null, "nothing more is synced to clients");
+        return (T) loaded;
+    }
+
+    // Each test runs a station to the middle of its work, reopens it, carries on, and compares the outcome with a twin
+    // off the level that went through the same steps without reopening.
+
+    private static void rackCarriesOnAfterReopening(GameTestHelper helper) {
+        DryingRackBlockEntity rack = rack(helper);
+        DryingRackBlockEntity twin = new DryingRackBlockEntity(rack.getBlockPos(), rack.getBlockState());
+        // Cherries that were dried a little, taken off and put back carry their drying history
+        DryingRackBlockEntity earlier = new DryingRackBlockEntity(rack.getBlockPos(), rack.getBlockState());
+        earlier.add(fineCherries(5));
+        earlier.dry(SUNNY, 3000);
+        ItemStack partDried = earlier.take(true).orElseThrow();
+        helper.assertTrue(partDried.is(ModItems.DRIED_CHERRIES.get()), "part-dried cherries");
+        for (DryingRackBlockEntity r : List.of(rack, twin)) {
+            r.add(fineCherries(16));
+            r.dry(SUNNY, 6000);
+            r.add(partDried.copy());
+            r.add(fineCherries(3));
+            r.dry(SUNNY, 2400);
+        }
+        DryingRackBlock.Contents before = shown(helper);
+        helper.assertValueEqual(before, DryingRackBlock.Contents.DRYING, "drying when the world closes");
+
+        DryingRackBlockEntity reopened = reopen(helper, rack);
+        helper.assertValueEqual(shown(helper), before, "still shows drying");
+        helper.assertValueEqual(reopened.lots().size(), 3, "three lots");
+        for (int i = 0; i < 3; i++) {
+            DryingRackBlockEntity.Lot lot = reopened.lots().get(i);
+            DryingRackBlockEntity.Lot same = twin.lots().get(i);
+            helper.assertTrue(ItemStack.matches(lot.cherries(), same.cherries()), "lot " + i + " cherries");
+            helper.assertValueEqual(lot.state().moisture, same.state().moisture, "lot " + i + " moisture");
+            helper.assertValueEqual(lot.state().lowestMoisture, same.state().lowestMoisture, "lot " + i + " lowest moisture");
+            helper.assertValueEqual(lot.state().spoilage, same.state().spoilage, "lot " + i + " spoilage");
+        }
+
+        for (int i = 0; i < 200 && shown(helper) != DryingRackBlock.Contents.READY; i++) {
+            reopened.dry(SUNNY, 1200);
+            twin.dry(SUNNY, 1200);
+        }
+        helper.assertValueEqual(shown(helper), DryingRackBlock.Contents.READY, "dries to ready after reopening");
+        for (int i = 0; i < 3; i++) {
+            ItemStack off = reopened.take(true).orElseThrow();
+            helper.assertTrue(ItemStack.matches(off, twin.take(true).orElseThrow()), "lot " + i + " comes off as if never reopened");
+        }
+        helper.assertValueEqual(shown(helper), DryingRackBlock.Contents.EMPTY, "shows empty once taken off");
+
+        // The block ticker drives the reopened rack
+        reopened.add(fineCherries(1));
+        double fresh = reopened.lots().getFirst().state().moisture;
+        DryingRackBlockEntity ticking = reopen(helper, reopened);
+        helper.runAfterDelay(DryingRackBlockEntity.STEP_TICKS * 3, () -> {
+            helper.assertTrue(ticking.lots().getFirst().state().moisture < fresh, "the reopened rack dries on its own");
+            helper.succeed();
+        });
+    }
+
+    private static void panCarriesOnAfterReopening(GameTestHelper helper) {
+        RoastingPanBlockEntity pan = pan(helper, Blocks.STONE.defaultBlockState());
+        RoastingPanBlockEntity twin = new RoastingPanBlockEntity(pan.getBlockPos(), pan.getBlockState());
+        for (RoastingPanBlockEntity p : List.of(pan, twin)) {
+            p.add(green(9));
+        }
+        roastUntil(helper, pan, RoastingPanBlock.Contents.FIRST_CRACK);
+        twin.heat(RoastHeat.MEDIUM.level(), pan.roast().ticks);
+        helper.assertValueEqual(twin.roast().ticks, pan.roast().ticks, "twin roasted as long");
+
+        RoastingPanBlockEntity reopened = reopen(helper, pan);
+        helper.assertValueEqual(panShows(helper), RoastingPanBlock.Contents.FIRST_CRACK, "still shows first crack");
+        helper.assertTrue(ItemStack.matches(reopened.beans(), twin.beans()), "same beans");
+        helper.assertValueEqual(reopened.roast().ticks, twin.roast().ticks, "same roast time");
+        helper.assertValueEqual(reopened.roast().beanTemperature, twin.roast().beanTemperature, "same bean temperature");
+        helper.assertValueEqual(reopened.roast().firstCrackTick, twin.roast().firstCrackTick, "same first crack");
+        helper.assertValueEqual(reopened.preview(), twin.preview(), "same roast so far");
+
+        reopened.heat(RoastHeat.MEDIUM.level(), 60 * 20);
+        twin.heat(RoastHeat.MEDIUM.level(), 60 * 20);
+        helper.assertValueEqual(reopened.preview(), twin.preview(), "roasts on as if never reopened");
+        helper.assertValueEqual(panShows(helper), RoastingPanBlock.Contents.valueOf(twin.roast().phase().name()), "shows the same phase");
+        ItemStack off = reopened.take().orElseThrow();
+        helper.assertTrue(off.is(ModItems.ROASTED_COFFEE.get()) && ItemStack.matches(off, twin.take().orElseThrow()), "same roasted coffee");
+
+        // Over a campfire, the reopened pan carries on from its block ticker
+        helper.setBlock(GROUND, Blocks.CAMPFIRE);
+        reopened.add(green(2));
+        reopened.heat(RoastHeat.MEDIUM.level(), 20);
+        int ticks = reopened.roast().ticks;
+        RoastingPanBlockEntity ticking = reopen(helper, reopened);
+        helper.runAfterDelay(40, () -> {
+            helper.assertTrue(ticking.roast().ticks >= ticks + 35, "the reopened pan roasts on its own, " + ticking.roast().ticks + " ticks");
+            helper.succeed();
+        });
+    }
+
+    private static void grinderCarriesOnAfterReopening(GameTestHelper helper) {
+        HandGrinderBlockEntity grinder = grinder(helper);
+        BlockPos pos = helper.absolutePos(PLANT);
+        helper.getLevel().setBlock(pos, grinderState(helper).setValue(HandGrinderBlock.GRIND, HandGrinderBlock.Setting.FINE), Block.UPDATE_ALL);
+        grinder.add(roasted(11));
+        helper.assertValueEqual(grinder.setting(), GrindSize.FINE, "set to fine");
+        int needed = grinder.turnsNeeded();
+        for (int i = 0; i < needed / 2; i++) {
+            grinder.crank();
+        }
+
+        HandGrinderBlockEntity reopened = reopen(helper, grinder);
+        helper.assertTrue(grinderState(helper).getValue(HandGrinderBlock.LOADED), "still shows beans");
+        helper.assertValueEqual(reopened.setting(), GrindSize.FINE, "still set to fine");
+        helper.assertTrue(ItemStack.matches(reopened.beans(), roasted(11)), "same beans");
+        helper.assertValueEqual(reopened.turns(), needed / 2, "same turns");
+        helper.assertValueEqual(reopened.turnsNeeded(), needed, "needs the same turns");
+        Optional<ItemStack> ground = Optional.empty();
+        for (int i = needed / 2; i < needed; i++) {
+            ground = reopened.crank();
+        }
+        ItemStack expected = new ItemStack(ModItems.GROUND_COFFEE.get(), 11);
+        expected.set(ModDataComponents.BATCH.get(), HandGrinder.grind(ROASTED, GrindSize.FINE));
+        helper.assertTrue(ground.isPresent() && ItemStack.matches(ground.get(), expected), "finishes grinding where it left off");
+        helper.assertTrue(!grinderState(helper).getValue(HandGrinderBlock.LOADED), "shows empty once ground");
+        helper.succeed();
+    }
+
+    private static void brewerCarriesOnAfterReopening(GameTestHelper helper) {
+        PourOverBrewerBlockEntity brewer = brewer(helper);
+        PourOverBrewerBlockEntity twin = new PourOverBrewerBlockEntity(brewer.getBlockPos(), brewer.getBlockState());
+        for (PourOverBrewerBlockEntity b : List.of(brewer, twin)) {
+            b.addGrounds(groundCoffee(3));
+            b.pour(3);
+            b.brew(60);
+        }
+
+        PourOverBrewerBlockEntity reopened = reopen(helper, brewer);
+        helper.assertValueEqual(brewerShows(helper), PourOverBrewerBlock.Stage.BREWING, "still shows brewing");
+        helper.assertTrue(ItemStack.matches(reopened.grounds(), twin.grounds()), "same grounds");
+        helper.assertValueEqual(reopened.pours(), 3, "same water");
+        helper.assertValueEqual(reopened.seconds(), twin.seconds(), "same drawdown so far");
+
+        // The block ticker drives the reopened brewer
+        double seconds = reopened.seconds();
+        helper.runAfterDelay(20, () -> {
+            helper.assertTrue(reopened.seconds() >= seconds + 15 * PourOver.SECONDS_PER_TICK, "the reopened brewer drains on its own");
+            drainThrough(helper, reopened);
+            drainThrough(helper, twin);
+            helper.assertValueEqual(reopened.cups(), twin.cups(), "same cups");
+            while (twin.cups() > 0) {
+                helper.assertTrue(ItemStack.matches(reopened.serve().orElseThrow(), twin.serve().orElseThrow()), "same coffee as if never reopened");
+            }
+            helper.assertValueEqual(brewerShows(helper), PourOverBrewerBlock.Stage.EMPTY, "shows empty once served");
+            helper.succeed();
+        });
+    }
+
+    private static void readyBrewerServesAfterReopening(GameTestHelper helper) {
+        PourOverBrewerBlockEntity brewer = brewer(helper);
+        brewer.addGrounds(groundCoffee(4));
+        brewer.pour(4);
+        drainThrough(helper, brewer);
+        ItemStack first = brewer.serve().orElseThrow();
+        int left = brewer.cups();
+
+        PourOverBrewerBlockEntity reopened = reopen(helper, brewer);
+        helper.assertValueEqual(brewerShows(helper), PourOverBrewerBlock.Stage.READY, "still shows a full carafe");
+        helper.assertValueEqual(reopened.cups(), left, "same cups left");
+        for (int i = 0; i < left; i++) {
+            helper.assertTrue(ItemStack.matches(reopened.serve().orElseThrow(), first), "cup " + (i + 2) + " matches the first");
+        }
+        helper.assertValueEqual(brewerShows(helper), PourOverBrewerBlock.Stage.EMPTY, "the last cup empties it");
+
+        // Dry grounds waiting for water also survive
+        reopened.addGrounds(groundCoffee(2));
+        PourOverBrewerBlockEntity dry = reopen(helper, reopened);
+        helper.assertValueEqual(brewerShows(helper), PourOverBrewerBlock.Stage.GROUNDS, "still shows grounds");
+        helper.assertTrue(ItemStack.matches(dry.takeGrounds().orElseThrow(), groundCoffee(2)), "dry grounds come back out");
         helper.succeed();
     }
 }
