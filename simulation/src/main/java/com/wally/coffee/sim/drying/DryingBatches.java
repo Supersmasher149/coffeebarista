@@ -10,9 +10,11 @@ import com.wally.coffee.sim.plant.FruitGrade;
  * way off the rack, so lots that dried alike still stack.
  */
 public final class DryingBatches {
-    // A lot that moved less than this, and picked up less than this much spoilage, has not really been dried
-    private static final double NOTICEABLE_MOISTURE = 1;
-    private static final double NOTICEABLE_SPOILAGE = 0.5;
+    // A lot that moved less than this, and picked up less than this much spoilage, has not really been dried. Both are
+    // as long as a hopper takes to fill a lot of 16 in open plains sun, so a hopper-fed lot still fills before it counts
+    // as started (in an open desert, about 11 cherries)
+    private static final double NOTICEABLE_MOISTURE = 2;
+    private static final double NOTICEABLE_SPOILAGE = 1;
 
     private DryingBatches() {}
 

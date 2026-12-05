@@ -29,8 +29,10 @@ public final class DryingSimulator {
     /** Wetter than this, the dried skin won't come away from the beans. */
     public static final double HULLABLE_MAX = 16;
 
-    // Drying speed per day in warm sun at plains humidity
-    private static final double DRY_RATE = 2.9;
+    // Drying speed per day in warm sun at plains humidity. Open plains sun takes fresh cherries to the ideal window in
+    // about half a day (10 minutes) when loaded at dawn, like other mods' drying racks and TerraFirmaCraft's drying
+    // mat; real coffee takes two to four weeks, which no player waits for.
+    private static final double DRY_RATE = 5.8;
     // Night, shade and overcast still dry, more slowly
     private static final double NO_SUN_FACTOR = 0.35;
     // Rain soaks an uncovered batch back towards this moisture
@@ -38,7 +40,8 @@ public final class DryingSimulator {
     private static final double REWET_RATE = 2;
     // Above this moisture the fruit can mould and over-ferment
     private static final double SPOIL_MOISTURE = 30;
-    private static final double SPOIL_RATE = 0.5;
+    // Scaled with DRY_RATE, so a lot loses as much to spoilage on its way to dry as it would at any drying speed
+    private static final double SPOIL_RATE = 1.0;
     private static final double MOULDY_SPOILAGE = 25;
     // Quality points lost per point of moisture outside the ideal window
     private static final double UNDER_DRIED_PENALTY = 5;
@@ -97,11 +100,12 @@ public final class DryingSimulator {
     private static double spoilFactor(Species species, FruitGrade grade, DryingConditions conditions) {
         double warmth = Math.clamp(conditions.temperature(), 0.1, 1.5);
         double damp = 0.3 + conditions.effectiveHumidity();
-        double rain = conditions.wet() ? 2 : 1;
         double hardiness = species == Species.ROBUSTA ? 0.8 : 1;
         // Damaged and overripe fruit goes off first
         double fruit = grade == FruitGrade.DEFECTIVE ? 1.5 : 1;
-        return SPOIL_RATE * warmth * damp * rain * hardiness * fruit;
+        // Rain spoils through the moisture it soaks in, not a rate of its own, so a shower does as much harm per day as
+        // it did when drying was half as fast and a lot is still caught by rain for less time
+        return SPOIL_RATE * warmth * damp * hardiness * fruit;
     }
 
     /**

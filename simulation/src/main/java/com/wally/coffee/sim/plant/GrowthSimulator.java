@@ -8,8 +8,9 @@ import java.util.random.RandomGenerator;
 
 // The growth rules. Nothing here reads or changes the world.
 public final class GrowthSimulator {
-    // Even a badly placed plant keeps growing at this fraction of full speed
-    private static final double MIN_RATE = 0.15;
+    // Even a badly placed plant keeps growing at this fraction of full speed. With the health floor below, a neglected
+    // plant takes three to four times as long as an ideal one: poor spots show mostly in smaller, worse crops
+    private static final double MIN_RATE = 0.35;
     private static final int HIGH_ALTITUDE = 40;
     private static final float ARABICA_CROSS_CHANCE = 0.25F;
 
@@ -28,7 +29,7 @@ public final class GrowthSimulator {
         double rate = speed;
         if (!state.stage.harvestable()) {
             rate *= (MIN_RATE + (1 - MIN_RATE) * fit)
-                    * (0.5 + 0.5 * state.health / 100)
+                    * (0.7 + 0.3 * state.health / 100)
                     * (1 + (genetics.vigor() - 5) * 0.04)
                     * (highAltitudeArabica(genetics, env) ? 0.9 : 1);
         }
