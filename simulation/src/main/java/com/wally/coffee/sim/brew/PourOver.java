@@ -70,8 +70,9 @@ public final class PourOver {
     }
 
     /**
-     * The batch each cup carries: the grounds' batch with the brew added. Contact time is rounded to the second so
-     * cups from the same brew stack.
+     * The batch each cup carries: the grounds' batch with the brew added, its {@link Extraction} measured and its
+     * quality adjusted for how well the brew came out. Contact time is rounded to the second so cups from the same
+     * brew stack.
      */
     public static CoffeeBatch brew(CoffeeBatch ground, int grounds, int pours) {
         if (!brewable(ground)) {
@@ -82,7 +83,7 @@ public final class PourOver {
                     + " pours, not " + grounds + " and " + pours);
         }
         double seconds = Math.max(1, Math.round(drawdown(ground, grounds, pours)));
-        return ground.withBrew(new Brew(grounds * DOSE_PER_GROUNDS, pours * WATER_PER_POUR, seconds));
+        return Extraction.extract(ground.withBrew(new Brew(grounds * DOSE_PER_GROUNDS, pours * WATER_PER_POUR, seconds)));
     }
 
     private static Grind grind(CoffeeBatch batch) {

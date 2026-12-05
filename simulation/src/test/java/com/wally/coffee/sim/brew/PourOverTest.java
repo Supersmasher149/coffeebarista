@@ -49,8 +49,9 @@ class PourOverTest {
         // In game time that is a short wait
         int ticks = PourOver.ticks(brew.seconds());
         assertTrue(ticks >= 15 * 20 && ticks <= 25 * 20, ticks + " ticks");
-        // Brewing keeps everything else
-        assertEquals(ground.quality(), cup.quality());
+        // Brewing keeps everything else; the score only drops by what the brew missed (a few points for an ordinary cup)
+        assertEquals(ground.quality(), cup.quality(), 3);
+        assertTrue(cup.quality() <= ground.quality());
         assertEquals(ground.roast(), cup.roast());
         assertEquals(ground.grind(), cup.grind());
         assertEquals(cup, PourOver.brew(ground, 1, 1), "the same brew makes the same cups, so they stack");
