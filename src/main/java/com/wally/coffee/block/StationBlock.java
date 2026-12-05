@@ -1,9 +1,13 @@
 package com.wally.coffee.block;
 
+import java.util.Optional;
+
 import com.wally.coffee.registry.ModItems;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -67,9 +71,18 @@ public abstract class StationBlock<C extends Enum<C> & StringRepresentable> exte
         return this.useStackOn(stack, state, level, pos, player, hand, hit);
     }
 
-    // The block state is what the client knows, so it decides whether there is anything to take off
+    // The block state is what the client knows, so it decides whether there is anything to take off. Output left for
+    // automation isn't in the block state, but the server hands it out first whatever the client thought.
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (!level.isClientSide() && level.getBlockEntity(pos) instanceof StationBlockEntity<?> station) {
+            Optional<ItemStack> output = station.takeOutput();
+            if (output.isPresent()) {
+                Block.popResource(level, pos, output.get());
+                level.playSound(null, pos, SoundEvents.ITEM_FRAME_REMOVE_ITEM, SoundSource.BLOCKS, 1.0F, 1.0F);
+                return InteractionResult.SUCCESS;
+            }
+        }
         if (state.getValue(this.contentsProperty()) == this.emptyContents()) {
             return InteractionResult.PASS;
         }

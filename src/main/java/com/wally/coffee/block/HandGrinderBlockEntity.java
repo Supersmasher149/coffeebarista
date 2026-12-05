@@ -1,5 +1,6 @@
 package com.wally.coffee.block;
 
+import java.util.List;
 import java.util.Optional;
 
 import com.wally.coffee.registry.ModBlockEntities;
@@ -11,14 +12,15 @@ import com.wally.coffee.sim.grind.HandGrinder;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
-// Holds one load of roasted coffee and counts the crank turns put into it. Nothing happens between turns, so it never ticks.
-public class HandGrinderBlockEntity extends BlockEntity {
+// Holds one load of roasted coffee and counts the crank turns put into it. Nothing happens between turns, so it never
+// ticks. Its block state's contents are whether beans sit in the hopper.
+public class HandGrinderBlockEntity extends StationBlockEntity<Boolean> {
     public static final int LOAD_SIZE = 16;
 
     // The roasted coffee as it went in; empty when the grinder is empty
@@ -121,24 +123,50 @@ public class HandGrinderBlockEntity extends BlockEntity {
         this.update();
     }
 
-    // Saves the load and shows whether beans sit in the hopper
-    private void update() {
-        this.setChanged();
-        if (this.level == null) {
-            return;
-        }
-        BlockState state = this.level.getBlockState(this.worldPosition);
-        if (state.hasProperty(HandGrinderBlock.LOADED) && state.getValue(HandGrinderBlock.LOADED) == this.isEmpty()) {
-            this.level.setBlock(this.worldPosition, state.setValue(HandGrinderBlock.LOADED, !this.isEmpty()), Block.UPDATE_CLIENTS);
-        }
+    @Override
+    public void tick(Level level, BlockPos pos) {}
+
+    @Override
+    protected BooleanProperty contentsProperty() {
+        return HandGrinderBlock.LOADED;
     }
 
     @Override
-    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
-        if (this.level != null && !this.isEmpty()) {
-            Block.popResource(this.level, pos, this.beans);
-            this.beans = ItemStack.EMPTY;
+    protected Boolean shownContents() {
+        return !this.isEmpty();
+    }
+
+    @Override
+    protected List<ItemStack> spill() {
+        if (this.isEmpty()) {
+            return List.of();
         }
+        ItemStack taken = this.beans;
+        this.beans = ItemStack.EMPTY;
+        this.turns = 0;
+        return List.of(taken);
+    }
+
+    @Override
+    protected boolean accepts(ItemStack stack) {
+        return grindable(stack).isPresent();
+    }
+
+    // As for a player: an empty grinder takes a load, and one not yet turned takes more of the same beans
+    @Override
+    protected int loadable(ItemStack stack) {
+        if (grindable(stack).isEmpty()) {
+            return 0;
+        }
+        if (this.isEmpty()) {
+            return Math.min(stack.getCount(), LOAD_SIZE);
+        }
+        return this.turns == 0 && ItemStack.isSameItemSameComponents(stack, this.beans) ? Math.min(stack.getCount(), LOAD_SIZE - this.beans.getCount()) : 0;
+    }
+
+    @Override
+    protected void load(ItemStack stack) {
+        this.add(stack);
     }
 
     @Override

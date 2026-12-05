@@ -10,11 +10,14 @@ import com.wally.coffee.sim.plant.Genetics;
 import com.wally.coffee.sim.plant.Soil;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.FarmlandBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 // Reads a plant's surroundings out of the world
@@ -22,6 +25,7 @@ public final class EnvironmentSampler {
     private static final int WATER_RANGE = 4;
     private static final int SHADE_HEIGHT = 6;
     private static final int POLLEN_RANGE = 5;
+    private static final int POLLEN_HEIGHT = 2;
     // How fast vanilla biomes cool with height
     private static final float COOLING_PER_BLOCK = 0.00125F;
 
@@ -72,13 +76,30 @@ public final class EnvironmentSampler {
         return false;
     }
 
-    /** Genetics of the other mature plants close enough to share pollen. */
+    /**
+     * Genetics of the other mature plants close enough to share pollen. Only the block entities already in the loaded
+     * chunks around are looked at, rather than every position in range, which is most of a step's cost in a big farm.
+     */
     public static List<Genetics> pollenDonors(ServerLevel level, BlockPos pos) {
         List<Genetics> donors = new ArrayList<>();
-        for (BlockPos near : BlockPos.betweenClosed(pos.offset(-POLLEN_RANGE, -2, -POLLEN_RANGE), pos.offset(POLLEN_RANGE, 2, POLLEN_RANGE))) {
-            if (!near.equals(pos) && level.isLoaded(near) && level.getBlockEntity(near) instanceof CoffeePlantBlockEntity other
-                    && other.plant().stage.productive()) {
-                donors.add(other.genetics());
+        int minX = pos.getX() - POLLEN_RANGE;
+        int maxX = pos.getX() + POLLEN_RANGE;
+        int minZ = pos.getZ() - POLLEN_RANGE;
+        int maxZ = pos.getZ() + POLLEN_RANGE;
+        for (int chunkX = SectionPos.blockToSectionCoord(minX); chunkX <= SectionPos.blockToSectionCoord(maxX); chunkX++) {
+            for (int chunkZ = SectionPos.blockToSectionCoord(minZ); chunkZ <= SectionPos.blockToSectionCoord(maxZ); chunkZ++) {
+                LevelChunk chunk = level.getChunkSource().getChunkNow(chunkX, chunkZ);
+                if (chunk == null) {
+                    continue;
+                }
+                for (BlockEntity entity : chunk.getBlockEntities().values()) {
+                    BlockPos near = entity.getBlockPos();
+                    if (entity instanceof CoffeePlantBlockEntity other && !near.equals(pos)
+                            && near.getX() >= minX && near.getX() <= maxX && near.getZ() >= minZ && near.getZ() <= maxZ
+                            && Math.abs(near.getY() - pos.getY()) <= POLLEN_HEIGHT && other.plant().stage.productive()) {
+                        donors.add(other.genetics());
+                    }
+                }
             }
         }
         return donors;

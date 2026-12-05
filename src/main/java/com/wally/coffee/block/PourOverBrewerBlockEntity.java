@@ -13,6 +13,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
@@ -132,8 +133,7 @@ public class PourOverBrewerBlockEntity extends StationBlockEntity<PourOverBrewer
         if (this.cups == 0) {
             return Optional.empty();
         }
-        ItemStack cup = new ItemStack(ModItems.BREWED_COFFEE.get());
-        cup.set(ModDataComponents.BATCH.get(), PourOver.brew(this.ground(), this.grounds.getCount(), this.pours));
+        ItemStack cup = this.nextCup();
         if (--this.cups == 0) {
             this.grounds = ItemStack.EMPTY;
             this.pours = 0;
@@ -141,6 +141,62 @@ public class PourOverBrewerBlockEntity extends StationBlockEntity<PourOverBrewer
         }
         this.update();
         return Optional.of(cup);
+    }
+
+    @Override
+    protected boolean accepts(ItemStack stack) {
+        return brewable(stack).isPresent() || PourOverBrewerBlock.pours(stack) > 0 || stack.is(ModItems.COFFEE_CUP.get());
+    }
+
+    // What a water bottle or bucket leaves behind once poured
+    private static ItemStack emptied(ItemStack water) {
+        return new ItemStack(water.is(Items.WATER_BUCKET) ? Items.BUCKET : Items.GLASS_BOTTLE);
+    }
+
+    // The cup the next serving would fill
+    private ItemStack nextCup() {
+        ItemStack cup = new ItemStack(ModItems.BREWED_COFFEE.get());
+        cup.set(ModDataComponents.BATCH.get(), PourOver.brew(this.ground(), this.grounds.getCount(), this.pours));
+        return cup;
+    }
+
+    // The same steps as a player's, one item at a time: grounds before the first pour, water while there is room, and
+    // empty cups once the carafe is full. Empty bottles, buckets and filled cups wait in the output for a hopper below.
+    @Override
+    protected int loadable(ItemStack stack) {
+        if (brewable(stack).isPresent()) {
+            if (this.pours > 0 || (!this.grounds.isEmpty() && !ItemStack.isSameItemSameComponents(stack, this.grounds))) {
+                return 0;
+            }
+            return Math.clamp(PourOver.MAX_GROUNDS - this.grounds.getCount(), 0, stack.getCount());
+        }
+        int water = PourOverBrewerBlock.pours(stack);
+        if (water > 0) {
+            if (!this.canPour(water)) {
+                return 0;
+            }
+            return Math.min(Math.min(stack.getCount(), (PourOver.MAX_POURS - this.pours) / water), this.outputRoom(emptied(stack)));
+        }
+        if (stack.is(ModItems.COFFEE_CUP.get()) && this.cups > 0) {
+            return Math.min(Math.min(stack.getCount(), this.cups), this.outputRoom(this.nextCup()));
+        }
+        return 0;
+    }
+
+    @Override
+    protected void load(ItemStack stack) {
+        if (brewable(stack).isPresent()) {
+            this.addGrounds(stack);
+            return;
+        }
+        int water = PourOverBrewerBlock.pours(stack);
+        for (int i = 0; i < stack.getCount(); i++) {
+            if (water > 0 && this.pour(water)) {
+                this.addOutput(emptied(stack));
+            } else if (water == 0) {
+                this.serve().ifPresent(this::addOutput);
+            }
+        }
     }
 
     @Override

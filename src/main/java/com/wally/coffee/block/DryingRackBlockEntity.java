@@ -103,14 +103,73 @@ public class DryingRackBlockEntity extends StationBlockEntity<DryingRackBlock.Co
         return count;
     }
 
+    // The lot an empty hand takes off next: the driest ready one, or with anyLot the driest one
+    private Optional<Lot> next(boolean anyLot) {
+        return this.lots.stream().filter(l -> anyLot || l.ready()).min(Comparator.comparingDouble(l -> l.state.moisture));
+    }
+
     /** Takes off the driest ready lot, or with {@code anyLot} the driest lot whether it is ready or not. */
     public Optional<ItemStack> take(boolean anyLot) {
-        Optional<Lot> lot = this.lots.stream().filter(l -> anyLot || l.ready()).min(Comparator.comparingDouble(l -> l.state.moisture));
-        return lot.map(taken -> {
+        return this.next(anyLot).map(taken -> {
             this.lots.remove(taken);
             this.update();
             return taken.takenOff();
         });
+    }
+
+    // Automation offers cherries one at a time, so the newest lot takes more of the same cherries until it holds a full
+    // lot, as long as it hasn't noticeably started drying; after that the next cherries start a new lot
+    private Optional<Lot> toppable(ItemStack stack) {
+        if (this.lots.isEmpty()) {
+            return Optional.empty();
+        }
+        Lot newest = this.lots.getLast();
+        boolean fits = newest.cherries.getCount() < LOT_SIZE && ItemStack.isSameItemSameComponents(newest.cherries, stack);
+        return fits && CoffeeBatches.dryingState(stack).filter(start -> !DryingBatches.changed(start, newest.state)).isPresent()
+                ? Optional.of(newest) : Optional.empty();
+    }
+
+    @Override
+    protected boolean accepts(ItemStack stack) {
+        return CoffeeBatches.fromCherries(stack).isPresent();
+    }
+
+    @Override
+    protected int loadable(ItemStack stack) {
+        if (CoffeeBatches.dryingState(stack).isEmpty()) {
+            return 0;
+        }
+        Optional<Lot> lot = this.toppable(stack);
+        if (lot.isPresent()) {
+            return Math.min(stack.getCount(), LOT_SIZE - lot.get().cherries.getCount());
+        }
+        return this.isFull() ? 0 : Math.min(stack.getCount(), LOT_SIZE);
+    }
+
+    @Override
+    protected void load(ItemStack stack) {
+        Optional<Lot> lot = this.toppable(stack);
+        if (lot.isEmpty()) {
+            this.add(stack);
+            return;
+        }
+        Lot newest = lot.get();
+        int had = newest.cherries.getCount();
+        int count = Math.min(stack.getCount(), LOT_SIZE - had);
+        DryingState mixed = DryingState.mix(newest.state, had, CoffeeBatches.dryingState(stack).orElseThrow(), count);
+        this.lots.set(this.lots.size() - 1, new Lot(newest.cherries.copyWithCount(had + count), mixed));
+        this.update();
+    }
+
+    // Only ready lots, as for a player's empty hand without sneaking
+    @Override
+    protected ItemStack peekFinished() {
+        return this.next(false).map(Lot::takenOff).orElse(ItemStack.EMPTY);
+    }
+
+    @Override
+    protected ItemStack takeFinished() {
+        return this.take(false).orElse(ItemStack.EMPTY);
     }
 
     public Optional<Lot> driest() {
@@ -139,9 +198,12 @@ public class DryingRackBlockEntity extends StationBlockEntity<DryingRackBlock.Co
         return DryingRackBlock.CONTENTS;
     }
 
-    // Good coffee waiting to be taken off matters most, then mould
+    // Good coffee waiting to be taken off matters most, then mould. Dried cherries left in the output count as ready.
     @Override
     protected DryingRackBlock.Contents shownContents() {
+        if (!this.outputStack().isEmpty()) {
+            return DryingRackBlock.Contents.READY;
+        }
         if (this.lots.isEmpty()) {
             return DryingRackBlock.Contents.EMPTY;
         }

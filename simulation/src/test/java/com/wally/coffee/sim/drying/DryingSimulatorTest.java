@@ -262,4 +262,17 @@ class DryingSimulatorTest {
             assertEquals(sum, DryingSimulator.timeAbove(30, start, target, rate, days), 1e-6, java.util.Arrays.toString(c));
         }
     }
+
+    @Test
+    void spreadingMoreCherriesInAveragesByCount() {
+        DryingState lot = new DryingState(40, 38, 2);
+        DryingState mixed = DryingState.mix(lot, 3, DryingState.of(60), 1);
+        assertEquals(45, mixed.moisture, 1e-9);
+        assertEquals((38 * 3 + 60) / 4.0, mixed.lowestMoisture, 1e-9);
+        assertEquals(1.5, mixed.spoilage, 1e-9);
+        DryingState same = DryingState.mix(lot, 5, new DryingState(40, 38, 2), 7);
+        assertEquals(40, same.moisture, 1e-9);
+        assertEquals(38, same.lowestMoisture, 1e-9);
+        assertEquals(2, same.spoilage, 1e-9);
+    }
 }

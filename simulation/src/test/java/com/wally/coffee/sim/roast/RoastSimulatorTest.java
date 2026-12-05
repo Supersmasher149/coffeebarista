@@ -214,4 +214,30 @@ class RoastSimulatorTest {
         assertThrows(IllegalArgumentException.class, () -> beans(Species.ARABICA, FruitGrade.FINE, -1));
         assertThrows(IllegalArgumentException.class, () -> beans(Species.ARABICA, FruitGrade.FINE, Double.NaN));
     }
+
+    // A hopper pours beans in one at a time, so a charge is topped up while it heats
+    @Test
+    void toppingUpAChargeCoolsItByWeight() {
+        RoastState charge = RoastState.charge(ORDINARY);
+        RoastSimulator.advance(ORDINARY, charge, MEDIUM, 10 * SECOND);
+        assertFalse(RoastBatches.started(charge), "still drying after 10s");
+        RoastInput wetter = beans(Species.ARABICA, FruitGrade.STANDARD, 12);
+        RoastState topped = RoastState.topUp(charge, 3, wetter, 1);
+        assertEquals((charge.beanTemperature * 3 + RoastSimulator.AMBIENT) / 4, topped.beanTemperature, 1e-9);
+        assertEquals((charge.moisture * 3 + 12) / 4, topped.moisture, 1e-9);
+        assertEquals(charge.ticks, topped.ticks, "the clock carries on");
+        assertTrue(topped.beanTemperature < charge.beanTemperature, "cold beans cool the charge");
+
+        // A charge filled a bean at a time roasts like one poured in at once, near enough
+        RoastState filled = RoastState.charge(ORDINARY);
+        for (int beans = 1; beans < 16; beans++) {
+            RoastSimulator.advance(ORDINARY, filled, MEDIUM, 8);
+            filled = RoastState.topUp(filled, beans, ORDINARY, 1);
+        }
+        RoastState poured = roastUntil(ORDINARY, MEDIUM, RoastPhase.FIRST_CRACK);
+        while (filled.phase() != RoastPhase.FIRST_CRACK) {
+            RoastSimulator.tick(ORDINARY, filled, MEDIUM);
+        }
+        assertTrue(Math.abs(filled.ticks - poured.ticks) < 10 * SECOND, "first crack at " + filled.ticks + " against " + poured.ticks);
+    }
 }

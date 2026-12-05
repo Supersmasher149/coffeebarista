@@ -1,5 +1,6 @@
 package com.wally.coffee.registry;
 
+import java.util.List;
 import java.util.function.Supplier;
 
 import com.wally.coffee.CoffeeBarista;
@@ -8,10 +9,13 @@ import com.wally.coffee.block.DryingRackBlockEntity;
 import com.wally.coffee.block.HandGrinderBlockEntity;
 import com.wally.coffee.block.PourOverBrewerBlockEntity;
 import com.wally.coffee.block.RoastingPanBlockEntity;
+import com.wally.coffee.block.StationBlockEntity;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class ModBlockEntities {
@@ -36,5 +40,13 @@ public final class ModBlockEntities {
 
     public static void register(IEventBus modEventBus) {
         BLOCK_ENTITIES.register(modEventBus);
+        modEventBus.addListener(ModBlockEntities::registerCapabilities);
+    }
+
+    // Hoppers and pipes reach every station through the same item handler, on every side
+    private static void registerCapabilities(RegisterCapabilitiesEvent event) {
+        for (Supplier<? extends BlockEntityType<? extends StationBlockEntity<?>>> station : List.of(DRYING_RACK, ROASTING_PAN, HAND_GRINDER, POUR_OVER_BREWER)) {
+            event.registerBlockEntity(Capabilities.Item.BLOCK, station.get(), (entity, side) -> entity.itemHandler());
+        }
     }
 }

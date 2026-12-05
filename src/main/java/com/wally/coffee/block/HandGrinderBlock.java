@@ -35,6 +35,10 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 // A box mill with a crank on top. Roasted coffee goes in the hopper, an empty hand turns the crank (holding use keeps
 // turning), and the grounds drop out of the drawer at the front once the load is through. Sneaking with an empty hand
@@ -141,11 +145,27 @@ public class HandGrinderBlock extends Block implements EntityBlock {
         server.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, beans.getItem()),
                 pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, 2, 0.12, 0.05, 0.12, 0.02);
         grinder.crank().ifPresentOrElse(ground -> {
-            Block.popResourceFromFace(level, pos, state.getValue(FACING), ground);
+            ItemStack left = intoBelow(server, pos, ground);
+            if (!left.isEmpty()) {
+                Block.popResourceFromFace(level, pos, state.getValue(FACING), left);
+            }
             level.playSound(null, pos, SoundEvents.SAND_PLACE, SoundSource.BLOCKS, 0.8F, 1.2F);
             player.sendOverlayMessage(Component.translatable("coffeebarista.grind.done", CoffeeText.grindSize(grinder.setting())));
         }, () -> player.sendOverlayMessage(Component.translatable("coffeebarista.grind.progress", grinder.turns(), needed)));
         return InteractionResult.SUCCESS;
+    }
+
+    // A hopper, chest or pipe under the grinder catches the grounds; what it can't take falls out of the drawer
+    private static ItemStack intoBelow(ServerLevel level, BlockPos pos, ItemStack ground) {
+        ResourceHandler<ItemResource> below = level.getCapability(Capabilities.Item.BLOCK, pos.below(), Direction.UP);
+        if (below == null) {
+            return ground;
+        }
+        try (Transaction transaction = Transaction.openRoot()) {
+            int caught = below.insert(ItemResource.of(ground), ground.getCount(), transaction);
+            transaction.commit();
+            return ground.copyWithCount(ground.getCount() - caught);
+        }
     }
 
     // The adjuster's positions, as block state values

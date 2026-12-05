@@ -25,6 +25,18 @@ public final class DryingState {
         return of(DryingSimulator.freshMoisture(species));
     }
 
+    /**
+     * Cherries of a lot and more of the same cherries spread in with them, weighted by count: the moisture, the driest
+     * point and the spoilage are each the average over every cherry.
+     */
+    public static DryingState mix(DryingState lot, int lotCount, DryingState added, int addedCount) {
+        double total = lotCount + addedCount;
+        return new DryingState(
+                (lot.moisture * lotCount + added.moisture * addedCount) / total,
+                (lot.lowestMoisture * lotCount + added.lowestMoisture * addedCount) / total,
+                (lot.spoilage * lotCount + added.spoilage * addedCount) / total);
+    }
+
     /** A batch known only by its moisture, with no drying history. */
     public static DryingState of(double moisture) {
         return new DryingState(moisture, moisture, 0);

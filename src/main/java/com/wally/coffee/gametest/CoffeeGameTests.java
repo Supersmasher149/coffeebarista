@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
-import java.util.function.Supplier;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 
@@ -103,13 +102,14 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 // In-world checks, run by runGameTestServer or /test in game
 public final class CoffeeGameTests {
-    private static final BlockPos GROUND = new BlockPos(0, 1, 0);
-    private static final BlockPos PLANT = GROUND.above();
+    static final BlockPos GROUND = new BlockPos(0, 1, 0);
+    static final BlockPos PLANT = GROUND.above();
     private static final Genetics STOCK = new Genetics(Species.ARABICA, 9, 8, 7, 6, 5, 4, 2);
     private static final CoffeeBatch BATCH = CoffeeBatch.fromCherries(Species.ROBUSTA, FruitGrade.FINE).withMoisture(11.5).adjustQuality(-3.25);
 
     private static final DeferredRegister<Consumer<GameTestHelper>> FUNCTIONS = DeferredRegister.create(Registries.TEST_FUNCTION, CoffeeBarista.MODID);
-    private static final Map<String, Supplier<Consumer<GameTestHelper>>> TESTS = new LinkedHashMap<>();
+    private static final Map<String, Integer> TIMEOUTS = new LinkedHashMap<>();
+    private static final int TIMEOUT = 100;
 
     static {
         test("planting_keeps_genetics", CoffeeGameTests::plantingKeepsGenetics);
@@ -173,12 +173,27 @@ public final class CoffeeGameTests {
                 helper -> wildCoffeeProvidesStarterBeans(helper, Species.ARABICA, ModItems.ARABICA_BEANS.get()));
         test("wild_robusta_provides_starter_beans",
                 helper -> wildCoffeeProvidesStarterBeans(helper, Species.ROBUSTA, ModItems.ROBUSTA_BEANS.get()));
+        test("stations_offer_an_item_handler", AutomationGameTests::stationsOfferAnItemHandler);
+        test("station_handler_follows_transactions", AutomationGameTests::stationHandlerFollowsTransactions);
+        test("hoppers_fill_and_empty_the_rack", 600, AutomationGameTests::hoppersFillAndEmptyTheRack);
+        test("hoppers_fill_and_empty_the_pan", 600, AutomationGameTests::hoppersFillAndEmptyThePan);
+        test("hoppers_fill_the_grinder_and_catch_the_grounds", 600, AutomationGameTests::hoppersFillTheGrinderAndCatchTheGrounds);
+        test("hoppers_run_the_brewer", 600, AutomationGameTests::hoppersRunTheBrewer);
+        test("station_output_goes_to_an_empty_hand", AutomationGameTests::stationOutputGoesToAnEmptyHand);
+        test("pollen_reaches_mature_neighbours", AutomationGameTests::pollenReachesMatureNeighbours);
+        test("many_plants_and_stations_tick_quickly", AutomationGameTests::manyPlantsAndStationsTickQuickly);
     }
 
     private CoffeeGameTests() {}
 
     private static void test(String name, Consumer<GameTestHelper> body) {
-        TESTS.put(name, FUNCTIONS.register(name, () -> body));
+        test(name, TIMEOUT, body);
+    }
+
+    // A test that needs longer than the usual 100 ticks, such as one waiting on hoppers
+    private static void test(String name, int maxTicks, Consumer<GameTestHelper> body) {
+        FUNCTIONS.register(name, () -> body);
+        TIMEOUTS.put(name, maxTicks);
     }
 
     public static void register(IEventBus modEventBus) {
@@ -188,9 +203,9 @@ public final class CoffeeGameTests {
 
     private static void registerTests(RegisterGameTestsEvent event) {
         var environment = event.registerEnvironment(id("default"), new TestEnvironmentDefinition.AllOf());
-        TESTS.keySet().forEach(name -> event.registerTest(id(name), new FunctionGameTestInstance(
+        TIMEOUTS.forEach((name, maxTicks) -> event.registerTest(id(name), new FunctionGameTestInstance(
                 ResourceKey.create(Registries.TEST_FUNCTION, id(name)),
-                new TestData<>(environment, Identifier.withDefaultNamespace("empty"), 100, 0, true))));
+                new TestData<>(environment, Identifier.withDefaultNamespace("empty"), maxTicks, 0, true))));
     }
 
     private static Identifier id(String name) {
@@ -212,7 +227,7 @@ public final class CoffeeGameTests {
         return entity;
     }
 
-    private static List<ItemStack> drops(GameTestHelper helper) {
+    static List<ItemStack> drops(GameTestHelper helper) {
         AABB around = new AABB(helper.absolutePos(PLANT)).inflate(2);
         return helper.getLevel().getEntitiesOfClass(ItemEntity.class, around).stream().map(ItemEntity::getItem).toList();
     }
@@ -492,7 +507,7 @@ public final class CoffeeGameTests {
         return component.getSiblings().stream().allMatch(sibling -> allTranslated(sibling, language));
     }
 
-    private static final DryingConditions SUNNY = new DryingConditions(0.8F, 0.4F, true, false, false);
+    static final DryingConditions SUNNY = new DryingConditions(0.8F, 0.4F, true, false, false);
 
     private static DryingRackBlockEntity rack(GameTestHelper helper) {
         helper.setBlock(GROUND, Blocks.STONE);
@@ -500,7 +515,7 @@ public final class CoffeeGameTests {
         return helper.getBlockEntity(PLANT, DryingRackBlockEntity.class);
     }
 
-    private static ItemStack fineCherries(int count) {
+    static ItemStack fineCherries(int count) {
         ItemStack cherries = new ItemStack(ModItems.ARABICA_CHERRIES.get(), count);
         cherries.set(ModDataComponents.GENETICS.get(), STOCK);
         cherries.set(ModDataComponents.FRUIT_QUALITY.get(), FruitGrade.FINE);
@@ -512,7 +527,7 @@ public final class CoffeeGameTests {
     }
 
     // Dries in one-minute steps until the first lot is ready
-    private static void dryUntilReady(GameTestHelper helper, DryingRackBlockEntity rack) {
+    static void dryUntilReady(GameTestHelper helper, DryingRackBlockEntity rack) {
         for (int i = 0; i < 200 && shown(helper) != DryingRackBlock.Contents.READY; i++) {
             rack.dry(SUNNY, 1200);
         }
@@ -641,18 +656,18 @@ public final class CoffeeGameTests {
         return helper.getBlockEntity(PLANT, RoastingPanBlockEntity.class);
     }
 
-    private static ItemStack green(int count) {
+    static ItemStack green(int count) {
         ItemStack stack = new ItemStack(ModItems.GREEN_COFFEE.get(), count);
         stack.set(ModDataComponents.BATCH.get(), GREEN);
         return stack;
     }
 
-    private static RoastingPanBlock.Contents panShows(GameTestHelper helper) {
+    static RoastingPanBlock.Contents panShows(GameTestHelper helper) {
         return helper.getLevel().getBlockState(helper.absolutePos(PLANT)).getValue(RoastingPanBlock.CONTENTS);
     }
 
     // Roasts at medium heat, a tick at a time, until the pan shows {@code contents}
-    private static void roastUntil(GameTestHelper helper, RoastingPanBlockEntity pan, RoastingPanBlock.Contents contents) {
+    static void roastUntil(GameTestHelper helper, RoastingPanBlockEntity pan, RoastingPanBlock.Contents contents) {
         for (int i = 0; i < 10 * 60 * 20 && panShows(helper) != contents; i++) {
             pan.heat(RoastHeat.MEDIUM.level(), 1);
         }
@@ -844,7 +859,7 @@ public final class CoffeeGameTests {
         return helper.getBlockEntity(PLANT, HandGrinderBlockEntity.class);
     }
 
-    private static ItemStack roasted(int count) {
+    static ItemStack roasted(int count) {
         ItemStack stack = new ItemStack(ModItems.ROASTED_COFFEE.get(), count);
         stack.set(ModDataComponents.BATCH.get(), ROASTED);
         return stack;
@@ -1053,13 +1068,13 @@ public final class CoffeeGameTests {
         return helper.getBlockEntity(PLANT, PourOverBrewerBlockEntity.class);
     }
 
-    private static ItemStack groundCoffee(int count) {
+    static ItemStack groundCoffee(int count) {
         ItemStack stack = new ItemStack(ModItems.GROUND_COFFEE.get(), count);
         stack.set(ModDataComponents.BATCH.get(), GROUND_BATCH);
         return stack;
     }
 
-    private static ItemStack waterBottle() {
+    static ItemStack waterBottle() {
         return PotionContents.createItemStack(Items.POTION, Potions.WATER);
     }
 
@@ -1067,14 +1082,14 @@ public final class CoffeeGameTests {
         return helper.getLevel().getBlockState(helper.absolutePos(PLANT)).getValue(PourOverBrewerBlock.STAGE);
     }
 
-    private static void drainThrough(GameTestHelper helper, PourOverBrewerBlockEntity brewer) {
+    static void drainThrough(GameTestHelper helper, PourOverBrewerBlockEntity brewer) {
         for (int i = 0; i < 10 * 60 * 20 && brewer.cups() == 0; i++) {
             brewer.brew(1);
         }
         helper.assertValueEqual(brewerShows(helper), PourOverBrewerBlock.Stage.READY, "brewer shows a full carafe");
     }
 
-    private static void hold(Player player, ItemStack stack) {
+    static void hold(Player player, ItemStack stack) {
         player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack);
     }
 

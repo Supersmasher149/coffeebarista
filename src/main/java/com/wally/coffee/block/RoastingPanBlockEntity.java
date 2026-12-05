@@ -12,6 +12,7 @@ import com.wally.coffee.registry.ModTags;
 import com.wally.coffee.sim.batch.CoffeeBatch;
 import com.wally.coffee.sim.roast.RoastBatches;
 import com.wally.coffee.sim.roast.RoastHeat;
+import com.wally.coffee.sim.roast.RoastPhase;
 import com.wally.coffee.sim.roast.RoastResult;
 import com.wally.coffee.sim.roast.RoastSimulator;
 import com.wally.coffee.sim.roast.RoastState;
@@ -122,6 +123,53 @@ public class RoastingPanBlockEntity extends StationBlockEntity<RoastingPanBlock.
                 : this.beans.copy();
         stack.set(ModDataComponents.BATCH.get(), after);
         return stack;
+    }
+
+    // Automation pours beans in one at a time, so a charge takes more of the same green coffee until it is full, as long
+    // as the beans haven't started browning
+    private boolean toppable(ItemStack stack) {
+        return !this.isEmpty() && this.beans.getCount() < CHARGE_SIZE && !RoastBatches.started(this.roast)
+                && this.roast.phase() == RoastPhase.DRYING && ItemStack.isSameItemSameComponents(this.beans, stack);
+    }
+
+    @Override
+    protected boolean accepts(ItemStack stack) {
+        return roastable(stack).isPresent();
+    }
+
+    @Override
+    protected int loadable(ItemStack stack) {
+        if (roastable(stack).isEmpty()) {
+            return 0;
+        }
+        if (this.isEmpty()) {
+            return Math.min(stack.getCount(), CHARGE_SIZE);
+        }
+        return this.toppable(stack) ? Math.min(stack.getCount(), CHARGE_SIZE - this.beans.getCount()) : 0;
+    }
+
+    @Override
+    protected void load(ItemStack stack) {
+        if (this.isEmpty()) {
+            this.add(stack);
+        } else if (this.toppable(stack)) {
+            int had = this.beans.getCount();
+            int count = Math.min(stack.getCount(), CHARGE_SIZE - had);
+            this.roast = RoastState.topUp(this.roast, had, RoastBatches.input(this.green()), count);
+            this.beans.grow(count);
+            this.update();
+        }
+    }
+
+    // Roasted coffee once the beans have started browning; before that an empty hand would only get green coffee back
+    @Override
+    protected ItemStack peekFinished() {
+        return !this.isEmpty() && RoastBatches.started(this.roast) ? this.takenOff() : ItemStack.EMPTY;
+    }
+
+    @Override
+    protected ItemStack takeFinished() {
+        return this.take().orElse(ItemStack.EMPTY);
     }
 
     @Override

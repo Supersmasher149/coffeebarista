@@ -26,6 +26,21 @@ public final class RoastState {
         return state;
     }
 
+    /**
+     * A charge with more cold beans poured in, weighted by count. Only meant for a charge that has not started
+     * browning: the new beans cool it and bring their own moisture, while the clock carries on from the charge.
+     */
+    public static RoastState topUp(RoastState charge, int chargeCount, RoastInput added, int addedCount) {
+        RoastState fresh = charge(added);
+        double total = chargeCount + addedCount;
+        return restore(
+                (charge.beanTemperature * chargeCount + fresh.beanTemperature * addedCount) / total,
+                (charge.moisture * chargeCount + fresh.moisture * addedCount) / total,
+                charge.development * chargeCount / total,
+                charge.ticks, charge.browningTicks, charge.firstCrackTick,
+                charge.scorch * chargeCount / total);
+    }
+
     /** Rebuilds a saved roast. */
     public static RoastState restore(double beanTemperature, double moisture, double development, int ticks,
             int browningTicks, int firstCrackTick, double scorch) {
