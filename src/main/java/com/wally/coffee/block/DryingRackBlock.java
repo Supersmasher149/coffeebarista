@@ -3,6 +3,7 @@ package com.wally.coffee.block;
 import com.wally.coffee.batch.CoffeeBatches;
 import com.wally.coffee.item.CoffeeText;
 import com.wally.coffee.registry.ModBlockEntities;
+import com.wally.coffee.registry.ModTriggers;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -81,6 +82,7 @@ public class DryingRackBlock extends StationBlock<DryingRackBlock.Contents> {
     protected void takeOff(ServerLevel level, BlockPos pos, Player player) {
         if (level.getBlockEntity(pos) instanceof DryingRackBlockEntity rack) {
             rack.take(player.isSecondaryUseActive()).ifPresentOrElse(taken -> {
+                ModTriggers.PROCESSED_COFFEE.get().trigger(player, taken);
                 Block.popResource(level, pos, taken);
                 level.playSound(null, pos, SoundEvents.CROP_PLANTED, SoundSource.BLOCKS, 1.0F, 0.8F);
             }, () -> rack.driest().ifPresent(lot -> player.sendOverlayMessage(CoffeeText.stillDrying(lot.state()))));

@@ -5,6 +5,7 @@ import java.util.Locale;
 import com.wally.coffee.registry.ModBlockEntities;
 import com.wally.coffee.registry.ModItems;
 import com.wally.coffee.sim.brew.PourOver;
+import com.wally.coffee.registry.ModTriggers;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -121,6 +122,7 @@ public class PourOverBrewerBlock extends StationBlock<PourOverBrewerBlock.Stage>
             }
         } else {
             brewer.serve().ifPresentOrElse(coffee -> {
+                ModTriggers.PROCESSED_COFFEE.get().trigger(player, coffee);
                 player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, coffee));
                 level.playSound(null, pos, SoundEvents.BOTTLE_FILL, SoundSource.BLOCKS, 0.8F, 0.8F);
             }, () -> player.sendOverlayMessage(status(brewer)));

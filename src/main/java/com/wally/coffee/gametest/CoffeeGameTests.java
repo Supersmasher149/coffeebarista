@@ -32,6 +32,7 @@ import com.wally.coffee.registry.ModBlocks;
 import com.wally.coffee.registry.ModCreativeTabs;
 import com.wally.coffee.registry.ModDataComponents;
 import com.wally.coffee.registry.ModItems;
+import com.wally.coffee.registry.ModTriggers;
 import com.wally.coffee.sim.batch.CoffeeBatch;
 import com.wally.coffee.sim.brew.Brew;
 import com.wally.coffee.sim.brew.Extraction;
@@ -56,6 +57,9 @@ import com.wally.coffee.sim.roast.RoastHeat;
 import com.wally.coffee.sim.roast.RoastOutcome;
 import com.wally.coffee.sim.roast.RoastSimulator;
 
+import net.minecraft.advancements.Advancement;
+import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.DisplayInfo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -75,6 +79,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -169,6 +174,8 @@ public final class CoffeeGameTests {
         test("drinking_coffee_lifts_and_returns_the_cup", CoffeeGameTests::drinkingCoffeeLiftsAndReturnsTheCup);
         test("bad_coffee_gives_a_mild_penalty", CoffeeGameTests::badCoffeeGivesAMildPenalty);
         test("coffee_without_extraction_is_drinkable", CoffeeGameTests::coffeeWithoutExtractionIsDrinkable);
+        test("tutorial_advancements_load", CoffeeGameTests::tutorialAdvancementsLoad);
+        test("stations_award_tutorial_advancements", CoffeeGameTests::stationsAwardTutorialAdvancements);
         test("wild_arabica_provides_starter_beans",
                 helper -> wildCoffeeProvidesStarterBeans(helper, Species.ARABICA, ModItems.ARABICA_BEANS.get()));
         test("wild_robusta_provides_starter_beans",
@@ -1270,6 +1277,93 @@ public final class CoffeeGameTests {
         CraftingInput cups = CraftingInput.of(3, 2, List.of(b, ItemStack.EMPTY, b, ItemStack.EMPTY, b, ItemStack.EMPTY));
         ItemStack made = recipes.getRecipeFor(RecipeType.CRAFTING, cups, helper.getLevel()).orElseThrow().value().assemble(cups);
         helper.assertTrue(made.is(ModItems.COFFEE_CUP.get()) && made.getCount() == 2, "bricks make two cups");
+        helper.succeed();
+    }
+
+    // The tutorial, in order: each advancement follows the one before it
+    private static final List<String> TUTORIAL = List.of("root", "wild_beans", "planting", "harvest", "drying", "hulling",
+            "roasting", "grinding", "brewing", "drinking");
+
+    private static AdvancementHolder advancement(GameTestHelper helper, String name) {
+        AdvancementHolder holder = helper.getLevel().getServer().getAdvancements().get(id(name));
+        helper.assertTrue(holder != null, "advancement " + name + " loaded");
+        return holder;
+    }
+
+    private static boolean earned(GameTestHelper helper, ServerPlayer player, String name) {
+        return player.getAdvancements().getOrStartProgress(advancement(helper, name)).isDone();
+    }
+
+    private static void tutorialAdvancementsLoad(GameTestHelper helper) {
+        Language language = Language.getInstance();
+        Optional<Identifier> parent = Optional.empty();
+        for (String name : TUTORIAL) {
+            Advancement advancement = advancement(helper, name).value();
+            helper.assertValueEqual(advancement.parent(), parent, name + "'s parent");
+            DisplayInfo display = advancement.display().orElseThrow();
+            helper.assertTrue(allTranslated(display.title(), language), name + "'s title is translated");
+            helper.assertTrue(allTranslated(display.description(), language), name + "'s description is translated");
+            parent = Optional.of(id(name));
+        }
+        helper.assertTrue(advancement(helper, "hulling").value().display().orElseThrow().description().getString().contains("16% moisture"),
+                "a percent sign in a description is escaped");
+        for (String station : List.of("drying", "roasting", "grinding", "brewing")) {
+            helper.assertTrue(advancement(helper, station).value().criteria().values().stream()
+                    .allMatch(criterion -> criterion.trigger() == ModTriggers.PROCESSED_COFFEE.get()), station + " is earned at the station");
+        }
+        helper.succeed();
+    }
+
+    // Working each station earns its step, and only once it has made the next product
+    private static void stationsAwardTutorialAdvancements(GameTestHelper helper) {
+        // A player with a connection, as the stations send it status lines; it plays in creative, so held stacks stay put
+        @SuppressWarnings("removal")
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+
+        DryingRackBlockEntity rack = rack(helper);
+        rack.add(fineCherries(2));
+        dryUntilReady(helper, rack);
+        helper.assertTrue(!earned(helper, player, "drying"), "not dried before taking the cherries off");
+        helper.useBlock(PLANT, player);
+        helper.assertTrue(earned(helper, player, "drying"), "taking dried cherries off the rack earns drying");
+
+        RoastingPanBlockEntity pan = pan(helper, Blocks.STONE.defaultBlockState());
+        pan.add(green(2));
+        helper.useBlock(PLANT, player);
+        helper.assertTrue(!earned(helper, player, "roasting"), "green coffee taken off unroasted earns nothing");
+        pan.add(green(2));
+        roastUntil(helper, pan, RoastingPanBlock.Contents.DEVELOPING);
+        helper.useBlock(PLANT, player);
+        helper.assertTrue(earned(helper, player, "roasting"), "taking roasted coffee off the pan earns roasting");
+
+        HandGrinderBlockEntity grinder = grinder(helper);
+        hold(player, roasted(16));
+        helper.useBlock(PLANT, player);
+        hold(player, ItemStack.EMPTY);
+        for (int i = 1; i < grinder.turnsNeeded(); i++) {
+            helper.useBlock(PLANT, player);
+        }
+        helper.assertTrue(!earned(helper, player, "grinding"), "not ground before the last turn");
+        helper.useBlock(PLANT, player);
+        helper.assertTrue(earned(helper, player, "grinding"), "the grinder's last turn earns grinding");
+
+        PourOverBrewerBlockEntity brewer = brewer(helper);
+        hold(player, groundCoffee(1));
+        helper.useBlock(PLANT, player);
+        hold(player, waterBottle());
+        helper.useBlock(PLANT, player);
+        drainThrough(helper, brewer);
+        helper.assertTrue(!earned(helper, player, "brewing"), "not brewed before a cup is filled");
+        hold(player, new ItemStack(ModItems.COFFEE_CUP.get()));
+        helper.useBlock(PLANT, player);
+        helper.assertTrue(earned(helper, player, "brewing"), "filling a cup earns brewing");
+
+        helper.assertTrue(!earned(helper, player, "drinking"), "not drunk yet");
+        ItemStack coffee = player.getInventory().getNonEquipmentItems().stream().filter(s -> s.is(ModItems.BREWED_COFFEE.get()))
+                .findFirst().orElseThrow();
+        drinkOne(player, coffee);
+        helper.assertTrue(earned(helper, player, "drinking"), "drinking the cup earns drinking");
+        helper.getLevel().getServer().getPlayerList().remove(player);
         helper.succeed();
     }
 

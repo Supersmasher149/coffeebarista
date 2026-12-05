@@ -3,6 +3,7 @@ package com.wally.coffee.block;
 import java.util.Locale;
 
 import com.wally.coffee.item.CoffeeText;
+import com.wally.coffee.registry.ModTriggers;
 import com.wally.coffee.sim.grind.GrindSize;
 
 import net.minecraft.core.BlockPos;
@@ -145,6 +146,7 @@ public class HandGrinderBlock extends Block implements EntityBlock {
         server.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, beans.getItem()),
                 pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, 2, 0.12, 0.05, 0.12, 0.02);
         grinder.crank().ifPresentOrElse(ground -> {
+            ModTriggers.PROCESSED_COFFEE.get().trigger(player, ground);
             ItemStack left = intoBelow(server, pos, ground);
             if (!left.isEmpty()) {
                 Block.popResourceFromFace(level, pos, state.getValue(FACING), left);

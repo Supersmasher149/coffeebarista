@@ -1,0 +1,34 @@
+{
+  "parent": "coffeebarista:planting",
+  "criteria": {
+    "cherries": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "coffeebarista:arabica_cherries",
+              "coffeebarista:robusta_cherries"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "coffeebarista:robusta_cherries"
+    },
+    "title": {
+      "translate": "advancements.coffeebarista.harvest.title"
+    },
+    "description": {
+      "translate": "advancements.coffeebarista.harvest.description"
+    }
+  },
+  "requirements": [
+    [
+      "cherries"
+    ]
+  ]
+}

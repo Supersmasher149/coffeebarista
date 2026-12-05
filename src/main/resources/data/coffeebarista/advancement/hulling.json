@@ -1,0 +1,27 @@
+{
+  "parent": "coffeebarista:drying",
+  "criteria": {
+    "hulled": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipes": "coffeebarista:hulling"
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "coffeebarista:green_coffee"
+    },
+    "title": {
+      "translate": "advancements.coffeebarista.hulling.title"
+    },
+    "description": {
+      "translate": "advancements.coffeebarista.hulling.description"
+    }
+  },
+  "requirements": [
+    [
+      "hulled"
+    ]
+  ]
+}

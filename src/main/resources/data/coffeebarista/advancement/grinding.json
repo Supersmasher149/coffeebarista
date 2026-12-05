@@ -1,0 +1,29 @@
+{
+  "parent": "coffeebarista:roasting",
+  "criteria": {
+    "ground": {
+      "trigger": "coffeebarista:processed_coffee",
+      "conditions": {
+        "item": {
+          "items": "coffeebarista:ground_coffee"
+        }
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "coffeebarista:hand_grinder"
+    },
+    "title": {
+      "translate": "advancements.coffeebarista.grinding.title"
+    },
+    "description": {
+      "translate": "advancements.coffeebarista.grinding.description"
+    }
+  },
+  "requirements": [
+    [
+      "ground"
+    ]
+  ]
+}

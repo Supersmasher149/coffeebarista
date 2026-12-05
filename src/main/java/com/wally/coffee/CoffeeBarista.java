@@ -10,6 +10,7 @@ import com.wally.coffee.registry.ModCreativeTabs;
 import com.wally.coffee.registry.ModDataComponents;
 import com.wally.coffee.registry.ModItems;
 import com.wally.coffee.registry.ModRecipes;
+import com.wally.coffee.registry.ModTriggers;
 
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
@@ -33,6 +34,7 @@ public class CoffeeBarista {
         ModBlockEntities.register(modEventBus);
         ModItems.register(modEventBus);
         ModRecipes.register(modEventBus);
+        ModTriggers.register(modEventBus);
         ModCreativeTabs.register(modEventBus);
         CoffeeGameTests.register(modEventBus);
 

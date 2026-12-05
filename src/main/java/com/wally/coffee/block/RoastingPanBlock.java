@@ -6,6 +6,7 @@ import com.wally.coffee.registry.ModBlockEntities;
 import com.wally.coffee.sim.roast.RoastBatches;
 import com.wally.coffee.sim.roast.RoastHeat;
 import com.wally.coffee.sim.roast.RoastPhase;
+import com.wally.coffee.registry.ModTriggers;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -96,6 +97,7 @@ public class RoastingPanBlock extends StationBlock<RoastingPanBlock.Contents> {
     protected void takeOff(ServerLevel level, BlockPos pos, Player player) {
         if (level.getBlockEntity(pos) instanceof RoastingPanBlockEntity pan) {
             pan.take().ifPresent(taken -> {
+                ModTriggers.PROCESSED_COFFEE.get().trigger(player, taken);
                 Block.popResource(level, pos, taken);
                 level.playSound(null, pos, SoundEvents.ITEM_FRAME_REMOVE_ITEM, SoundSource.BLOCKS, 1.0F, 0.7F);
             });
