@@ -29,7 +29,7 @@ Remaining work, in dispatch order
 
 Wave 1 — independent, run in parallel (one branch and worktree each)
 - [ ] MVP-018: Extraction and flavor simulation — `task/extraction`. Extraction yield and strength from dose, ratio, contact time, grind size and consistency; flavour from the carried quality score, species and roast. Optional `extraction` on the batch (codec fixture, `EVERYTHING` sample). Blocks MVP-019 and MVP-020.
-- [ ] MVP-021: Crafting recipes and textures — `task/recipes-textures`. Pulping and loupe recipes and placeholder plant textures are in place; audit that every item and block is obtainable in survival, fill missing block/item models and textures, rename the creative tab, remove the `example_*` template content.
+- [x] MVP-021: Crafting recipes and textures — every item and block is obtainable in survival, has a model, texture and lang entry, and the `CoffeeBarista` creative tab lists the mod items in progression order; the `example_*` template content is gone.
 - [ ] MVP-025: Basic hopper automation and performance testing — `task/automation`. One shared item handler capability on `StationBlockEntity` for the rack, pan, grinder and brewer; a performance check of many plants and stations.
 - [ ] MVP-023 + MVP-024: World save/reload and dedicated server testing — `task/server-checks`. The plant block entity passes a serialization round trip and all gametests pass on the headless GameTestServer; still unverified: a full world reopen with loaded stations and a standard `runServer` session.
 

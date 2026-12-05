@@ -8,7 +8,6 @@ import com.wally.coffee.block.PourOverBrewerBlock;
 import com.wally.coffee.block.RoastingPanBlock;
 import com.wally.coffee.sim.plant.Species;
 
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -19,8 +18,6 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class ModBlocks {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(CoffeeBarista.MODID);
-
-    public static final DeferredBlock<Block> EXAMPLE_BLOCK = BLOCKS.registerSimpleBlock("example_block", p -> p.mapColor(MapColor.STONE));
 
     // Coffee plants. These have no block item of their own: they are planted with their beans.
     public static final DeferredBlock<CoffeePlantBlock> ARABICA_PLANT = BLOCKS.registerBlock("arabica_plant",
