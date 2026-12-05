@@ -27,7 +27,7 @@ def read(path):
         pos += 12 + length
         if kind == b"IHDR":
             width, height, depth, ctype, _, _, interlace = struct.unpack(">IIBBBBB", body)
-            assert depth == 8 and interlace == 0, f"{path}: unsupported PNG"
+            assert interlace == 0 and (depth == 8 or ctype in (0, 3)), f"{path}: unsupported PNG"
         elif kind == b"PLTE":
             palette = [tuple(body[i:i + 3]) for i in range(0, len(body), 3)]
         elif kind == b"tRNS":
@@ -36,7 +36,8 @@ def read(path):
             idat += body
     channels = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}[ctype]
     raw = zlib.decompress(idat)
-    stride = width * channels
+    bpp = max(1, channels * depth // 8)  # bytes a filter steps back
+    stride = (width * channels * depth + 7) // 8
     rows, prev = [], bytearray(stride)
     i = 0
     for _ in range(height):
@@ -44,9 +45,9 @@ def read(path):
         line = bytearray(raw[i + 1:i + 1 + stride])
         i += 1 + stride
         for x in range(stride):
-            a = line[x - channels] if x >= channels else 0
+            a = line[x - bpp] if x >= bpp else 0
             b = prev[x]
-            c = prev[x - channels] if x >= channels else 0
+            c = prev[x - bpp] if x >= bpp else 0
             if ftype == 1:
                 line[x] = (line[x] + a) & 255
             elif ftype == 2:
@@ -56,6 +57,12 @@ def read(path):
             elif ftype == 4:
                 line[x] = (line[x] + _paeth(a, b, c)) & 255
         prev = line
+        if depth < 8:  # unpack palette indices or grey levels
+            per = 8 // depth
+            line = bytearray((line[x // per] >> (8 - depth * (x % per + 1))) & ((1 << depth) - 1)
+                             for x in range(width))
+            if ctype == 0:
+                line = bytearray(v * 255 // ((1 << depth) - 1) for v in line)
         row = []
         for x in range(width):
             px = line[x * channels:(x + 1) * channels]
