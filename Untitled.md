@@ -23,7 +23,7 @@ Roasting and grinding
 - [x] MVP-016: Hand grinder and basic grind attributes — the hand grinder grinds up to 16 roasted coffee coarse, medium or fine; ground coffee carries the size and a consistency that depends on the setting and the roast.
 
 Brewing and consumption
-- [ ] MVP-017: Basic pour-over brewer
+- [x] MVP-017: Basic pour-over brewer — ground coffee a dose at a time, water bottles or a bucket, and coffee cups filled from the carafe; cups carry dose, water and contact time, which depends on grind size and consistency.
 - [ ] MVP-018: Extraction and flavor simulation
 - [ ] MVP-019: Coffee cup item and consumption effects
 - [ ] MVP-020: Coffee inspection tooltips — beans and cherries show genetics and fruit grade where available; brewed coffee tooltips are still pending.
