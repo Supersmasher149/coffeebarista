@@ -11,6 +11,8 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.wally.coffee.plant.PlantCodecs;
 import com.wally.coffee.sim.batch.CoffeeBatch;
 import com.wally.coffee.sim.brew.Brew;
+import com.wally.coffee.sim.brew.Extraction;
+import com.wally.coffee.sim.brew.Flavour;
 import com.wally.coffee.sim.drying.DryingHistory;
 import com.wally.coffee.sim.grind.Grind;
 import com.wally.coffee.sim.grind.GrindSize;
@@ -71,14 +73,30 @@ public final class BatchCodecs {
             ByteBufCodecs.DOUBLE, Brew::seconds,
             Brew::new);
 
+    // {yield: 19.7d, strength: 1.18d, flavour: "balanced"}
+    private record ExtractionFields(double yield, double strength, Flavour flavour) {}
+
+    public static final Codec<Extraction> EXTRACTION = RecordCodecBuilder.<ExtractionFields>create(i -> i.group(
+            Codec.doubleRange(0, 100).fieldOf("yield").forGetter(ExtractionFields::yield),
+            Codec.doubleRange(0, 100).fieldOf("strength").forGetter(ExtractionFields::strength),
+            PlantCodecs.enumCodec(Flavour.values(), Flavour::id).fieldOf("flavour").forGetter(ExtractionFields::flavour)
+    ).apply(i, ExtractionFields::new)).comapFlatMap(BatchCodecs::extraction,
+            e -> new ExtractionFields(e.yield(), e.strength(), e.flavour()));
+
+    private static final StreamCodec<ByteBuf, Extraction> EXTRACTION_STREAM = StreamCodec.composite(
+            ByteBufCodecs.DOUBLE, Extraction::yield,
+            ByteBufCodecs.DOUBLE, Extraction::strength,
+            ordinal(Flavour.values()), Extraction::flavour,
+            Extraction::new);
+
     // {species: "arabica", source_grade: "fine", moisture: 11.5d, quality: 70.0d}
     // Quality may be left out (in commands or data packs): the batch then starts from its source grade.
     // Roasted coffee adds roast: {...}; batches saved before roasting existed have none and load as unroasted.
-    // Ground coffee adds grind: {...} and brewed coffee brew: {...} in the same way.
-    // A grind without a roast, or a brew without a grind, is refused as bad data, like a roast whose defect doesn't
-    // match its outcome.
+    // Ground coffee adds grind: {...}, brewed coffee brew: {...} and a measured cup extraction: {...} in the same way.
+    // A grind without a roast, a brew without a grind, or an extraction without a brew, is refused as bad data, like a
+    // roast whose defect doesn't match its outcome.
     private record BatchFields(Species species, FruitGrade sourceGrade, double moisture, Optional<Double> quality,
-            Optional<Roast> roast, Optional<Grind> grind, Optional<Brew> brew) {}
+            Optional<Roast> roast, Optional<Grind> grind, Optional<Brew> brew, Optional<Extraction> extraction) {}
 
     public static final Codec<CoffeeBatch> BATCH = RecordCodecBuilder.<BatchFields>create(i -> i.group(
             PlantCodecs.SPECIES.fieldOf("species").forGetter(BatchFields::species),
@@ -87,9 +105,11 @@ public final class BatchCodecs {
             addedLater("quality", PERCENT).forGetter(BatchFields::quality),
             addedLater("roast", ROAST).forGetter(BatchFields::roast),
             addedLater("grind", GRIND).forGetter(BatchFields::grind),
-            addedLater("brew", BREW).forGetter(BatchFields::brew)
+            addedLater("brew", BREW).forGetter(BatchFields::brew),
+            addedLater("extraction", EXTRACTION).forGetter(BatchFields::extraction)
     ).apply(i, BatchFields::new)).comapFlatMap(BatchCodecs::restore, batch -> new BatchFields(batch.species(),
-            batch.sourceGrade(), batch.moisture(), Optional.of(batch.quality()), batch.roast(), batch.grind(), batch.brew()));
+            batch.sourceGrade(), batch.moisture(), Optional.of(batch.quality()), batch.roast(), batch.grind(), batch.brew(),
+            batch.extraction()));
 
     public static final StreamCodec<ByteBuf, CoffeeBatch> BATCH_STREAM = StreamCodec.composite(
             ordinal(Species.values()), CoffeeBatch::species,
@@ -99,6 +119,7 @@ public final class BatchCodecs {
             addedLater(ROAST_STREAM), CoffeeBatch::roast,
             addedLater(GRIND_STREAM), CoffeeBatch::grind,
             addedLater(BREW_STREAM), CoffeeBatch::brew,
+            addedLater(EXTRACTION_STREAM), CoffeeBatch::extraction,
             CoffeeBatch::new);
 
     // {lowest_moisture: 10.4d, spoilage: 1.2d, start_quality: 70.0d}
@@ -135,7 +156,7 @@ public final class BatchCodecs {
         try {
             return DataResult.success(new CoffeeBatch(fields.species(), fields.sourceGrade(), fields.moisture(),
                     fields.quality().orElseGet(() -> CoffeeBatch.startingQuality(fields.sourceGrade())), fields.roast(), fields.grind(),
-                    fields.brew()));
+                    fields.brew(), fields.extraction()));
         } catch (IllegalArgumentException e) {
             return DataResult.error(e::getMessage);
         }
@@ -155,6 +176,15 @@ public final class BatchCodecs {
         try {
             return DataResult.success(new Brew(fields.dose(), fields.water(), fields.seconds()));
         } catch (IllegalArgumentException e) {
+            return DataResult.error(e::getMessage);
+        }
+    }
+
+    // Extraction's constructor refuses values out of range; report that as bad data rather than throw
+    private static DataResult<Extraction> extraction(ExtractionFields fields) {
+        try {
+            return DataResult.success(new Extraction(fields.yield(), fields.strength(), fields.flavour()));
+        } catch (IllegalArgumentException | NullPointerException e) {
             return DataResult.error(e::getMessage);
         }
     }

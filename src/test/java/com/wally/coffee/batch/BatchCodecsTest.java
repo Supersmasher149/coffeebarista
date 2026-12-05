@@ -19,6 +19,8 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.wally.coffee.sim.batch.CoffeeBatch;
 import com.wally.coffee.sim.brew.Brew;
+import com.wally.coffee.sim.brew.Extraction;
+import com.wally.coffee.sim.brew.Flavour;
 import com.wally.coffee.sim.drying.DryingHistory;
 import com.wally.coffee.sim.grind.Grind;
 import com.wally.coffee.sim.grind.GrindSize;
@@ -81,6 +83,22 @@ class BatchCodecsTest {
     }
 
     @Test
+    void brewedBatchSavedBeforeExtractionLoadsUnmeasured() throws Exception {
+        CoffeeBatch batch = decodeBatch("coffee_batch_before_extraction.snbt");
+        assertEquals(new CoffeeBatch(Species.ARABICA, FruitGrade.SPECIALTY, 1.6, 88.0)
+                .withRoast(new Roast(RoastOutcome.LIGHT, RoastDefect.NONE, 0.6))
+                .withGrind(new Grind(GrindSize.MEDIUM, 76.0))
+                .withBrew(new Brew(15, 250, 207)), batch);
+        assertFalse(batch.extraction().isPresent(), "a cup saved before extraction was measured has none");
+    }
+
+    @Test
+    void extractedBatchLoadsWithItsExtraction() throws Exception {
+        CoffeeBatch batch = decodeBatch("coffee_batch_extracted.snbt");
+        assertEquals(Optional.of(new Extraction(21.3, 1.28, Flavour.BALANCED)), batch.extraction());
+    }
+
+    @Test
     void roastWithoutDefectLoadsAsNoDefect() throws Exception {
         CoffeeBatch batch = decodeBatch("coffee_batch_roasted_no_defect.snbt");
         assertEquals(Optional.of(new Roast(RoastOutcome.MEDIUM, RoastDefect.NONE, 1.42)), batch.roast());
@@ -101,7 +119,8 @@ class BatchCodecsTest {
     // ---- Current-shape data encodes exactly as before --------------------------------------------------------------
 
     @ParameterizedTest
-    @ValueSource(strings = {"coffee_batch_before_roast.snbt", "coffee_batch_roasted_burnt.snbt", "coffee_batch_brewed.snbt"})
+    @ValueSource(strings = {"coffee_batch_before_roast.snbt", "coffee_batch_roasted_burnt.snbt", "coffee_batch_brewed.snbt",
+            "coffee_batch_before_extraction.snbt", "coffee_batch_extracted.snbt"})
     void batchEncodesToTheSavedShape(String fixture) throws Exception {
         CompoundTag saved = fixture(fixture);
         CoffeeBatch batch = BatchCodecs.BATCH.parse(NbtOps.INSTANCE, saved).getOrThrow();
@@ -120,7 +139,7 @@ class BatchCodecsTest {
     @ParameterizedTest
     @ValueSource(strings = {"coffee_batch_before_quality.snbt", "coffee_batch_before_roast.snbt",
             "coffee_batch_roasted_burnt.snbt", "coffee_batch_roasted_no_defect.snbt", "coffee_batch_ground.snbt",
-            "coffee_batch_brewed.snbt"})
+            "coffee_batch_brewed.snbt", "coffee_batch_before_extraction.snbt", "coffee_batch_extracted.snbt"})
     void batchRoundTripsThroughTheCodec(String fixture) throws Exception {
         CoffeeBatch batch = decodeBatch(fixture);
         assertRoundTrip(BatchCodecs.BATCH, batch);
@@ -129,7 +148,7 @@ class BatchCodecsTest {
     @ParameterizedTest
     @ValueSource(strings = {"coffee_batch_before_quality.snbt", "coffee_batch_before_roast.snbt",
             "coffee_batch_roasted_burnt.snbt", "coffee_batch_roasted_no_defect.snbt", "coffee_batch_ground.snbt",
-            "coffee_batch_brewed.snbt"})
+            "coffee_batch_brewed.snbt", "coffee_batch_before_extraction.snbt", "coffee_batch_extracted.snbt"})
     void batchRoundTripsThroughTheStreamCodec(String fixture) throws Exception {
         CoffeeBatch batch = decodeBatch(fixture);
         ByteBuf buf = Unpooled.buffer();
@@ -165,6 +184,10 @@ class BatchCodecsTest {
             "{species: \"arabica\", source_grade: \"fine\", moisture: 1.5d, roast: {outcome: \"medium\", development: 1d}, grind: {size: \"fine\", consistency: 54.0d}, brew: {dose: 15.0d, water: 0.0d, seconds: 180.0d}}",
             "{species: \"arabica\", source_grade: \"fine\", moisture: 1.5d, roast: {outcome: \"medium\", development: 1d}, grind: {size: \"fine\", consistency: 54.0d}, brew: {dose: -15.0d, water: 250.0d, seconds: 180.0d}}",
             "{species: \"arabica\", source_grade: \"fine\", moisture: 1.5d, roast: {outcome: \"medium\", development: 1d}, grind: {size: \"fine\", consistency: 54.0d}, brew: {dose: 15.0d, water: 250.0d}}",
+            "{species: \"arabica\", source_grade: \"fine\", moisture: 1.5d, roast: {outcome: \"medium\", development: 1d}, grind: {size: \"fine\", consistency: 54.0d}, extraction: {yield: 20.0d, strength: 1.2d, flavour: \"balanced\"}}",
+            "{species: \"arabica\", source_grade: \"fine\", moisture: 1.5d, roast: {outcome: \"medium\", development: 1d}, grind: {size: \"fine\", consistency: 54.0d}, brew: {dose: 15.0d, water: 250.0d, seconds: 180.0d}, extraction: {yield: 120.0d, strength: 1.2d, flavour: \"balanced\"}}",
+            "{species: \"arabica\", source_grade: \"fine\", moisture: 1.5d, roast: {outcome: \"medium\", development: 1d}, grind: {size: \"fine\", consistency: 54.0d}, brew: {dose: 15.0d, water: 250.0d, seconds: 180.0d}, extraction: {yield: 20.0d, strength: 1.2d, flavour: \"tasty\"}}",
+            "{species: \"arabica\", source_grade: \"fine\", moisture: 1.5d, roast: {outcome: \"medium\", development: 1d}, grind: {size: \"fine\", consistency: 54.0d}, brew: {dose: 15.0d, water: 250.0d, seconds: 180.0d}, extraction: {yield: 20.0d, strength: -1.2d, flavour: \"balanced\"}}",
     })
     void malformedBatchFailsToDecode(String snbt) throws Exception {
         assertDecodeFails(BatchCodecs.BATCH, tag(snbt));

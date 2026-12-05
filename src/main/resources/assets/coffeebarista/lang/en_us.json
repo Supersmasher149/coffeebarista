@@ -130,5 +130,11 @@
   "coffeebarista.brew.serve_first": "The carafe is full. Fill coffee cups from it first.",
   "coffeebarista.brew.dripping": "Dripping through: %ss of %ss",
   "coffeebarista.brew.ready": "Cups left in the carafe: %s. Use an empty coffee cup on it.",
-  "coffeebarista.brew.filter": "%s ground coffee (%s g), %s, %s"
+  "coffeebarista.brew.filter": "%s ground coffee (%s g), %s, %s",
+  "coffeebarista.brew.extraction": "Extraction: %s%% of the dose, %s%% strength, tastes %s",
+  "coffeebarista.flavour.sour": "sour",
+  "coffeebarista.flavour.balanced": "balanced",
+  "coffeebarista.flavour.bitter": "bitter",
+  "coffeebarista.flavour.weak": "weak",
+  "coffeebarista.flavour.strong": "strong"
 }

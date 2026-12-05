@@ -1,0 +1,1 @@
+{species: "arabica", source_grade: "specialty", moisture: 1.6d, quality: 88.0d, roast: {outcome: "light", development: 0.6d}, grind: {size: "medium", consistency: 76.0d}, brew: {dose: 15.0d, water: 250.0d, seconds: 207.0d}}

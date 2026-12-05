@@ -1,0 +1,1 @@
+{species: "robusta", source_grade: "fine", moisture: 1.6d, quality: 68.0d, roast: {outcome: "medium", development: 1.8d}, grind: {size: "medium", consistency: 75.0d}, brew: {dose: 15.0d, water: 250.0d, seconds: 207.0d}, extraction: {yield: 21.3d, strength: 1.28d, flavour: "balanced"}}
