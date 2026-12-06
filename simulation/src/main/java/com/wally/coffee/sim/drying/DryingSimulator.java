@@ -50,7 +50,7 @@ public final class DryingSimulator {
     private DryingSimulator() {}
 
     public static double freshMoisture(Species species) {
-        return species.traits().dryingStartMoisture();
+        return species.traits().drying().startMoisture();
     }
 
     /** Advances a batch by {@code ticks} game ticks under unchanging conditions. */
@@ -88,7 +88,7 @@ public final class DryingSimulator {
         double warmth = Math.clamp(0.2 + conditions.temperature(), 0.15, 1.4);
         double sun = conditions.inSun() ? 1 : NO_SUN_FACTOR;
         double air = 1.2 - 0.6 * conditions.effectiveHumidity();
-        double size = species.traits().cherrySize();
+        double size = species.traits().drying().cherrySize();
         return DRY_RATE * warmth * sun * air * size;
     }
 
@@ -96,7 +96,7 @@ public final class DryingSimulator {
     private static double spoilFactor(Species species, FruitGrade grade, DryingConditions conditions) {
         double warmth = Math.clamp(conditions.temperature(), 0.1, 1.5);
         double damp = 0.3 + conditions.effectiveHumidity();
-        double hardiness = species.traits().spoilHardiness();
+        double hardiness = species.traits().drying().spoilHardiness();
         // Damaged and overripe fruit goes off first
         double fruit = grade == FruitGrade.DEFECTIVE ? 1.5 : 1;
         // Rain spoils through the moisture it soaks in, not a rate of its own, so a shower does as much harm per day as
