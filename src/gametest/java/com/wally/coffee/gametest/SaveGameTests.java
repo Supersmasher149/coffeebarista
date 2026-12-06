@@ -79,7 +79,7 @@ final class SaveGameTests {
 
     // The gameplay options are a SYNCED config (per world, synced), loaded with the world and read from its spec
     private static void syncedConfigIsLoaded(GameTestHelper helper) {
-        helper.assertTrue(com.wally.coffee.Config.TYPE == net.neoforged.fml.config.ModConfig.Type.SYNCED, "config is a synced config");
+        helper.assertTrue(com.wally.coffee.Config.TYPE == net.neoforged.fml.config.ModConfig.Type.SERVER, "config is a server config");
         helper.assertTrue(com.wally.coffee.Config.SPEC.isLoaded(), "synced config spec is loaded with the world");
         helper.assertTrue(com.wally.coffee.Config.GROWTH_SPEED.getAsDouble() == 1.0, "growth speed defaults to 1");
         helper.assertTrue(com.wally.coffee.Config.DISEASE_ENABLED.getAsBoolean(), "disease defaults to on");
@@ -103,7 +103,7 @@ final class SaveGameTests {
         // Fixed values encoded by the pre-extraction codecs, including an in-flight fruit cycle.
         CompoundTag fixture;
         try {
-            fixture = TagParser.parseCompoundFully("""
+            fixture = TagParser.parseTag("""
                     {
                       block_state: {id: "coffeebarista:arabica_plant", properties: {stage: "green", condition: "diseased"}},
                       block_entity: {
@@ -123,11 +123,11 @@ final class SaveGameTests {
         }
 
         var registries = helper.getLevel().registryAccess();
-        BlockState state = NbtUtils.readBlockState(registries.lookupOrThrow(Registries.BLOCK), fixture.getCompoundOrEmpty("block_state"));
+        BlockState state = NbtUtils.readBlockState(registries.lookupOrThrow(Registries.BLOCK), fixture.getCompound("block_state"));
         helper.assertValueEqual(state.getValue(CoffeePlantBlock.STAGE), CoffeePlantBlock.Stage.GREEN, "legacy visible stage");
         helper.assertValueEqual(state.getValue(CoffeePlantBlock.CONDITION), CoffeePlantBlock.Condition.DISEASED, "legacy visible condition");
 
-        CompoundTag original = fixture.getCompoundOrEmpty("block_entity");
+        CompoundTag original = fixture.getCompound("block_entity");
         BlockEntity loaded = BlockEntity.loadStatic(helper.absolutePos(PLANT), state, original, registries);
         helper.assertTrue(loaded instanceof CoffeePlantBlockEntity, "legacy coffee plant loads");
         CoffeePlantBlockEntity entity = (CoffeePlantBlockEntity) loaded;
@@ -135,11 +135,11 @@ final class SaveGameTests {
         helper.assertValueEqual(entity.plant().stage, GrowthStage.GREEN, "legacy plant stage");
         helper.assertValueEqual(entity.plant().pollen.orElseThrow(), Genetics.defaults(Species.ARABICA), "legacy pollen");
         CompoundTag saved = entity.saveWithFullMetadata(registries);
-        helper.assertValueEqual(saved.getCompoundOrEmpty("plant"), original.getCompoundOrEmpty("plant"), "legacy fruit cycle data");
-        helper.assertValueEqual(saved.getCompoundOrEmpty("genetics"), original.getCompoundOrEmpty("genetics"), "legacy genetics data");
+        helper.assertValueEqual(saved.getCompound("plant"), original.getCompound("plant"), "legacy fruit cycle data");
+        helper.assertValueEqual(saved.getCompound("genetics"), original.getCompound("genetics"), "legacy genetics data");
 
-        CompoundTag cherriesData = fixture.getCompoundOrEmpty("cherries");
-        cherriesData.getCompoundOrEmpty("components").put("coffeebarista:genetics", original.getCompoundOrEmpty("genetics"));
+        CompoundTag cherriesData = fixture.getCompound("cherries");
+        cherriesData.getCompound("components").put("coffeebarista:genetics", original.getCompound("genetics"));
         ItemStack cherries = ItemStack.CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE), cherriesData).getOrThrow();
         helper.assertValueEqual(cherries.get(ModDataComponents.GENETICS.get()), STOCK, "legacy cherry genetics");
         helper.assertValueEqual(cherries.get(ModDataComponents.FRUIT_QUALITY.get()), FruitGrade.FINE, "legacy cherry grade");
@@ -174,7 +174,7 @@ final class SaveGameTests {
         // quality starts from the source grade.
         CompoundTag fixture;
         try {
-            fixture = TagParser.parseCompoundFully("""
+            fixture = TagParser.parseTag("""
                     {
                       full: {id: "coffeebarista:green_coffee", count: 5, components: {"coffeebarista:coffee_batch":
                              {species: "robusta", source_grade: "fine", moisture: 11.5d, quality: 66.75d, tasting: {notes: "cocoa"}}}},
@@ -206,23 +206,23 @@ final class SaveGameTests {
             throw new IllegalStateException("Invalid coffee batch test data", e);
         }
         var ops = helper.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
-        ItemStack full = ItemStack.CODEC.parse(ops, fixture.getCompoundOrEmpty("full")).getOrThrow();
+        ItemStack full = ItemStack.CODEC.parse(ops, fixture.getCompound("full")).getOrThrow();
         helper.assertValueEqual(full.get(ModDataComponents.BATCH.get()), BATCH, "fixed batch");
-        ItemStack fresh = ItemStack.CODEC.parse(ops, fixture.getCompoundOrEmpty("short")).getOrThrow();
+        ItemStack fresh = ItemStack.CODEC.parse(ops, fixture.getCompound("short")).getOrThrow();
         helper.assertValueEqual(fresh.get(ModDataComponents.BATCH.get()), CoffeeBatch.fromCherries(Species.ARABICA, FruitGrade.SPECIALTY),
                 "batch without quality");
-        helper.assertTrue(ItemStack.CODEC.parse(ops, fixture.getCompoundOrEmpty("bad")).isError(), "moisture over 100% is rejected");
-        helper.assertValueEqual(ItemStack.CODEC.parse(ops, fixture.getCompoundOrEmpty("roasted")).getOrThrow().get(ModDataComponents.BATCH.get()),
+        helper.assertTrue(ItemStack.CODEC.parse(ops, fixture.getCompound("bad")).isError(), "moisture over 100% is rejected");
+        helper.assertValueEqual(ItemStack.CODEC.parse(ops, fixture.getCompound("roasted")).getOrThrow().get(ModDataComponents.BATCH.get()),
                 BATCH.withRoast(new Roast(RoastOutcome.DARK, RoastDefect.NONE, 3.1)), "roasted batch");
-        helper.assertValueEqual(ItemStack.CODEC.parse(ops, fixture.getCompoundOrEmpty("ground")).getOrThrow().get(ModDataComponents.BATCH.get()),
+        helper.assertValueEqual(ItemStack.CODEC.parse(ops, fixture.getCompound("ground")).getOrThrow().get(ModDataComponents.BATCH.get()),
                 BATCH.withRoast(new Roast(RoastOutcome.DARK, RoastDefect.NONE, 3.1)).withGrind(new Grind(GrindSize.FINE, 54)), "ground batch");
-        helper.assertValueEqual(ItemStack.CODEC.parse(ops, fixture.getCompoundOrEmpty("brewed")).getOrThrow().get(ModDataComponents.BATCH.get()),
+        helper.assertValueEqual(ItemStack.CODEC.parse(ops, fixture.getCompound("brewed")).getOrThrow().get(ModDataComponents.BATCH.get()),
                 BATCH.withRoast(new Roast(RoastOutcome.DARK, RoastDefect.NONE, 3.1)).withGrind(new Grind(GrindSize.FINE, 54))
                         .withBrew(new Brew(30, 500, 410)), "brewed batch");
-        helper.assertTrue(ItemStack.CODEC.parse(ops, fixture.getCompoundOrEmpty("no_water")).isError(), "a brew without water is rejected");
-        helper.assertValueEqual(ItemStack.CODEC.parse(ops, fixture.getCompoundOrEmpty("burnt")).getOrThrow().get(ModDataComponents.BATCH.get()),
+        helper.assertTrue(ItemStack.CODEC.parse(ops, fixture.getCompound("no_water")).isError(), "a brew without water is rejected");
+        helper.assertValueEqual(ItemStack.CODEC.parse(ops, fixture.getCompound("burnt")).getOrThrow().get(ModDataComponents.BATCH.get()),
                 BATCH.withRoast(new Roast(RoastOutcome.DEFECTIVE, RoastDefect.BURNT, 4.5)), "burnt batch");
-        helper.assertTrue(ItemStack.CODEC.parse(ops, fixture.getCompoundOrEmpty("mismatched")).isError(), "a medium roast can't be burnt");
+        helper.assertTrue(ItemStack.CODEC.parse(ops, fixture.getCompound("mismatched")).isError(), "a medium roast can't be burnt");
         helper.succeed();
     }
 

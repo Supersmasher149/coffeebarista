@@ -2,9 +2,9 @@
 # Run once: /function coffeebarista:film/setup
 time set noon
 weather clear
-gamerule advance_time false
-gamerule advance_weather false
-gamerule spawn_mobs false
+gamerule doDaylightCycle false
+gamerule doWeatherCycle false
+gamerule doMobSpawning false
 gamemode creative @s
 tellraw @s {"text":"CoffeeBarista filming set ready: noon, clear sky, no mobs.","color":"green","bold":true}
 tellraw @s {"text":"Stand on flat ground and run a scene. It builds in front of you (south), clears its area first and swaps your inventory for what the shot needs."}

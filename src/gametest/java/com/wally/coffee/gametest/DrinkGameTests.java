@@ -24,7 +24,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemUseAnimation;
+import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.GameType;
 
 import static com.wally.coffee.gametest.GameTestSupport.*;
@@ -63,7 +63,7 @@ final class DrinkGameTests {
 
     private static void drinkingCoffeeLiftsAndReturnsTheCup(GameTestHelper helper) {
         ItemStack coffee = ModCreativeTabs.brewedSample().copyWithCount(2);
-        helper.assertValueEqual(coffee.getUseAnimation(), ItemUseAnimation.DRINK, "drunk, not eaten");
+        helper.assertValueEqual(coffee.getUseAnimation(), UseAnim.DRINK, "drunk, not eaten");
         Drink drink = Drinking.drink(coffee.get(ModDataComponents.BATCH.get()));
         helper.assertValueEqual(drink.verdict(), Verdict.ORDINARY, "the ordinary cup");
 
@@ -73,7 +73,7 @@ final class DrinkGameTests {
         player.getFoodData().setFoodLevel(20);
         ItemStack left = drinkOne(player, coffee);
         helper.assertTrue(left.is(ModItems.BREWED_COFFEE.get()) && left.getCount() == 1, "one cup drunk from two, got " + left);
-        helper.assertTrue(player.hasEffect(MobEffects.SPEED) && player.hasEffect(MobEffects.HASTE), "an ordinary cup lifts");
+        helper.assertTrue(player.hasEffect(MobEffects.MOVEMENT_SPEED) && player.hasEffect(MobEffects.DIG_SPEED), "an ordinary cup lifts");
         assertFeels(helper, player, drink);
         helper.assertTrue(player.getActiveEffects().stream().allMatch(e -> e.getEffect().value().isBeneficial()), "and only lifts");
 
@@ -88,14 +88,14 @@ final class DrinkGameTests {
         helper.assertValueEqual(greatDrink.verdict(), Verdict.GREAT, "fine coffee brewed right");
         drinkOne(gourmet, great);
         assertFeels(helper, gourmet, greatDrink);
-        helper.assertTrue(gourmet.getEffect(MobEffects.HASTE).getAmplifier() > player.getEffect(MobEffects.HASTE).getAmplifier(), "stronger focus");
+        helper.assertTrue(gourmet.getEffect(MobEffects.DIG_SPEED).getAmplifier() > player.getEffect(MobEffects.DIG_SPEED).getAmplifier(), "stronger focus");
         helper.succeed();
     }
 
     private static void badCoffeeGivesAMildPenalty(GameTestHelper helper) {
         CoffeeBatch balanced = ModCreativeTabs.brewedSample().get(ModDataComponents.BATCH.get());
         Map<Flavour, net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect>> expected = Map.of(
-                Flavour.SOUR, MobEffects.HUNGER, Flavour.BITTER, MobEffects.MINING_FATIGUE, Flavour.WEAK, MobEffects.SLOWNESS);
+                Flavour.SOUR, MobEffects.HUNGER, Flavour.BITTER, MobEffects.DIG_SLOWDOWN, Flavour.WEAK, MobEffects.MOVEMENT_SLOWDOWN);
         for (var entry : expected.entrySet()) {
             Extraction measured = balanced.extraction().orElseThrow();
             ItemStack cup = new ItemStack(ModItems.BREWED_COFFEE.get());
@@ -103,7 +103,7 @@ final class DrinkGameTests {
             Player player = helper.makeMockPlayer(GameType.SURVIVAL);
             helper.assertTrue(drinkOne(player, cup).is(ModItems.COFFEE_CUP.get()), entry.getKey().id() + " cup is still drunk");
             helper.assertTrue(player.hasEffect(entry.getValue()), entry.getKey().id() + " cup's penalty");
-            helper.assertTrue(!player.hasEffect(MobEffects.HASTE) && !player.hasEffect(MobEffects.SPEED), entry.getKey().id() + " cup gives no lift");
+            helper.assertTrue(!player.hasEffect(MobEffects.DIG_SPEED) && !player.hasEffect(MobEffects.MOVEMENT_SPEED), entry.getKey().id() + " cup gives no lift");
             MobEffectInstance penalty = player.getEffect(entry.getValue());
             helper.assertTrue(penalty.getAmplifier() == 0 && penalty.getDuration() <= 30 * 20, entry.getKey().id() + " penalty is mild: " + penalty);
         }
@@ -113,7 +113,7 @@ final class DrinkGameTests {
         burnt.set(ModDataComponents.BATCH.get(), PourOver.brew(HandGrinder.grind(BURNT_ROAST, GrindSize.MEDIUM), 1, 1));
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         drinkOne(player, burnt);
-        helper.assertTrue(player.hasEffect(MobEffects.HUNGER) && !player.hasEffect(MobEffects.HASTE), "burnt coffee turns the stomach");
+        helper.assertTrue(player.hasEffect(MobEffects.HUNGER) && !player.hasEffect(MobEffects.DIG_SPEED), "burnt coffee turns the stomach");
         helper.succeed();
     }
 
@@ -122,7 +122,7 @@ final class DrinkGameTests {
         var ops = helper.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
         CompoundTag saved;
         try {
-            saved = TagParser.parseCompoundFully("""
+            saved = TagParser.parseTag("""
                     {id: "coffeebarista:brewed_coffee", count: 1, components: {"coffeebarista:coffee_batch":
                         {species: "arabica", source_grade: "standard", moisture: 1.6d, quality: 45.0d,
                          roast: {outcome: "medium", defect: "none", development: 1.8d},
@@ -136,7 +136,7 @@ final class DrinkGameTests {
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         helper.assertTrue(drinkOne(player, old).is(ModItems.COFFEE_CUP.get()), "the old cup is drunk");
         assertFeels(helper, player, Drinking.drink(oldBatch));
-        helper.assertTrue(player.hasEffect(MobEffects.HASTE), "an old ordinary cup still lifts");
+        helper.assertTrue(player.hasEffect(MobEffects.DIG_SPEED), "an old ordinary cup still lifts");
 
         // A cup with no batch at all, as /give makes it
         Player another = helper.makeMockPlayer(GameType.SURVIVAL);

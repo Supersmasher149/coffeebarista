@@ -23,11 +23,10 @@ import com.wally.coffee.sim.roast.Roast;
 import com.wally.coffee.sim.roast.RoastDefect;
 import com.wally.coffee.sim.roast.RoastOutcome;
 import com.wally.coffee.sim.roast.RoastSimulator;
-import net.minecraft.gametest.framework.FunctionGameTestInstance;
-import net.minecraft.gametest.framework.TestData;
-import net.minecraft.gametest.framework.TestEnvironmentDefinition;
-import net.minecraft.resources.Identifier;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.gametest.framework.GameTestGenerator;
+import net.minecraft.gametest.framework.TestFunction;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.Rotation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.minecraft.core.BlockPos;
@@ -49,7 +48,6 @@ import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.registries.DeferredRegister;
 
 import static com.wally.coffee.gametest.PlantGameTests.*;
 import static com.wally.coffee.gametest.DryingGameTests.*;
@@ -69,7 +67,8 @@ final class GameTestSupport {
 
     static final CoffeeBatch BATCH = CoffeeBatch.fromCherries(Species.ROBUSTA, FruitGrade.FINE).withMoisture(11.5).adjustQuality(-3.25);
 
-    static final DeferredRegister<Consumer<GameTestHelper>> FUNCTIONS = DeferredRegister.create(Registries.TEST_FUNCTION, CoffeeBarista.MODID);
+    // 1.21.1 has no code-registered tests, so each test is a TestFunction handed out by a @GameTestGenerator below
+    static final Map<String, Consumer<GameTestHelper>> BODIES = new LinkedHashMap<>();
 
     static final Map<String, Integer> TIMEOUTS = new LinkedHashMap<>();
 
@@ -85,26 +84,41 @@ final class GameTestSupport {
 
     // A test that needs longer than the usual 100 ticks, such as one waiting on hoppers
     static void test(String name, int maxTicks, Consumer<GameTestHelper> body) {
-        FUNCTIONS.register(name, () -> body);
+        BODIES.put(name, body);
         TIMEOUTS.put(name, maxTicks);
     }
 
     static void register(IEventBus modEventBus) {
-        FUNCTIONS.register(modEventBus);
         modEventBus.addListener(GameTestSupport::registerTests);
     }
 
     private static void registerTests(RegisterGameTestsEvent event) {
-        var environment = event.registerEnvironment(id("default"), new TestEnvironmentDefinition.AllOf());
-        // Each environment is a batch of its own, run after the others rather than beside them
-        var alone = event.registerEnvironment(id("alone"), new TestEnvironmentDefinition.AllOf());
-        TIMEOUTS.forEach((name, maxTicks) -> event.registerTest(id(name), new FunctionGameTestInstance(
-                ResourceKey.create(Registries.TEST_FUNCTION, id(name)),
-                new TestData<>(ALONE.contains(name) ? alone : environment, Identifier.withDefaultNamespace("empty"), maxTicks, 0, true))));
+        event.register(Generator.class);
     }
 
-    static Identifier id(String name) {
-        return Identifier.fromNamespaceAndPath(CoffeeBarista.MODID, name);
+    // Every test runs in the empty structure (data/coffeebarista/structure/empty.nbt). Each batch is run after the others
+    // rather than beside them, so the tests that change the world too much get a batch of their own.
+    static final class Generator {
+        @GameTestGenerator
+        public static List<TestFunction> tests() {
+            List<TestFunction> tests = new java.util.ArrayList<>();
+            BODIES.forEach((name, body) -> tests.add(new TestFunction(ALONE.contains(name) ? "alone" : "default", name,
+                    id("empty").toString(), Rotation.NONE, TIMEOUTS.get(name), 0, true, body)));
+            return tests;
+        }
+    }
+
+    static ResourceLocation id(String name) {
+        return ResourceLocation.fromNamespaceAndPath(CoffeeBarista.MODID, name);
+    }
+
+    // 26.3's GameTestHelper.getBlockEntity(pos, type)
+    static <T extends BlockEntity> T blockEntity(GameTestHelper helper, BlockPos pos, Class<T> type) {
+        BlockEntity entity = helper.getBlockEntity(pos);
+        if (!type.isInstance(entity)) {
+            helper.fail("Expected a " + type.getSimpleName() + " at " + pos + ", found " + entity);
+        }
+        return type.cast(entity);
     }
 
     static List<ItemStack> drops(GameTestHelper helper) {

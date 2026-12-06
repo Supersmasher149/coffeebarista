@@ -58,7 +58,7 @@ final class PlantGameTests {
     static CoffeePlantBlockEntity plant(GameTestHelper helper) {
         helper.setBlock(GROUND, Blocks.DIRT);
         helper.setBlock(PLANT, ModBlocks.ARABICA_PLANT.get());
-        return helper.getBlockEntity(PLANT, CoffeePlantBlockEntity.class);
+        return GameTestSupport.blockEntity(helper, PLANT, CoffeePlantBlockEntity.class);
     }
 
     static CoffeePlantBlockEntity ripePlant(GameTestHelper helper) {
@@ -77,7 +77,7 @@ final class PlantGameTests {
         beans.set(ModDataComponents.GENETICS.get(), STOCK);
         player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, beans);
         helper.placeAt(player, beans, GROUND, Direction.UP);
-        helper.assertValueEqual(helper.getBlockEntity(PLANT, CoffeePlantBlockEntity.class).genetics(), STOCK, "planted genetics");
+        helper.assertValueEqual(GameTestSupport.blockEntity(helper, PLANT, CoffeePlantBlockEntity.class).genetics(), STOCK, "planted genetics");
         helper.assertValueEqual(new ItemStack(ModItems.ARABICA_BEANS.get()).get(ModDataComponents.GENETICS.get()),
                 Genetics.defaults(Species.ARABICA), "genetics of fresh beans");
         helper.succeed();
@@ -130,7 +130,7 @@ final class PlantGameTests {
         CraftingInput input = CraftingInput.of(2, 1, List.of(cherry, new ItemStack(Items.WATER_BUCKET)));
         var recipe = helper.getLevel().getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel());
         helper.assertTrue(recipe.isPresent(), "pulping recipe loaded");
-        ItemStack beans = recipe.orElseThrow().value().assemble(input);
+        ItemStack beans = recipe.orElseThrow().value().assemble(input, helper.getLevel().registryAccess());
         helper.assertTrue(beans.is(ModItems.ARABICA_BEANS.get()) && beans.getCount() == 2, "makes two beans");
         helper.assertValueEqual(beans.get(ModDataComponents.GENETICS.get()), STOCK, "bean genetics");
         helper.succeed();
@@ -160,7 +160,7 @@ final class PlantGameTests {
         cherry.set(ModDataComponents.FRUIT_QUALITY.get(), FruitGrade.FINE);
         CraftingInput input = CraftingInput.of(2, 1, List.of(cherry, new ItemStack(Items.WATER_BUCKET)));
         ItemStack beans = helper.getLevel().getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel())
-                .orElseThrow().value().assemble(input);
+                .orElseThrow().value().assemble(input, helper.getLevel().registryAccess());
         helper.assertTrue(!beans.has(ModDataComponents.BATCH.get()), "pulped beans carry no batch");
 
         helper.setBlock(GROUND, Blocks.DIRT);
@@ -176,8 +176,8 @@ final class PlantGameTests {
 
     private static void wildCoffeeProvidesStarterBeans(GameTestHelper helper, Species species, Item beans) {
         var level = helper.getLevel();
-        var featureKey = ResourceKey.create(Registries.FEATURE, id("wild_" + species.id()));
-        var feature = level.registryAccess().lookupOrThrow(Registries.FEATURE).getOrThrow(featureKey).value();
+        var featureKey = ResourceKey.create(Registries.CONFIGURED_FEATURE, id("wild_" + species.id()));
+        var feature = level.registryAccess().lookupOrThrow(Registries.CONFIGURED_FEATURE).getOrThrow(featureKey).value();
         var generator = level.getChunkSource().getGenerator();
         BlockPos pos = helper.absolutePos(PLANT);
 
@@ -186,7 +186,7 @@ final class PlantGameTests {
 
         helper.setBlock(GROUND, Blocks.GRASS_BLOCK);
         helper.assertTrue(feature.place(level, generator, level.getRandom(), pos), "wild coffee grows on grass blocks");
-        CoffeePlantBlockEntity entity = helper.getBlockEntity(PLANT, CoffeePlantBlockEntity.class);
+        CoffeePlantBlockEntity entity = GameTestSupport.blockEntity(helper, PLANT, CoffeePlantBlockEntity.class);
         helper.assertValueEqual(level.getBlockState(pos).getValue(CoffeePlantBlock.STAGE),
                 CoffeePlantBlock.Stage.MATURE, "visible wild stage");
         helper.assertValueEqual(entity.plant().stage, GrowthStage.MATURE, "wild growth stage");

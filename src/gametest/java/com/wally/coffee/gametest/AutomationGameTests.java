@@ -40,9 +40,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.neoforged.neoforge.items.IItemHandler;
 
 // Hoppers and pipes working the stations, and how much the mod's ticking costs. Registered by CoffeeBaristaGameTests.
 final class AutomationGameTests {
@@ -67,7 +65,7 @@ final class AutomationGameTests {
     // A hopper pointing down, holding the given stacks from its first slot on
     private static HopperBlockEntity hopper(GameTestHelper helper, BlockPos pos, ItemStack... stacks) {
         helper.setBlock(pos, Blocks.HOPPER);
-        HopperBlockEntity hopper = helper.getBlockEntity(pos, HopperBlockEntity.class);
+        HopperBlockEntity hopper = GameTestSupport.blockEntity(helper, pos, HopperBlockEntity.class);
         for (int i = 0; i < stacks.length; i++) {
             hopper.setItem(i, stacks[i]);
         }
@@ -90,13 +88,23 @@ final class AutomationGameTests {
 
     private static <T extends StationBlockEntity<?>> T station(GameTestHelper helper, Block block, Class<T> type) {
         helper.setBlock(PLANT, block);
-        return helper.getBlockEntity(PLANT, type);
+        return GameTestSupport.blockEntity(helper, PLANT, type);
     }
 
-    private static ResourceHandler<ItemResource> handler(GameTestHelper helper, Direction side) {
-        ResourceHandler<ItemResource> handler = helper.getLevel().getCapability(Capabilities.Item.BLOCK, helper.absolutePos(PLANT), side);
+    private static IItemHandler handler(GameTestHelper helper, Direction side) {
+        IItemHandler handler = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, helper.absolutePos(PLANT), side);
         helper.assertTrue(handler != null, "station offers an item handler on " + side);
         return handler;
+    }
+
+    // How many of the stack a real insert into the input slot took
+    private static int put(IItemHandler handler, ItemStack stack) {
+        return stack.getCount() - handler.insertItem(0, stack, false).getCount();
+    }
+
+    // How many of the stack a simulated insert says the input slot would take; changes nothing
+    private static int offer(IItemHandler handler, ItemStack stack) {
+        return stack.getCount() - handler.insertItem(0, stack, true).getCount();
     }
 
     static void stationsOfferAnItemHandler(GameTestHelper helper) {
@@ -131,45 +139,34 @@ final class AutomationGameTests {
         helper.succeed();
     }
 
-    // Nothing changes until the transaction commits, and an aborted one leaves no trace
+    // 1.21.1's item handlers have no transactions, so this checks their counterpart: a simulated call (simulate = true) leaves
+    // no trace, and a real one loads or takes off for good
     static void stationHandlerFollowsTransactions(GameTestHelper helper) {
         helper.setBlock(GROUND, Blocks.STONE);
         RoastingPanBlockEntity pan = station(helper, ModBlocks.ROASTING_PAN.get(), RoastingPanBlockEntity.class);
-        ResourceHandler<ItemResource> handler = handler(helper, Direction.UP);
-        ItemResource green = ItemResource.of(GameTestSupport.green(1));
-        try (Transaction transaction = Transaction.openRoot()) {
-            helper.assertValueEqual(handler.insert(green, 20, transaction), 16, "one charge offered");
-            helper.assertTrue(pan.isEmpty(), "nothing poured in before the commit");
-        }
-        helper.assertTrue(pan.isEmpty(), "an aborted transaction pours nothing in");
-        try (Transaction transaction = Transaction.openRoot()) {
-            helper.assertValueEqual(handler.insert(green, 3, transaction), 3, "three offered");
-            helper.assertValueEqual(handler.insert(green, 20, transaction), 13, "the rest of the charge in the same transaction");
-            helper.assertValueEqual(handler.insert(ItemResource.of(GameTestSupport.fineCherries(1)), 1, transaction), 0, "cherries refused");
-            transaction.commit();
-        }
-        helper.assertValueEqual(pan.beans().getCount(), 16, "a full charge after the commit");
-        helper.assertTrue(handler.getResource(1).isEmpty(), "green coffee is not on offer");
-        try (Transaction transaction = Transaction.openRoot()) {
-            helper.assertValueEqual(handler.extract(1, green, 1, transaction), 0, "green coffee can't be taken out");
-            helper.assertValueEqual(handler.insert(green, 1, transaction), 0, "a full charge takes no more");
-        }
+        IItemHandler handler = handler(helper, Direction.UP);
+        ItemStack green = GameTestSupport.green(1);
+        helper.assertValueEqual(offer(handler, green.copyWithCount(20)), 16, "one charge offered");
+        helper.assertTrue(pan.isEmpty(), "nothing poured in by a simulated insert");
+        helper.assertValueEqual(put(handler, green.copyWithCount(3)), 3, "three go in");
+        helper.assertValueEqual(put(handler, green.copyWithCount(20)), 13, "the rest of the charge");
+        helper.assertValueEqual(put(handler, GameTestSupport.fineCherries(1)), 0, "cherries refused");
+        helper.assertValueEqual(pan.beans().getCount(), 16, "a full charge");
+        helper.assertTrue(handler.getStackInSlot(1).isEmpty(), "green coffee is not on offer");
+        helper.assertTrue(handler.extractItem(1, 1, false).isEmpty(), "green coffee can't be taken out");
+        helper.assertValueEqual(put(handler, green), 0, "a full charge takes no more");
+        helper.assertTrue(handler.insertItem(1, green, false) == green, "the output slot takes nothing in");
 
         RoastGameTests.roastUntil(helper, pan, RoastingPanBlock.Contents.BROWNING);
-        ItemResource offered = handler.getResource(1);
+        ItemStack offered = handler.getStackInSlot(1);
         helper.assertTrue(offered.is(ModItems.ROASTED_COFFEE.get()), "browning beans are on offer as roasted coffee");
-        try (Transaction transaction = Transaction.openRoot()) {
-            helper.assertValueEqual(handler.extract(1, offered, 5, transaction), 5, "five taken");
-        }
-        helper.assertValueEqual(pan.beans().getCount(), 16, "an aborted take leaves the charge on the pan");
+        helper.assertValueEqual(handler.extractItem(1, 5, true).getCount(), 5, "five could be taken");
+        helper.assertValueEqual(pan.beans().getCount(), 16, "a simulated take leaves the charge on the pan");
         helper.assertTrue(pan.output().isEmpty(), "and nothing in the output");
-        try (Transaction transaction = Transaction.openRoot()) {
-            helper.assertValueEqual(handler.extract(1, offered, 5, transaction), 5, "five taken");
-            transaction.commit();
-        }
+        helper.assertValueEqual(handler.extractItem(1, 5, false).getCount(), 5, "five taken");
         helper.assertTrue(pan.isEmpty(), "taking from the pan takes the whole charge off the heat");
-        helper.assertTrue(ItemStack.matches(pan.output(), offered.toStack(11)), "the rest wait in the output as one stack");
-        helper.assertValueEqual(handler.getAmountAsInt(1), 11, "and are on offer");
+        helper.assertTrue(ItemStack.matches(pan.output(), offered.copyWithCount(11)), "the rest wait in the output as one stack");
+        helper.assertValueEqual(handler.getStackInSlot(1).getCount(), 11, "and are on offer");
 
         var registries = helper.getLevel().registryAccess();
         BlockEntity loaded = BlockEntity.loadStatic(pan.getBlockPos(), pan.getBlockState(), pan.saveWithFullMetadata(registries), registries);
@@ -283,22 +280,14 @@ final class AutomationGameTests {
     // A hopper puts a filter in while the cone is empty, one at a time, and the grounds wait for it
     static void hopperLoadsAFilter(GameTestHelper helper) {
         PourOverBrewerBlockEntity brewer = station(helper, ModBlocks.POUR_OVER_BREWER.get(), PourOverBrewerBlockEntity.class);
-        ResourceHandler<ItemResource> handler = handler(helper, Direction.UP);
-        try (Transaction transaction = Transaction.openRoot()) {
-            helper.assertValueEqual(handler.insert(ItemResource.of(GameTestSupport.groundCoffee(1)), 1, transaction), 0, "no grounds before a filter");
-            transaction.commit();
-        }
-        try (Transaction transaction = Transaction.openRoot()) {
-            helper.assertValueEqual(handler.insert(ItemResource.of(new ItemStack(Items.PAPER)), 1, transaction), 1, "a filter goes in");
-            helper.assertTrue(!brewer.hasFilter(), "nothing loads before the transaction commits");
-            transaction.commit();
-        }
+        IItemHandler handler = handler(helper, Direction.UP);
+        helper.assertValueEqual(put(handler, GameTestSupport.groundCoffee(1)), 0, "no grounds before a filter");
+        helper.assertValueEqual(offer(handler, new ItemStack(Items.PAPER)), 1, "a filter would go in");
+        helper.assertTrue(!brewer.hasFilter(), "nothing loads in a simulated insert");
+        helper.assertValueEqual(put(handler, new ItemStack(Items.PAPER)), 1, "a filter goes in");
         helper.assertValueEqual(brewer.stage(), PourOverBrewerBlock.Stage.FILTER, "a filter in the cone");
-        try (Transaction transaction = Transaction.openRoot()) {
-            helper.assertValueEqual(handler.insert(ItemResource.of(new ItemStack(Items.PAPER)), 1, transaction), 0, "one filter at a time");
-            helper.assertValueEqual(handler.insert(ItemResource.of(GameTestSupport.groundCoffee(1)), 1, transaction), 1, "grounds now go in");
-            transaction.commit();
-        }
+        helper.assertValueEqual(put(handler, new ItemStack(Items.PAPER)), 0, "one filter at a time");
+        helper.assertValueEqual(put(handler, GameTestSupport.groundCoffee(1)), 1, "grounds now go in");
         helper.assertValueEqual(brewer.grounds().getCount(), 1, "a dose of grounds");
         helper.succeed();
     }
@@ -307,19 +296,10 @@ final class AutomationGameTests {
     static void stationOutputGoesToAnEmptyHand(GameTestHelper helper) {
         helper.setBlock(GROUND, Blocks.STONE);
         PourOverBrewerBlockEntity brewer = station(helper, ModBlocks.POUR_OVER_BREWER.get(), PourOverBrewerBlockEntity.class);
-        ResourceHandler<ItemResource> handler = handler(helper, Direction.UP);
-        try (Transaction transaction = Transaction.openRoot()) {
-            handler.insert(ItemResource.of(new ItemStack(Items.PAPER)), 1, transaction);
-            transaction.commit();
-        }
-        try (Transaction transaction = Transaction.openRoot()) {
-            handler.insert(ItemResource.of(GameTestSupport.groundCoffee(1)), 1, transaction);
-            transaction.commit();
-        }
-        try (Transaction transaction = Transaction.openRoot()) {
-            helper.assertValueEqual(handler.insert(ItemResource.of(GameTestSupport.waterBottle()), 1, transaction), 1, "water poured");
-            transaction.commit();
-        }
+        IItemHandler handler = handler(helper, Direction.UP);
+        put(handler, new ItemStack(Items.PAPER));
+        put(handler, GameTestSupport.groundCoffee(1));
+        helper.assertValueEqual(put(handler, GameTestSupport.waterBottle()), 1, "water poured");
         helper.assertTrue(brewer.output().is(Items.GLASS_BOTTLE), "the empty bottle waits in the output");
         helper.useBlock(PLANT, helper.makeMockPlayer(GameType.SURVIVAL));
         helper.assertTrue(brewer.output().isEmpty(), "an empty hand took it");
@@ -334,7 +314,7 @@ final class AutomationGameTests {
     private static CoffeePlantBlockEntity maturePlant(GameTestHelper helper, BlockPos pos, GrowthStage stage) {
         helper.setBlock(pos.below(), Blocks.FARMLAND);
         helper.setBlock(pos, ModBlocks.ARABICA_PLANT.get());
-        CoffeePlantBlockEntity plant = helper.getBlockEntity(pos, CoffeePlantBlockEntity.class);
+        CoffeePlantBlockEntity plant = GameTestSupport.blockEntity(helper, pos, CoffeePlantBlockEntity.class);
         plant.plant().stage = stage;
         return plant;
     }
@@ -377,17 +357,17 @@ final class AutomationGameTests {
         // Stations above the farm, each kept busy: a full rack, a charge over a campfire and a brew draining through
         BlockPos rackAt = new BlockPos(0, 6, 0);
         helper.setBlock(rackAt, ModBlocks.DRYING_RACK.get());
-        DryingRackBlockEntity rack = helper.getBlockEntity(rackAt, DryingRackBlockEntity.class);
+        DryingRackBlockEntity rack = GameTestSupport.blockEntity(helper, rackAt, DryingRackBlockEntity.class);
         for (int lot = 0; lot < DryingRackBlockEntity.SLOTS; lot++) {
             rack.add(GameTestSupport.fineCherries(16));
         }
         BlockPos panAt = new BlockPos(2, 6, 2);
         helper.setBlock(panAt.below(), Blocks.CAMPFIRE);
         helper.setBlock(panAt, ModBlocks.ROASTING_PAN.get());
-        RoastingPanBlockEntity pan = helper.getBlockEntity(panAt, RoastingPanBlockEntity.class);
+        RoastingPanBlockEntity pan = GameTestSupport.blockEntity(helper, panAt, RoastingPanBlockEntity.class);
         BlockPos brewerAt = new BlockPos(0, 6, 2);
         helper.setBlock(brewerAt, ModBlocks.POUR_OVER_BREWER.get());
-        PourOverBrewerBlockEntity brewer = helper.getBlockEntity(brewerAt, PourOverBrewerBlockEntity.class);
+        PourOverBrewerBlockEntity brewer = GameTestSupport.blockEntity(helper, brewerAt, PourOverBrewerBlockEntity.class);
 
         double rackMicros = time(STATION_TICKS, () -> rack.tick(level, rack.getBlockPos()));
         double panMicros = time(STATION_TICKS, () -> {

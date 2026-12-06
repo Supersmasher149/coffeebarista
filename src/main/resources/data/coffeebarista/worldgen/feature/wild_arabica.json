@@ -1,9 +1,14 @@
 {
   "type": "minecraft:simple_block",
-  "to_place": {
-    "id": "coffeebarista:arabica_plant",
-    "properties": {
-      "stage": "mature"
+  "config": {
+    "to_place": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "coffeebarista:arabica_plant",
+        "Properties": {
+          "stage": "mature"
+        }
+      }
     }
   }
 }

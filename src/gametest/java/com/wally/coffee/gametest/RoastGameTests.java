@@ -65,7 +65,7 @@ final class RoastGameTests {
     static RoastingPanBlockEntity pan(GameTestHelper helper, BlockState below) {
         helper.setBlock(GROUND, below);
         helper.setBlock(PLANT, ModBlocks.ROASTING_PAN.get());
-        return helper.getBlockEntity(PLANT, RoastingPanBlockEntity.class);
+        return GameTestSupport.blockEntity(helper, PLANT, RoastingPanBlockEntity.class);
     }
 
     static RoastingPanBlock.Contents panShows(GameTestHelper helper) {
@@ -253,7 +253,7 @@ final class RoastGameTests {
         ItemStack iron = new ItemStack(Items.IRON_INGOT);
         CraftingInput input = CraftingInput.of(3, 2, List.of(iron, ItemStack.EMPTY, iron, iron, iron, new ItemStack(Items.STICK)));
         var recipe = helper.getLevel().getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel());
-        helper.assertTrue(recipe.orElseThrow().value().assemble(input).is(ModItems.ROASTING_PAN.get()), "crafts a roasting pan");
+        helper.assertTrue(recipe.orElseThrow().value().assemble(input, helper.getLevel().registryAccess()).is(ModItems.ROASTING_PAN.get()), "crafts a roasting pan");
         helper.succeed();
     }
 }

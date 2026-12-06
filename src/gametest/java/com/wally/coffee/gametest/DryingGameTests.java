@@ -45,7 +45,7 @@ final class DryingGameTests {
     static DryingRackBlockEntity rack(GameTestHelper helper) {
         helper.setBlock(GROUND, Blocks.STONE);
         helper.setBlock(PLANT, ModBlocks.DRYING_RACK.get());
-        return helper.getBlockEntity(PLANT, DryingRackBlockEntity.class);
+        return GameTestSupport.blockEntity(helper, PLANT, DryingRackBlockEntity.class);
     }
 
     static DryingRackBlock.Contents shown(GameTestHelper helper) {
@@ -153,7 +153,7 @@ final class DryingGameTests {
         ItemStack dried = rack.take(false).orElseThrow();
         CraftingInput input = CraftingInput.of(1, 1, List.of(dried));
         var recipes = helper.getLevel().getServer().getRecipeManager();
-        ItemStack green = recipes.getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel()).orElseThrow().value().assemble(input);
+        ItemStack green = recipes.getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel()).orElseThrow().value().assemble(input, helper.getLevel().registryAccess());
         helper.assertTrue(green.is(ModItems.GREEN_COFFEE.get()) && green.getCount() == 2, "two green coffee");
         helper.assertValueEqual(green.get(ModDataComponents.BATCH.get()), dried.get(ModDataComponents.BATCH.get()), "batch carried over");
         helper.assertTrue(!green.has(ModDataComponents.DRYING.get()), "drying history left behind");
@@ -170,7 +170,7 @@ final class DryingGameTests {
         ItemStack plank = new ItemStack(Items.OAK_PLANKS);
         CraftingInput input = CraftingInput.of(3, 3, List.of(stick, stick, stick, plank, plank, plank, stick, ItemStack.EMPTY, stick));
         var recipe = helper.getLevel().getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel());
-        helper.assertTrue(recipe.orElseThrow().value().assemble(input).is(ModItems.DRYING_RACK.get()), "crafts a drying rack");
+        helper.assertTrue(recipe.orElseThrow().value().assemble(input, helper.getLevel().registryAccess()).is(ModItems.DRYING_RACK.get()), "crafts a drying rack");
         helper.succeed();
     }
 }
