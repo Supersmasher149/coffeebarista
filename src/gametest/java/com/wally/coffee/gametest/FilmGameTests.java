@@ -55,10 +55,14 @@ import net.minecraft.world.phys.Vec3;
 final class FilmGameTests {
     private static final List<String> FUNCTIONS = List.of("setup", "roast", "rain", "loupe", "robusta", "cafe", "reset");
     // A scene clears 19 x 14 x 21 blocks from 4 behind where it is run, so this keeps the test's own block (just behind
-    // the test's corner) standing. The test runs in a batch of its own (CoffeeGameTests.ALONE), so no other test is near.
+    // the test's corner) standing. The test runs in a batch of its own (GameTestSupport.ALONE), so no other test is near.
     private static final BlockPos SCENE = new BlockPos(0, 0, 6);
 
     private FilmGameTests() {}
+
+    static void addTests() {
+        GameTestSupport.test("film_functions_build_their_scenes", FilmGameTests::filmFunctionsBuildTheirScenes);
+    }
 
     static void filmFunctionsBuildTheirScenes(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
@@ -173,7 +177,7 @@ final class FilmGameTests {
                             if (!stack.isEmpty()) {
                                 items.add(stack.getItem());
                                 boolean processed = !stack.is(ModItems.ARABICA_CHERRIES.get()) && !stack.is(ModItems.COFFEE_CUP.get())
-                                        && !stack.is(net.minecraft.world.item.Items.POTION);
+                                        && !stack.is(net.minecraft.world.item.Items.POTION) && !stack.is(net.minecraft.world.item.Items.PAPER);
                                 helper.assertTrue(!processed || stack.has(ModDataComponents.BATCH.get()), stack + " in the chest carries a batch");
                             }
                         }

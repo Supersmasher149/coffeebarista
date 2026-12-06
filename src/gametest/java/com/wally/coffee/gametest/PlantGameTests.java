@@ -1,0 +1,200 @@
+package com.wally.coffee.gametest;
+
+import java.util.List;
+import com.wally.coffee.batch.CoffeeBatches;
+import com.wally.coffee.plant.CoffeePlantBlock;
+import com.wally.coffee.plant.CoffeePlantBlockEntity;
+import com.wally.coffee.registry.ModBlocks;
+import com.wally.coffee.registry.ModDataComponents;
+import com.wally.coffee.registry.ModItems;
+import com.wally.coffee.sim.batch.CoffeeBatch;
+import com.wally.coffee.sim.plant.FruitGrade;
+import com.wally.coffee.sim.plant.Genetics;
+import com.wally.coffee.sim.plant.GrowthStage;
+import com.wally.coffee.sim.plant.Species;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+
+import static com.wally.coffee.gametest.GameTestSupport.*;
+import static com.wally.coffee.gametest.DryingGameTests.*;
+import static com.wally.coffee.gametest.RoastGameTests.*;
+import static com.wally.coffee.gametest.GrindGameTests.*;
+import static com.wally.coffee.gametest.BrewGameTests.*;
+import static com.wally.coffee.gametest.DrinkGameTests.*;
+import static com.wally.coffee.gametest.AdvancementGameTests.*;
+
+// Coffee plants: planting, growing, harvesting, pulping and wild beans
+final class PlantGameTests {
+    private PlantGameTests() {}
+
+    static void addTests() {
+        test("planting_keeps_genetics", PlantGameTests::plantingKeepsGenetics);
+        test("random_ticks_grow_the_plant", PlantGameTests::randomTicksGrowThePlant);
+        test("harvest_returns_to_mature", PlantGameTests::harvestReturnsToMature);
+        test("loupe_does_not_harvest", PlantGameTests::loupeDoesNotHarvest);
+        test("breaking_drops_bean_with_genetics", PlantGameTests::breakingDropsBeanWithGenetics);
+        test("pulping_keeps_genetics", PlantGameTests::pulpingKeepsGenetics);
+        test("cherries_start_a_batch", PlantGameTests::cherriesStartABatch);
+        test("planting_stock_stays_apart_from_green_coffee", PlantGameTests::plantingStockStaysApartFromGreenCoffee);
+        test("wild_arabica_provides_starter_beans",
+                helper -> wildCoffeeProvidesStarterBeans(helper, Species.ARABICA, ModItems.ARABICA_BEANS.get()));
+        test("wild_robusta_provides_starter_beans",
+                helper -> wildCoffeeProvidesStarterBeans(helper, Species.ROBUSTA, ModItems.ROBUSTA_BEANS.get()));
+    }
+
+    static CoffeePlantBlockEntity plant(GameTestHelper helper) {
+        helper.setBlock(GROUND, Blocks.DIRT);
+        helper.setBlock(PLANT, ModBlocks.ARABICA_PLANT.get());
+        return helper.getBlockEntity(PLANT, CoffeePlantBlockEntity.class);
+    }
+
+    static CoffeePlantBlockEntity ripePlant(GameTestHelper helper) {
+        CoffeePlantBlockEntity entity = plant(helper);
+        entity.setGenetics(STOCK);
+        entity.plant().stage = GrowthStage.RIPE;
+        entity.plant().pollination = 1;
+        CoffeePlantBlock.update(helper.getLevel(), helper.absolutePos(PLANT), entity);
+        return entity;
+    }
+
+    private static void plantingKeepsGenetics(GameTestHelper helper) {
+        helper.setBlock(GROUND, Blocks.DIRT);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        ItemStack beans = new ItemStack(ModItems.ARABICA_BEANS.get());
+        beans.set(ModDataComponents.GENETICS.get(), STOCK);
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, beans);
+        helper.placeAt(player, beans, GROUND, Direction.UP);
+        helper.assertValueEqual(helper.getBlockEntity(PLANT, CoffeePlantBlockEntity.class).genetics(), STOCK, "planted genetics");
+        helper.assertValueEqual(new ItemStack(ModItems.ARABICA_BEANS.get()).get(ModDataComponents.GENETICS.get()),
+                Genetics.defaults(Species.ARABICA), "genetics of fresh beans");
+        helper.succeed();
+    }
+
+    private static void randomTicksGrowThePlant(GameTestHelper helper) {
+        plant(helper);
+        BlockPos absolute = helper.absolutePos(PLANT);
+        for (int i = 0; i < 100; i++) {
+            BlockState state = helper.getLevel().getBlockState(absolute);
+            state.randomTick(helper.getLevel(), absolute, helper.getLevel().getRandom());
+        }
+        BlockState grown = helper.getLevel().getBlockState(absolute);
+        helper.assertTrue(grown.getValue(CoffeePlantBlock.STAGE) != CoffeePlantBlock.Stage.SEED, "left the seed stage");
+        helper.succeed();
+    }
+
+    private static void harvestReturnsToMature(GameTestHelper helper) {
+        CoffeePlantBlockEntity entity = ripePlant(helper);
+        helper.useBlock(PLANT, helper.makeMockPlayer(GameType.SURVIVAL));
+        helper.assertValueEqual(entity.plant().stage, GrowthStage.MATURE, "stage after picking");
+        ItemStack cherries = drops(helper).stream().filter(s -> s.is(ModItems.ARABICA_CHERRIES.get())).findFirst().orElse(ItemStack.EMPTY);
+        helper.assertTrue(!cherries.isEmpty(), "cherries dropped");
+        helper.assertTrue(cherries.has(ModDataComponents.GENETICS.get()), "cherries carry genetics");
+        helper.assertTrue(cherries.has(ModDataComponents.FRUIT_QUALITY.get()), "cherries carry a grade");
+        helper.succeed();
+    }
+
+    private static void loupeDoesNotHarvest(GameTestHelper helper) {
+        CoffeePlantBlockEntity entity = ripePlant(helper);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(ModItems.COFFEE_LOUPE.get()));
+        helper.useBlock(PLANT, player);
+        helper.assertValueEqual(entity.plant().stage, GrowthStage.RIPE, "stage after inspecting");
+        helper.succeed();
+    }
+
+    private static void breakingDropsBeanWithGenetics(GameTestHelper helper) {
+        ripePlant(helper);
+        helper.getLevel().destroyBlock(helper.absolutePos(PLANT), true);
+        helper.assertTrue(drops(helper).stream().anyMatch(s -> s.is(ModItems.ARABICA_BEANS.get())
+                && STOCK.equals(s.get(ModDataComponents.GENETICS.get()))), "dropped a bean with the plant's genetics");
+        helper.succeed();
+    }
+
+    private static void pulpingKeepsGenetics(GameTestHelper helper) {
+        ItemStack cherry = new ItemStack(ModItems.ARABICA_CHERRIES.get());
+        cherry.set(ModDataComponents.GENETICS.get(), STOCK);
+        cherry.set(ModDataComponents.FRUIT_QUALITY.get(), FruitGrade.FINE);
+        CraftingInput input = CraftingInput.of(2, 1, List.of(cherry, new ItemStack(Items.WATER_BUCKET)));
+        var recipe = helper.getLevel().getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel());
+        helper.assertTrue(recipe.isPresent(), "pulping recipe loaded");
+        ItemStack beans = recipe.orElseThrow().value().assemble(input);
+        helper.assertTrue(beans.is(ModItems.ARABICA_BEANS.get()) && beans.getCount() == 2, "makes two beans");
+        helper.assertValueEqual(beans.get(ModDataComponents.GENETICS.get()), STOCK, "bean genetics");
+        helper.succeed();
+    }
+
+    private static void cherriesStartABatch(GameTestHelper helper) {
+        ripePlant(helper);
+        helper.useBlock(PLANT, helper.makeMockPlayer(GameType.SURVIVAL));
+        ItemStack cherries = drops(helper).stream().filter(s -> s.is(ModItems.ARABICA_CHERRIES.get())).findFirst().orElseThrow();
+        helper.assertTrue(!cherries.has(ModDataComponents.BATCH.get()), "picked cherries carry no batch until processed");
+        CoffeeBatch batch = CoffeeBatches.fromCherries(cherries).orElseThrow();
+        helper.assertValueEqual(batch, CoffeeBatch.fromCherries(Species.ARABICA, cherries.get(ModDataComponents.FRUIT_QUALITY.get())),
+                "batch from picked cherries");
+
+        helper.assertValueEqual(CoffeeBatches.fromCherries(new ItemStack(ModItems.ROBUSTA_CHERRIES.get())).orElseThrow(),
+                CoffeeBatch.fromCherries(Species.ROBUSTA, FruitGrade.STANDARD), "ungraded cherries count as standard");
+        helper.assertTrue(CoffeeBatches.fromCherries(new ItemStack(ModItems.ARABICA_BEANS.get())).isEmpty(), "beans are not cherries");
+        helper.succeed();
+    }
+
+    private static void plantingStockStaysApartFromGreenCoffee(GameTestHelper helper) {
+        helper.assertTrue(!(ModItems.GREEN_COFFEE.get() instanceof BlockItem), "green coffee is not plantable");
+        helper.assertTrue(!new ItemStack(ModItems.ARABICA_BEANS.get()).has(ModDataComponents.BATCH.get()), "fresh beans carry no batch");
+
+        ItemStack cherry = new ItemStack(ModItems.ARABICA_CHERRIES.get());
+        cherry.set(ModDataComponents.GENETICS.get(), STOCK);
+        cherry.set(ModDataComponents.FRUIT_QUALITY.get(), FruitGrade.FINE);
+        CraftingInput input = CraftingInput.of(2, 1, List.of(cherry, new ItemStack(Items.WATER_BUCKET)));
+        ItemStack beans = helper.getLevel().getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel())
+                .orElseThrow().value().assemble(input);
+        helper.assertTrue(!beans.has(ModDataComponents.BATCH.get()), "pulped beans carry no batch");
+
+        helper.setBlock(GROUND, Blocks.DIRT);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        ItemStack green = greenCoffee(BATCH);
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, green);
+        helper.placeAt(player, green, GROUND, Direction.UP);
+        helper.assertBlockNotPresent(ModBlocks.ARABICA_PLANT.get(), PLANT);
+        helper.assertBlockNotPresent(ModBlocks.ROBUSTA_PLANT.get(), PLANT);
+        helper.assertValueEqual(player.getMainHandItem().getCount(), 5, "green coffee kept");
+        helper.succeed();
+    }
+
+    private static void wildCoffeeProvidesStarterBeans(GameTestHelper helper, Species species, Item beans) {
+        var level = helper.getLevel();
+        var featureKey = ResourceKey.create(Registries.FEATURE, id("wild_" + species.id()));
+        var feature = level.registryAccess().lookupOrThrow(Registries.FEATURE).getOrThrow(featureKey).value();
+        var generator = level.getChunkSource().getGenerator();
+        BlockPos pos = helper.absolutePos(PLANT);
+
+        helper.setBlock(GROUND, Blocks.SAND);
+        helper.assertTrue(!feature.place(level, generator, level.getRandom(), pos), "wild coffee rejects sand");
+
+        helper.setBlock(GROUND, Blocks.GRASS_BLOCK);
+        helper.assertTrue(feature.place(level, generator, level.getRandom(), pos), "wild coffee grows on grass blocks");
+        CoffeePlantBlockEntity entity = helper.getBlockEntity(PLANT, CoffeePlantBlockEntity.class);
+        helper.assertValueEqual(level.getBlockState(pos).getValue(CoffeePlantBlock.STAGE),
+                CoffeePlantBlock.Stage.MATURE, "visible wild stage");
+        helper.assertValueEqual(entity.plant().stage, GrowthStage.MATURE, "wild growth stage");
+        helper.assertValueEqual(entity.genetics().species(), species, "wild species");
+
+        level.destroyBlock(pos, true);
+        helper.assertTrue(drops(helper).stream().anyMatch(stack -> stack.is(beans)
+                && entity.genetics().equals(stack.get(ModDataComponents.GENETICS.get()))), "wild shrub drops beans with its genetics");
+        helper.succeed();
+    }
+}
