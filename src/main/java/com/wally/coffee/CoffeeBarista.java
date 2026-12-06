@@ -32,6 +32,6 @@ public class CoffeeBarista {
         ModTriggers.register(modEventBus);
         ModCreativeTabs.register(modEventBus);
 
-        modContainer.registerConfig(ModConfig.Type.LOCAL, Config.SPEC);
+        modContainer.registerConfig(Config.TYPE, Config.SPEC);
     }
 }
