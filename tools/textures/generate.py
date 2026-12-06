@@ -18,7 +18,7 @@ DEFAULT_OUT = os.path.join(HERE, "..", "..", "src", "main", "resources", "assets
 
 
 # Drawn with partial transparency; the game puts a block with such a texture in its translucent layer
-TRANSLUCENT = {"block/carafe_glass"}
+TRANSLUCENT = {"block/carafe_glass", "block/carafe_frost"}
 
 
 def textures():

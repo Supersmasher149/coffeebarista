@@ -13,7 +13,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "textures"))
-from brewer import PROFILE  # noqa: E402
+from brewer import PROFILE, CONE_STEPS  # noqa: E402
 
 DEFAULT_OUT = os.path.join(HERE, "..", "..", "src", "main", "resources", "assets", "coffeebarista", "models", "block")
 SIDES = ("north", "south", "east", "west")
@@ -40,7 +40,9 @@ def model(textures, elements, particle):
 
 
 def carafe():
-    elements = [centred(half, y, y + 1, "glass", SIDES) for y, half in enumerate(PROFILE)]
+    elements = [centred(half, y, y + 1, "glass", SIDES) for y, half in enumerate(PROFILE[:CONE_STEPS[0][0]])]
+    # The cone: three wide frosted steps, with no rows of outline to look through
+    elements += [centred(half, lo, hi, "frost", SIDES) for lo, hi, half in CONE_STEPS]
     # The wooden collar at the waist in two halves with a leather tie between them, and the tie's loose end
     elements.append(centred(2.5, 6, 7, "wood"))
     elements.append(centred(2.75, 7, 8, "leather"))
@@ -48,19 +50,21 @@ def carafe():
     elements.append(box(7.25, 5.5, 10.75, 8.75, 7.75, 11.0, "leather", ("north", "south", "east", "west", "up")))
     # The pouring spout: a small beak of rim glass on the north side of the cone
     elements.append(box(6.5, 14, 2.5, 9.5, 15, 3, "glass", ("north", "east", "west", "up"), uv={"north": [6.5, 1, 9.5, 2], "up": [6.5, 1, 9.5, 1.5]}))
-    return {"parent": "minecraft:block/block", **model({"glass": NS + "carafe_glass", "wood": NS + "carafe_wood", "leather": NS + "carafe_leather"},
+    return {"parent": "minecraft:block/block", **model({"glass": NS + "carafe_glass", "frost": NS + "carafe_frost", "wood": NS + "carafe_wood", "leather": NS + "carafe_leather"},
                                                          elements, NS + "carafe_wood")}
 
 
 def filter_paper():
-    elements = [centred(1.5, 9.6, 10, "paper")]  # where the folds meet, in the point of the cone
-    for y in range(10, 15):
-        half = PROFILE[y] - 0.5
-        top = y + 1 if y < 14 else 14.9
-        elements.append(box(8 - half, y, 8 - half, 8 + half, top, 8 - half + 0.5, "paper"))
-        elements.append(box(8 - half, y, 8 + half - 0.5, 8 + half, top, 8 + half, "paper"))
-        elements.append(box(8 - half, y, 8 - half + 0.5, 8 - half + 0.5, top, 8 + half - 0.5, "paper"))
-        elements.append(box(8 + half - 0.5, y, 8 - half + 0.5, 8 + half, top, 8 + half - 0.5, "paper"))
+    elements = [centred(1.5, 9.4, 9.8, "paper")]  # where the folds meet, in the point of the cone
+    # Three steps that fill the cone, a hair inside the frosted glass
+    for lo, hi, half in CONE_STEPS:
+        lo = max(lo, 9.8)
+        hi = min(hi, 14.9)
+        half -= 0.25
+        elements.append(box(8 - half, lo, 8 - half, 8 + half, hi, 8 - half + 0.5, "paper"))
+        elements.append(box(8 - half, lo, 8 + half - 0.5, 8 + half, hi, 8 + half, "paper"))
+        elements.append(box(8 - half, lo, 8 - half + 0.5, 8 - half + 0.5, hi, 8 + half - 0.5, "paper"))
+        elements.append(box(8 + half - 0.5, lo, 8 - half + 0.5, 8 + half, hi, 8 + half - 0.5, "paper"))
     # The flap on the spout side, standing up a little and leaning out over the spout
     elements.append(box(6, 14.2, 3.4, 10, 15.9, 3.9, "paper", rotation={"origin": [8, 14.2, 3.6], "axis": "x", "angle": -22.5}))
     return model({"paper": NS + "brew_filter"}, elements, NS + "brew_filter")

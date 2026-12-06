@@ -44,6 +44,25 @@ def glass():
     return img
 
 
+# The cone is frosted and drawn in three wide steps, so it reads as one calm shape around the paper
+CONE_STEPS = [(9, 11, 3), (11, 13, 4), (13, 15, 5)]  # (from y, to y, half-width)
+FROST = (222, 240, 246, 150)
+FROST_EDGE = (200, 228, 238, 235)
+
+
+def frost():
+    img = blank()
+    for lo, hi, half in CONE_STEPS:
+        for y in range(lo, hi):
+            for x in range(8 - half, 8 + half):
+                put(img, x, 15 - y, FROST if h(x, y, 5) > 12 else (236, 248, 252, 170))
+            put(img, 8 - half, 15 - y, FROST_EDGE)
+            put(img, 7 + half, 15 - y, FROST_EDGE)
+    for x in range(3, 13):  # the rim
+        put(img, x, 1, FROST_EDGE)
+    return img
+
+
 WOOD = [(150, 112, 68), (176, 138, 88), (196, 160, 106), (118, 84, 50)]
 
 
@@ -104,6 +123,7 @@ def dry_grounds():
 def all_textures():
     return {
         "block/carafe_glass": glass(),
+        "block/carafe_frost": frost(),
         "block/carafe_wood": wood(),
         "block/carafe_leather": leather(),
         "block/brew_filter": paper(),

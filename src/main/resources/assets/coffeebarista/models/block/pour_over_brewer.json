@@ -2,6 +2,7 @@
   "parent": "minecraft:block/block",
   "textures": {
     "glass": "coffeebarista:block/carafe_glass",
+    "frost": "coffeebarista:block/carafe_frost",
     "wood": "coffeebarista:block/carafe_wood",
     "leather": "coffeebarista:block/carafe_leather",
     "particle": "coffeebarista:block/carafe_wood"
@@ -249,47 +250,21 @@
       ],
       "to": [
         11,
-        10,
-        11
-      ],
-      "faces": {
-        "north": {
-          "texture": "#glass"
-        },
-        "south": {
-          "texture": "#glass"
-        },
-        "east": {
-          "texture": "#glass"
-        },
-        "west": {
-          "texture": "#glass"
-        }
-      }
-    },
-    {
-      "from": [
-        5,
-        10,
-        5
-      ],
-      "to": [
-        11,
         11,
         11
       ],
       "faces": {
         "north": {
-          "texture": "#glass"
+          "texture": "#frost"
         },
         "south": {
-          "texture": "#glass"
+          "texture": "#frost"
         },
         "east": {
-          "texture": "#glass"
+          "texture": "#frost"
         },
         "west": {
-          "texture": "#glass"
+          "texture": "#frost"
         }
       }
     },
@@ -301,47 +276,21 @@
       ],
       "to": [
         12,
-        12,
-        12
-      ],
-      "faces": {
-        "north": {
-          "texture": "#glass"
-        },
-        "south": {
-          "texture": "#glass"
-        },
-        "east": {
-          "texture": "#glass"
-        },
-        "west": {
-          "texture": "#glass"
-        }
-      }
-    },
-    {
-      "from": [
-        4,
-        12,
-        4
-      ],
-      "to": [
-        12,
         13,
         12
       ],
       "faces": {
         "north": {
-          "texture": "#glass"
+          "texture": "#frost"
         },
         "south": {
-          "texture": "#glass"
+          "texture": "#frost"
         },
         "east": {
-          "texture": "#glass"
+          "texture": "#frost"
         },
         "west": {
-          "texture": "#glass"
+          "texture": "#frost"
         }
       }
     },
@@ -349,32 +298,6 @@
       "from": [
         3,
         13,
-        3
-      ],
-      "to": [
-        13,
-        14,
-        13
-      ],
-      "faces": {
-        "north": {
-          "texture": "#glass"
-        },
-        "south": {
-          "texture": "#glass"
-        },
-        "east": {
-          "texture": "#glass"
-        },
-        "west": {
-          "texture": "#glass"
-        }
-      }
-    },
-    {
-      "from": [
-        3,
-        14,
         3
       ],
       "to": [
@@ -384,16 +307,16 @@
       ],
       "faces": {
         "north": {
-          "texture": "#glass"
+          "texture": "#frost"
         },
         "south": {
-          "texture": "#glass"
+          "texture": "#frost"
         },
         "east": {
-          "texture": "#glass"
+          "texture": "#frost"
         },
         "west": {
-          "texture": "#glass"
+          "texture": "#frost"
         }
       }
     },
