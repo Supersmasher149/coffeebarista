@@ -12,7 +12,7 @@ import com.wally.coffee.sim.roast.Roast;
  * and what that tastes like. Computed from the brew (dose, water, contact time), the grind (size and how even it is),
  * the roast and the species.
  *
- * <p>Model: contact time, measured against what's usual for a brew of its size ({@link PourOver#brewScale}) and
+ * <p>Model: contact time, measured against what's usual for a brew of its size ({@link Brew#scale}) and
  * sped up by a finer grind and a more soluble roast, gives an extraction progress. Yield
  * approaches a ceiling as progress grows. An uneven grind splits into fines that over-extract and boulders that
  * under-extract, and the cup's yield is the weighted mix. Strength is the yield spread through the brew's water.
@@ -71,7 +71,7 @@ public record Extraction(double yield, double strength, Flavour flavour) {
         Grind grind = cup.grind().orElseThrow(() -> new IllegalArgumentException("only ground coffee has an extraction"));
         Roast roast = cup.roast().orElseThrow(() -> new IllegalArgumentException("only roasted coffee has an extraction"));
         // Contact time counts against what's usual for a brew of this size, since a bigger brew drains for longer
-        double reference = REFERENCE_SECONDS * PourOver.brewScale(brew.dose(), brew.water());
+        double reference = REFERENCE_SECONDS * brew.scale();
         double progress = brew.seconds() / reference * sizeSpeed(grind) * roastSpeed(roast);
         double even = grind.consistency() / Grind.MAX_CONSISTENCY;
         double uneven = 1 - even;

@@ -159,7 +159,7 @@ class CoffeeBatchTest {
             .withMoisture(1.6)
             .withRoast(new Roast(RoastOutcome.MEDIUM, RoastDefect.NONE, 1.42))
             .withGrind(new Grind(GrindSize.MEDIUM, 76))
-            .withBrew(new Brew(30, 500, 260))
+            .withBrew(new Brew(30, 500, 260, 0.75))
             .withExtraction(new Extraction(21.5, 1.3, Flavour.BALANCED))
             .adjustQuality(-4);
 
