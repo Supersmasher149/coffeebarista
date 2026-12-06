@@ -24,7 +24,7 @@ import com.wally.coffee.sim.roast.RoastOutcome;
 /**
  * Pins {@link Extraction} to the numbers it gave when it asked {@link PourOver} for its reference time, across doses,
  * waters, contact times, grinds, roasts and species. The golden file was written from that version; a change to the
- * extraction maths (rather than to where it gets its scale) fails here.
+ * extraction maths (rather than to where it gets its scale) fails here. Numbers are compared to a tolerance of 1e-9.
  */
 class ExtractionPinTest {
     private static final double[] DOSES = {15, 30, 45, 60};
@@ -78,6 +78,26 @@ class ExtractionPinTest {
         try (InputStream in = ExtractionPinTest.class.getResourceAsStream("/brew/extraction_golden.txt")) {
             golden = new String(in.readAllBytes(), StandardCharsets.UTF_8).lines().toList();
         }
-        assertEquals(golden, lines());
+        List<String> now = lines();
+        assertEquals(golden.size(), now.size(), "number of cases");
+        for (int i = 0; i < golden.size(); i++) {
+            assertLine(golden.get(i), now.get(i));
+        }
+    }
+
+    // The last digits of a double depend on the JVM and CPU (Math.pow and Math.exp are intrinsics), so numbers are
+    // compared to a tolerance far below anything the game can show; the case and the flavour must match exactly.
+    private static void assertLine(String golden, String now) {
+        String[] g = golden.split(" -> ");
+        String[] n = now.split(" -> ");
+        assertEquals(g[0], n[0], "case");
+        String[] gv = g[1].split(" ");
+        String[] nv = n[1].split(" ");
+        assertEquals(gv[2], nv[2], "flavour for " + g[0]);
+        for (int k : new int[] {0, 1, 3}) {
+            double expected = Double.parseDouble(gv[k]);
+            assertEquals(expected, Double.parseDouble(nv[k]), Math.max(1e-9, Math.abs(expected) * 1e-9),
+                    "value " + k + " for " + g[0]);
+        }
     }
 }
