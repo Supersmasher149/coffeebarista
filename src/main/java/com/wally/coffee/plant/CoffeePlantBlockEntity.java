@@ -1,4 +1,4 @@
-package com.wally.coffee.block;
+package com.wally.coffee.plant;
 
 import com.wally.coffee.plant.PlantCodecs;
 import com.wally.coffee.registry.ModBlockEntities;

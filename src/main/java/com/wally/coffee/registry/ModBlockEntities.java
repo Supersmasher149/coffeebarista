@@ -4,12 +4,12 @@ import java.util.List;
 import java.util.function.Supplier;
 
 import com.wally.coffee.CoffeeBarista;
-import com.wally.coffee.block.CoffeePlantBlockEntity;
-import com.wally.coffee.block.DryingRackBlockEntity;
-import com.wally.coffee.block.HandGrinderBlockEntity;
-import com.wally.coffee.block.PourOverBrewerBlockEntity;
-import com.wally.coffee.block.RoastingPanBlockEntity;
-import com.wally.coffee.block.StationBlockEntity;
+import com.wally.coffee.plant.CoffeePlantBlockEntity;
+import com.wally.coffee.drying.DryingRackBlockEntity;
+import com.wally.coffee.grind.HandGrinderBlockEntity;
+import com.wally.coffee.brew.PourOverBrewerBlockEntity;
+import com.wally.coffee.roast.RoastingPanBlockEntity;
+import com.wally.coffee.station.StationBlockEntity;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;

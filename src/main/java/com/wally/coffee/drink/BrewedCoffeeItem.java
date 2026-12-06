@@ -1,4 +1,4 @@
-package com.wally.coffee.item;
+package com.wally.coffee.drink;
 
 import com.wally.coffee.registry.ModDataComponents;
 import com.wally.coffee.sim.batch.CoffeeBatch;

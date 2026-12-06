@@ -1,4 +1,4 @@
-package com.wally.coffee.block;
+package com.wally.coffee.station;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -80,7 +80,7 @@ public abstract class StationBlockEntity<C extends Comparable<C>> extends BlockE
         return this.output.copy();
     }
 
-    ItemStack outputStack() {
+    protected ItemStack outputStack() {
         return this.output;
     }
 

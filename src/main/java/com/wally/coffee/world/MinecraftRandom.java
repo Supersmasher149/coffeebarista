@@ -1,11 +1,11 @@
-package com.wally.coffee.block;
+package com.wally.coffee.world;
 
 import java.util.random.RandomGenerator;
 
 import net.minecraft.util.RandomSource;
 
 // Forward each draw to the game's existing random source without changing the sequence it consumes.
-record MinecraftRandom(RandomSource source) implements RandomGenerator {
+public record MinecraftRandom(RandomSource source) implements RandomGenerator {
     @Override
     public long nextLong() {
         return this.source.nextLong();

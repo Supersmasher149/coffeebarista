@@ -1,4 +1,4 @@
-package com.wally.coffee.block;
+package com.wally.coffee.station;
 
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;

@@ -1,11 +1,11 @@
 package com.wally.coffee.registry;
 
 import com.wally.coffee.CoffeeBarista;
-import com.wally.coffee.block.CoffeePlantBlock;
-import com.wally.coffee.block.DryingRackBlock;
-import com.wally.coffee.block.HandGrinderBlock;
-import com.wally.coffee.block.PourOverBrewerBlock;
-import com.wally.coffee.block.RoastingPanBlock;
+import com.wally.coffee.plant.CoffeePlantBlock;
+import com.wally.coffee.drying.DryingRackBlock;
+import com.wally.coffee.grind.HandGrinderBlock;
+import com.wally.coffee.brew.PourOverBrewerBlock;
+import com.wally.coffee.roast.RoastingPanBlock;
 import com.wally.coffee.sim.plant.Species;
 
 import net.minecraft.world.level.block.SoundType;

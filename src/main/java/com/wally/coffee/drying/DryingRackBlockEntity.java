@@ -1,5 +1,7 @@
-package com.wally.coffee.block;
+package com.wally.coffee.drying;
 
+import com.wally.coffee.station.StationBlockEntity;
+import com.wally.coffee.world.EnvironmentSampler;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
