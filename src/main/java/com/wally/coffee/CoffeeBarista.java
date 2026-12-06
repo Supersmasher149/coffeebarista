@@ -3,7 +3,6 @@ package com.wally.coffee;
 import org.slf4j.Logger;
 
 import com.mojang.logging.LogUtils;
-import com.wally.coffee.gametest.CoffeeGameTests;
 import com.wally.coffee.registry.ModBlockEntities;
 import com.wally.coffee.registry.ModBlocks;
 import com.wally.coffee.registry.ModCreativeTabs;
@@ -24,7 +23,7 @@ public class CoffeeBarista {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public CoffeeBarista(IEventBus modEventBus, ModContainer modContainer) {
-        // Registries first, then config. Gametests register themselves on the same bus.
+        // Registries first, then config.
         ModDataComponents.register(modEventBus);
         ModBlocks.register(modEventBus);
         ModBlockEntities.register(modEventBus);
@@ -32,7 +31,6 @@ public class CoffeeBarista {
         ModRecipes.register(modEventBus);
         ModTriggers.register(modEventBus);
         ModCreativeTabs.register(modEventBus);
-        CoffeeGameTests.register(modEventBus);
 
         modContainer.registerConfig(ModConfig.Type.LOCAL, Config.SPEC);
     }

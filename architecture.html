@@ -193,13 +193,13 @@
   <main class="wrap">
     <section id="startup" aria-labelledby="startup-heading">
       <div class="section-head"><span class="number">01</span><h2 id="startup-heading">Startup and registration</h2></div>
-      <p class="intro">The common <code>@Mod</code> entry point registers seven registry classes on the mod event bus, the GameTests and the local config. Client-only code lives behind a second entry point. Select a class to open its source.</p>
+      <p class="intro">The common <code>@Mod</code> entry point registers seven registry classes on the mod event bus and the local config. Client-only code lives behind a second entry point. Select a class to open its source.</p>
       <p class="pan-hint">Scroll the diagram sideways to see all classes.</p>
       <figure>
         <div class="diagram" tabindex="0" role="region" aria-label="Scrollable startup diagram">
           <svg viewBox="0 0 1240 366" role="group" aria-labelledby="startup-title startup-desc">
             <title id="startup-title">NeoForge startup class relationships</title>
-            <desc id="startup-desc">CoffeeBarista registers Config, CoffeeGameTests and seven registry classes: ModDataComponents, ModBlocks, ModBlockEntities, ModItems, ModRecipes, ModTriggers and ModCreativeTabs. Each registry points to what it registers.</desc>
+            <desc id="startup-desc">CoffeeBarista registers Config and seven registry classes: ModDataComponents, ModBlocks, ModBlockEntities, ModItems, ModRecipes, ModTriggers and ModCreativeTabs. Each registry points to what it registers.</desc>
             <defs>
               <marker id="startup-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
                 <path class="arrow-head" d="M0 0 8 4 0 8z"/>
@@ -227,11 +227,6 @@
               <rect class="node" x="12" y="30" width="280" height="64"/>
               <text class="svg-name" x="28" y="57">Config</text>
               <text class="svg-detail" x="28" y="78">Growth speed and plant disease</text>
-            </a>
-            <a href="src/main/java/com/wally/coffee/gametest/CoffeeGameTests.java">
-              <rect class="node" x="948" y="30" width="280" height="64"/>
-              <text class="svg-name" x="964" y="57">CoffeeGameTests</text>
-              <text class="svg-detail" x="964" y="78">In-world checks, incl. automation</text>
             </a>
 
             <a href="src/main/java/com/wally/coffee/registry/ModDataComponents.java">
@@ -652,7 +647,7 @@
         </div>
         <div class="note">
           <h3>GameTests</h3>
-          <p><a href="src/main/java/com/wally/coffee/gametest/CoffeeGameTests.java"><code>CoffeeGameTests</code></a> and <code>AutomationGameTests</code> run in a world: planting to drinking, saving and reopening each station mid-process, hoppers, advancements and a tick-cost check. <code>./gradlew runGameTestServer</code></p>
+          <p>The classes in <a href="src/gametest/java/com/wally/coffee/gametest/CoffeeBaristaGameTests.java"><code>src/gametest</code></a> (one per stage, plus <code>AutomationGameTests</code>), which never ship in the jar, run in a world: planting to drinking, saving and reopening each station mid-process, hoppers, advancements and a tick-cost check. <code>./gradlew runGameTestServer</code></p>
         </div>
       </div>
     </section>
