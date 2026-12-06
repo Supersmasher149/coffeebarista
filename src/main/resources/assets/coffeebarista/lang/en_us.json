@@ -113,10 +113,12 @@
   "coffeebarista.grind.empty": "Nothing in the grinder. Use Roasted Coffee on it.",
   "coffeebarista.grind.load": "%s Roasted Coffee, %s: %s of %s turns",
   "coffeebarista.grind.preview": "Will come out: %s",
-  "block.coffeebarista.pour_over_brewer": "Pour-Over Brewer",
+  "block.coffeebarista.pour_over_brewer": "Carafe Brewer",
   "item.coffeebarista.coffee_cup": "Coffee Cup",
   "item.coffeebarista.brewed_coffee": "Cup of Coffee",
   "coffeebarista.brew.line": "Pour-over: %s g to %s ml (1:%s), %s",
+  "coffeebarista.brew.no_filter": "No filter in the brewer. Use Paper on it first.",
+  "coffeebarista.brew.has_filter": "There is a filter in already. Use Ground Coffee on it.",
   "coffeebarista.brew.no_grounds": "The filter is empty. Use Ground Coffee on it.",
   "coffeebarista.brew.add_water": "Now pour in water: use a Water Bottle or Water Bucket on it.",
   "coffeebarista.brew.filter_full": "The filter holds %s Ground Coffee at most.",
@@ -160,7 +162,7 @@
   "advancements.coffeebarista.grinding.title": "The Daily Grind",
   "advancements.coffeebarista.grinding.description": "Load Roasted Coffee into a Hand Grinder and turn the crank with an empty hand until it is ground",
   "advancements.coffeebarista.brewing.title": "Pour-Over",
-  "advancements.coffeebarista.brewing.description": "Add Ground Coffee to a Pour-Over Brewer, pour in water, wait for it to drip, then fill a Coffee Cup",
+  "advancements.coffeebarista.brewing.description": "Put Paper in a Carafe Brewer as a filter, add Ground Coffee, pour in water, wait for it to drip, then fill a Coffee Cup",
   "advancements.coffeebarista.drinking.title": "Barista",
   "advancements.coffeebarista.drinking.description": "Drink a cup of coffee. A balanced or strong cup gives you energy and focus"
 }

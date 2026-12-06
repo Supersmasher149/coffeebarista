@@ -33,29 +33,43 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-// A filter cone over a glass carafe. Ground coffee goes in the filter one dose a click, water bottles (or a bucket, three pours) go over
-// it, and once the water has drained through, empty coffee cups are filled from the carafe. An empty hand takes dry
-// grounds back out, or says how the brew is going.
+// A Chemex-style glass carafe with a paper filter folded into its top cone. A filter (anything in the brew_filters tag) goes
+// in first, then ground coffee one dose a click, water bottles (or a bucket, three pours) go over it, and once the water has
+// drained through, empty coffee cups are filled from the carafe. An empty hand takes a dry filter and its grounds back
+// out, or says how the brew is going.
 public class PourOverBrewerBlock extends StationBlock<PourOverBrewerBlock.Stage> {
     public static final EnumProperty<Stage> STAGE = EnumProperty.create("stage", Stage.class);
     // A bucket holds three bottles, as in a cauldron
     public static final int POURS_PER_BUCKET = 3;
 
-    private static final VoxelShape SHAPE = Block.column(8.0, 0.0, 11.0);
+    // How high the coffee stands in the carafe while it brews (0 to 2, rising in thirds), and once the carafe is full
+    public static final int LEVEL_FULL = 3;
+    public static final IntegerProperty LEVEL = IntegerProperty.create("level", 0, LEVEL_FULL);
+
+    private static final VoxelShape SHAPE = Shapes.or(Block.column(10.0, 0.0, 6.0), Block.column(5.0, 6.0, 9.0), Block.column(10.0, 9.0, 14.0));
 
     public PourOverBrewerBlock(BlockBehaviour.Properties properties) {
         super(properties);
-        this.registerDefaultState(this.stateDefinition.any().setValue(STAGE, Stage.EMPTY));
+        this.registerDefaultState(this.stateDefinition.any().setValue(STAGE, Stage.EMPTY).setValue(LEVEL, 0));
     }
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new PourOverBrewerBlockEntity(pos, state);
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        super.createBlockStateDefinition(builder);
+        builder.add(LEVEL);
     }
 
     @Override
@@ -92,17 +106,29 @@ public class PourOverBrewerBlock extends StationBlock<PourOverBrewerBlock.Stage>
         if (stack.isEmpty()) {
             return InteractionResult.TRY_WITH_EMPTY_HAND;
         }
+        boolean filter = PourOverBrewerBlockEntity.isFilter(stack);
         boolean grounds = PourOverBrewerBlockEntity.brewable(stack).isPresent();
         int water = pours(stack);
         boolean cup = stack.is(ModItems.COFFEE_CUP.get());
         // Anything else does its own thing
-        if (!grounds && water == 0 && !cup) {
+        if (!filter && !grounds && water == 0 && !cup) {
             return InteractionResult.PASS;
         }
         if (!(level instanceof ServerLevel) || !(level.getBlockEntity(pos) instanceof PourOverBrewerBlockEntity brewer)) {
             return InteractionResult.SUCCESS;
         }
-        if (grounds) {
+        if (filter) {
+            if (brewer.addFilter(stack)) {
+                stack.consume(1, player);
+                level.playSound(null, pos, SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 0.8F, 1.2F);
+            } else {
+                player.sendOverlayMessage(Component.translatable(brewer.pours() > 0 ? "coffeebarista.brew.wet" : "coffeebarista.brew.has_filter"));
+            }
+        } else if (grounds) {
+            if (!brewer.hasFilter()) {
+                player.sendOverlayMessage(Component.translatable("coffeebarista.brew.no_filter"));
+                return InteractionResult.SUCCESS;
+            }
             // One dose a click, so the player measures the ratio rather than tipping in a whole stack
             int taken = brewer.addGrounds(stack.copyWithCount(1));
             if (taken > 0) {
@@ -134,28 +160,32 @@ public class PourOverBrewerBlock extends StationBlock<PourOverBrewerBlock.Stage>
 
     private Component cannotPour(PourOverBrewerBlockEntity brewer, int water) {
         return switch (brewer.stage()) {
-            case EMPTY -> Component.translatable("coffeebarista.brew.no_grounds");
+            case EMPTY -> Component.translatable("coffeebarista.brew.no_filter");
+            case FILTER -> Component.translatable("coffeebarista.brew.no_grounds");
             case READY -> Component.translatable("coffeebarista.brew.serve_first");
             default -> Component.translatable(water > 1 ? "coffeebarista.brew.no_room_bucket" : "coffeebarista.brew.no_room",
                     PourOver.MAX_POURS);
         };
     }
 
-    // Dry grounds come back out; once wet, an empty hand only says how the brew is going
+    // A dry filter and its grounds come back out; once wet, an empty hand only says how the brew is going
     @Override
     protected void takeOff(ServerLevel level, BlockPos pos, Player player) {
         if (level.getBlockEntity(pos) instanceof PourOverBrewerBlockEntity brewer) {
-            brewer.takeGrounds().ifPresentOrElse(grounds -> {
-                Block.popResource(level, pos, grounds);
+            if (brewer.isDry()) {
+                brewer.takeDry().forEach(stack -> Block.popResource(level, pos, stack));
                 level.playSound(null, pos, SoundEvents.SAND_BREAK, SoundSource.BLOCKS, 0.6F, 1.4F);
-            }, () -> player.sendOverlayMessage(status(brewer)));
+            } else {
+                player.sendOverlayMessage(status(brewer));
+            }
         }
     }
 
     // What the brewer is waiting for, in a line
     private static Component status(PourOverBrewerBlockEntity brewer) {
         return switch (brewer.stage()) {
-            case EMPTY -> Component.translatable("coffeebarista.brew.no_grounds");
+            case EMPTY -> Component.translatable("coffeebarista.brew.no_filter");
+            case FILTER -> Component.translatable("coffeebarista.brew.no_grounds");
             case GROUNDS -> Component.translatable("coffeebarista.brew.add_water");
             case BREWING -> Component.translatable("coffeebarista.brew.dripping", CoffeeText.clock(brewer.seconds()), CoffeeText.clock(brewer.drawdown()));
             case READY -> Component.translatable("coffeebarista.brew.ready", brewer.cups());
@@ -166,13 +196,13 @@ public class PourOverBrewerBlock extends StationBlock<PourOverBrewerBlock.Stage>
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         if (state.getValue(STAGE) == Stage.BREWING && random.nextInt(3) == 0) {
-            level.addParticle(ParticleTypes.DRIPPING_WATER, pos.getX() + 0.5, pos.getY() + 0.42, pos.getZ() + 0.5, 0, 0, 0);
+            level.addParticle(ParticleTypes.DRIPPING_WATER, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 0, 0, 0);
         }
     }
 
-    // What the brewer shows: an empty cone, grounds in the filter, coffee dripping through, or a full carafe
+    // What the brewer shows: an empty carafe, a filter in the cone, grounds in the filter, coffee dripping through, or a full carafe
     public enum Stage implements StringRepresentable {
-        EMPTY, GROUNDS, BREWING, READY;
+        EMPTY, FILTER, GROUNDS, BREWING, READY;
 
         @Override
         public String getSerializedName() {

@@ -177,6 +177,10 @@ public class CoffeeLoupeItem extends Item {
 
     private static void report(Player player, PourOverBrewerBlockEntity brewer) {
         title(player, brewer);
+        if (!brewer.hasFilter()) {
+            player.sendSystemMessage(Component.translatable("coffeebarista.brew.no_filter"));
+            return;
+        }
         if (brewer.grounds().isEmpty()) {
             player.sendSystemMessage(Component.translatable("coffeebarista.brew.no_grounds"));
             return;
