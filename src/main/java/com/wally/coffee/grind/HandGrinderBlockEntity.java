@@ -16,8 +16,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import com.wally.coffee.world.NbtInput;
+import com.wally.coffee.world.NbtOutput;
 
 // Holds one load of roasted coffee and counts the crank turns put into it. Nothing happens between turns, so it never
 // ticks. Its block state's contents are whether beans sit in the hopper.
@@ -171,8 +173,9 @@ public class HandGrinderBlockEntity extends StationBlockEntity<Boolean> {
     }
 
     @Override
-    protected void saveAdditional(ValueOutput output) {
-        super.saveAdditional(output);
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        NbtOutput output = new NbtOutput(tag, registries);
         if (!this.isEmpty()) {
             output.store("beans", ItemStack.CODEC, this.beans);
             output.putInt("turns", this.turns);
@@ -180,8 +183,9 @@ public class HandGrinderBlockEntity extends StationBlockEntity<Boolean> {
     }
 
     @Override
-    protected void loadAdditional(ValueInput input) {
-        super.loadAdditional(input);
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        NbtInput input = new NbtInput(tag, registries);
         this.beans = input.read("beans", ItemStack.CODEC).filter(stack -> grindable(stack).isPresent()).orElse(ItemStack.EMPTY);
         this.turns = this.isEmpty() ? 0 : Math.max(0, input.getIntOr("turns", 0));
     }

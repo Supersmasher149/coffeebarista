@@ -1,8 +1,12 @@
 {
-  "type": "minecraft:crafting_transmute",
+  "type": "coffeebarista:crafting_transmute",
   "category": "misc",
-  "input": "coffeebarista:robusta_cherries",
-  "material": "minecraft:water_bucket",
+  "input": {
+    "item": "coffeebarista:robusta_cherries"
+  },
+  "material": {
+    "item": "minecraft:water_bucket"
+  },
   "result": {
     "id": "coffeebarista:robusta_beans",
     "count": 2

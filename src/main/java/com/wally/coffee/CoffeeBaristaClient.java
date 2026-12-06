@@ -9,15 +9,13 @@ import com.wally.coffee.sim.batch.CoffeeBatch;
 import com.wally.coffee.sim.plant.FruitGrade;
 import com.wally.coffee.sim.plant.Genetics;
 
-import net.minecraft.client.Minecraft;
-import net.minecraft.resources.Identifier;
+import net.minecraft.client.gui.screens.Screen;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.neoforge.client.event.RegisterSelectItemModelPropertyEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
@@ -41,7 +39,7 @@ public class CoffeeBaristaClient {
         CoffeeBatch batch = event.getItemStack().get(ModDataComponents.BATCH.get());
         if (batch != null) {
             boolean driedCherries = event.getItemStack().is(ModItems.DRIED_CHERRIES.get());
-            event.getToolTip().addAll(CoffeeTooltip.lines(batch, driedCherries, Minecraft.getInstance().hasShiftDown()));
+            event.getToolTip().addAll(CoffeeTooltip.lines(batch, driedCherries, Screen.hasShiftDown()));
         } else if (grade != null) {
             event.getToolTip().add(CoffeeText.grade(grade));
         }
@@ -50,16 +48,10 @@ public class CoffeeBaristaClient {
         }
     }
 
-    // Lets item models pick a look by roast level; see assets/coffeebarista/items/roasted_coffee.json
-    @SubscribeEvent
-    static void onRegisterSelectProperties(RegisterSelectItemModelPropertyEvent event) {
-        event.register(Identifier.fromNamespaceAndPath(CoffeeBarista.MODID, "roast_level"), RoastLevelProperty.TYPE);
-    }
-
     @SubscribeEvent
     static void onClientSetup(FMLClientSetupEvent event) {
         // Some client setup code
-        CoffeeBarista.LOGGER.info("HELLO FROM CLIENT SETUP");
-        CoffeeBarista.LOGGER.info("MINECRAFT NAME >> {}", Minecraft.getInstance().getUser().getName());
+        // Lets item models pick a look by roast level; see assets/coffeebarista/models/item/roasted_coffee.json
+        event.enqueueWork(RoastLevelProperty::register);
     }
 }

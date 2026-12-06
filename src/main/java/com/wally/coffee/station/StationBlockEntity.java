@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Optional;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -12,10 +14,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.items.IItemHandler;
 
 // What every processing station shares: it ticks while loaded, shows what it holds in its block state, spills what it
 // holds when it is broken, and lets hoppers and pipes load it and take finished things out through one item handler.
@@ -31,7 +30,7 @@ public abstract class StationBlockEntity<C extends Comparable<C>> extends BlockE
     }
 
     /** The item handler hoppers and pipes use, on every side. */
-    public ResourceHandler<ItemResource> itemHandler() {
+    public IItemHandler itemHandler() {
         return this.items;
     }
 
@@ -141,7 +140,7 @@ public abstract class StationBlockEntity<C extends Comparable<C>> extends BlockE
         }
     }
 
-    @Override
+    // Called by the block just before it is removed (1.21.1 has no block entity hook for it)
     public void preRemoveSideEffects(BlockPos pos, BlockState state) {
         if (this.level != null) {
             List<ItemStack> spilled = new ArrayList<>(this.spill());
@@ -152,16 +151,16 @@ public abstract class StationBlockEntity<C extends Comparable<C>> extends BlockE
     }
 
     @Override
-    protected void saveAdditional(ValueOutput output) {
-        super.saveAdditional(output);
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
         if (!this.output.isEmpty()) {
-            output.store("output", ItemStack.CODEC, this.output);
+            tag.put("output", this.output.save(registries));
         }
     }
 
     @Override
-    protected void loadAdditional(ValueInput input) {
-        super.loadAdditional(input);
-        this.output = input.read("output", ItemStack.CODEC).orElse(ItemStack.EMPTY);
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        this.output = tag.contains("output") ? ItemStack.parse(registries, tag.get("output")).orElse(ItemStack.EMPTY) : ItemStack.EMPTY;
     }
 }

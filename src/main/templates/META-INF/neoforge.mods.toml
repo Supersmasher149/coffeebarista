@@ -1,6 +1,10 @@
 # Mod metadata read by NeoForge. The dollar-brace placeholders are filled in from gradle.properties
 # by the generateModMetadata task in build.gradle. Format: https://docs.neoforged.net/docs/gettingstarted/modfiles
 
+# The mod loader and the range of its versions (mandatory).
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+
 # The license for the mod (mandatory).
 license="${mod_license}"
 
@@ -29,7 +33,7 @@ Grow coffee, then harvest, dry, hull, roast, grind and brew it by hand.
 [[dependencies.${mod_id}]]
     modId="neoforge"
     type="required"
-    versionRange="[${neo_version},)"
+    versionRange="${neo_version_range}"
     ordering="NONE"
     side="BOTH"
 

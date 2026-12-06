@@ -1,5 +1,10 @@
 package com.wally.coffee.plant;
 
+import com.wally.coffee.registry.ModSpecies;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import com.wally.coffee.world.BlockShapes;
 import com.wally.coffee.world.EnvironmentSampler;
 import com.wally.coffee.world.MinecraftRandom;
 import java.util.Optional;
@@ -25,6 +30,8 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -36,10 +43,9 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.BonemealSource;
 import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.level.block.EntityBlock;
-import net.minecraft.world.level.block.VegetationBlock;
+import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -51,14 +57,18 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.common.ItemAbilities;
 
 // A perennial coffee shrub. The block state only mirrors, for display, what the block entity tracks.
-public class CoffeePlantBlock extends VegetationBlock implements EntityBlock, BonemealableBlock {
+public class CoffeePlantBlock extends BushBlock implements EntityBlock, BonemealableBlock {
+    public static final MapCodec<CoffeePlantBlock> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+            propertiesCodec(), Codec.STRING.fieldOf("species").xmap(Species::valueOf, Species::name).forGetter(CoffeePlantBlock::species))
+            .apply(i, (properties, species) -> new CoffeePlantBlock(properties, species,
+                    () -> ModSpecies.of(species).beans().get(), () -> ModSpecies.of(species).cherries().get())));
     public static final EnumProperty<Stage> STAGE = EnumProperty.create("stage", Stage.class);
     public static final EnumProperty<Condition> CONDITION = EnumProperty.create("condition", Condition.class);
 
-    private static final VoxelShape SEED_SHAPE = Block.column(8.0, 0.0, 2.0);
-    private static final VoxelShape SEEDLING_SHAPE = Block.column(8.0, 0.0, 6.0);
-    private static final VoxelShape JUVENILE_SHAPE = Block.column(12.0, 0.0, 11.0);
-    private static final VoxelShape GROWN_SHAPE = Block.column(14.0, 0.0, 16.0);
+    private static final VoxelShape SEED_SHAPE = BlockShapes.column(8.0, 0.0, 2.0);
+    private static final VoxelShape SEEDLING_SHAPE = BlockShapes.column(8.0, 0.0, 6.0);
+    private static final VoxelShape JUVENILE_SHAPE = BlockShapes.column(12.0, 0.0, 11.0);
+    private static final VoxelShape GROWN_SHAPE = BlockShapes.column(14.0, 0.0, 16.0);
 
     private final Species species;
     private final Supplier<? extends Item> beans;
@@ -74,6 +84,11 @@ public class CoffeePlantBlock extends VegetationBlock implements EntityBlock, Bo
 
     public Species species() {
         return this.species;
+    }
+
+    @Override
+    protected MapCodec<? extends BushBlock> codec() {
+        return CODEC;
     }
 
     @Override
@@ -102,7 +117,7 @@ public class CoffeePlantBlock extends VegetationBlock implements EntityBlock, Bo
     }
 
     @Override
-    protected ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
+    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
         return new ItemStack(this.beans.get());
     }
 
@@ -134,14 +149,14 @@ public class CoffeePlantBlock extends VegetationBlock implements EntityBlock, Bo
     }
 
     @Override
-    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
             InteractionHand hand, BlockHitResult hit) {
         if (!(level.getBlockEntity(pos) instanceof CoffeePlantBlockEntity entity)) {
             return super.useItemOn(stack, state, level, pos, player, hand, hit);
         }
         // Let these items act, rather than picking the cherries
         if (stack.is(ModItems.COFFEE_LOUPE.get()) || stack.is(Items.BONE_MEAL)) {
-            return InteractionResult.PASS;
+            return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         }
         PotionContents potion = stack.get(DataComponents.POTION_CONTENTS);
         if (stack.is(Items.POTION) && potion != null && potion.is(Potions.WATER)) {
@@ -151,17 +166,17 @@ public class CoffeePlantBlock extends VegetationBlock implements EntityBlock, Bo
                 player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, new ItemStack(Items.GLASS_BOTTLE)));
                 level.playSound(null, pos, SoundEvents.BOTTLE_EMPTY, SoundSource.BLOCKS, 1.0F, 1.0F);
             }
-            return InteractionResult.SUCCESS;
+            return ItemInteractionResult.SUCCESS;
         }
         // The block state is what the client knows, so it decides whether there is anything to prune
         if (stack.canPerformAction(ItemAbilities.SHEARS_HARVEST) && state.getValue(CONDITION) == Condition.DISEASED) {
             if (!level.isClientSide()) {
                 GrowthSimulator.prune(entity.plant());
                 update(level, pos, entity);
-                stack.hurtAndBreak(1, player, hand.asEquipmentSlot());
+                stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
                 level.playSound(null, pos, SoundEvents.GROWING_PLANT_CROP, SoundSource.BLOCKS, 1.0F, 1.0F);
             }
-            return InteractionResult.SUCCESS;
+            return ItemInteractionResult.SUCCESS;
         }
         return super.useItemOn(stack, state, level, pos, player, hand, hit);
     }
@@ -186,17 +201,17 @@ public class CoffeePlantBlock extends VegetationBlock implements EntityBlock, Bo
     }
 
     @Override
-    public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state, BonemealSource source) {
+    public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state) {
         return !state.getValue(STAGE).harvestable();
     }
 
     @Override
-    public boolean isBonemealSuccess(Level level, RandomSource random, BlockPos pos, BlockState state, BonemealSource source) {
+    public boolean isBonemealSuccess(Level level, RandomSource random, BlockPos pos, BlockState state) {
         return true;
     }
 
     @Override
-    public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state, BonemealSource source) {
+    public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state) {
         if (level.getBlockEntity(pos) instanceof CoffeePlantBlockEntity entity) {
             GrowthSimulator.fertilize(entity.genetics(), entity.plant(), EnvironmentSampler.sample(level, pos),
                     () -> EnvironmentSampler.pollenDonors(level, pos),

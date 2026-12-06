@@ -1,6 +1,7 @@
 package com.wally.coffee.drink;
 
 import com.wally.coffee.registry.ModDataComponents;
+import com.wally.coffee.registry.ModItems;
 import com.wally.coffee.sim.batch.CoffeeBatch;
 import com.wally.coffee.sim.drink.Dose;
 import com.wally.coffee.sim.drink.Drink;
@@ -11,14 +12,19 @@ import net.minecraft.core.Holder;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 
 /**
  * A cup of coffee, drunk like a potion. The rules in {@link Drinking} decide from the cup's batch what drinking it does;
- * this class turns that into status effects. The empty cup comes back through the item's use remainder.
+ * this class turns that into status effects. On 1.21.1 (no Consumables or usingConvertsTo on items) it also drinks like a
+ * potion and hands back the empty cup itself.
  */
 public class BrewedCoffeeItem extends Item {
     public BrewedCoffeeItem(Item.Properties properties) {
@@ -34,11 +40,11 @@ public class BrewedCoffeeItem extends Item {
     /** The status effect a feeling becomes. */
     public static Holder<MobEffect> effect(Feeling feeling) {
         return switch (feeling) {
-            case ENERGY -> MobEffects.SPEED;
-            case FOCUS -> MobEffects.HASTE;
+            case ENERGY -> MobEffects.MOVEMENT_SPEED;
+            case FOCUS -> MobEffects.DIG_SPEED;
             case QUEASY -> MobEffects.HUNGER;
-            case JITTERS -> MobEffects.MINING_FATIGUE;
-            case SLUGGISH -> MobEffects.SLOWNESS;
+            case JITTERS -> MobEffects.DIG_SLOWDOWN;
+            case SLUGGISH -> MobEffects.MOVEMENT_SLOWDOWN;
         };
     }
 
@@ -49,7 +55,7 @@ public class BrewedCoffeeItem extends Item {
 
     @Override
     public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity entity) {
-        // Read the cup before the consumable takes it
+        // Read the cup before it is used up
         Drink drink = drink(stack);
         ItemStack result = super.finishUsingItem(stack, level, entity);
         if (!level.isClientSide()) {
@@ -57,6 +63,29 @@ public class BrewedCoffeeItem extends Item {
                 entity.addEffect(effect(dose));
             }
         }
+        if (entity instanceof Player player && player.hasInfiniteMaterials()) {
+            return result;
+        }
+        // The empty cup comes back: in place of the last cup, otherwise into the inventory or on the ground
+        ItemStack cup = new ItemStack(ModItems.COFFEE_CUP.get());
+        if (result.isEmpty()) {
+            return cup;
+        }
+        if (entity instanceof Player player && !level.isClientSide()) {
+            if (!player.getInventory().add(cup)) {
+                player.drop(cup, false);
+            }
+        }
         return result;
+    }
+
+    @Override
+    public UseAnim getUseAnimation(ItemStack stack) {
+        return UseAnim.DRINK;
+    }
+
+    @Override
+    public SoundEvent getEatingSound() {
+        return SoundEvents.GENERIC_DRINK;
     }
 }

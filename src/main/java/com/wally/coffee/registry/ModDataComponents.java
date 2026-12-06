@@ -16,7 +16,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class ModDataComponents {
-    private static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, CoffeeBarista.MODID);
+    private static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(CoffeeBarista.MODID);
 
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Genetics>> GENETICS = COMPONENTS.registerComponentType("genetics",
             b -> b.persistent(PlantCodecs.GENETICS).networkSynchronized(ByteBufCodecs.fromCodec(PlantCodecs.GENETICS)));

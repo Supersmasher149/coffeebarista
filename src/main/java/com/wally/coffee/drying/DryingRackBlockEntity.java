@@ -26,8 +26,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import com.wally.coffee.world.NbtInput;
+import com.wally.coffee.world.NbtOutput;
 
 // Holds up to four lots of cherries, each drying on its own. Time only passes for the lots while the rack is loaded.
 public class DryingRackBlockEntity extends StationBlockEntity<DryingRackBlock.Contents> {
@@ -224,14 +226,16 @@ public class DryingRackBlockEntity extends StationBlockEntity<DryingRackBlock.Co
     }
 
     @Override
-    protected void saveAdditional(ValueOutput output) {
-        super.saveAdditional(output);
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        NbtOutput output = new NbtOutput(tag, registries);
         output.store("lots", Lot.CODEC.listOf(), this.lots);
     }
 
     @Override
-    protected void loadAdditional(ValueInput input) {
-        super.loadAdditional(input);
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        NbtInput input = new NbtInput(tag, registries);
         this.lots.clear();
         input.read("lots", Lot.CODEC.listOf()).orElse(List.of()).stream()
                 .filter(lot -> CoffeeBatches.fromCherries(lot.cherries).isPresent())

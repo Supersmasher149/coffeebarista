@@ -27,8 +27,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import com.wally.coffee.world.NbtInput;
+import com.wally.coffee.world.NbtOutput;
 
 // Roasts one charge of green coffee at a time over the heat source below it. Time only passes while the pan is loaded.
 public class RoastingPanBlockEntity extends StationBlockEntity<RoastingPanBlock.Contents> {
@@ -225,8 +227,9 @@ public class RoastingPanBlockEntity extends StationBlockEntity<RoastingPanBlock.
     }
 
     @Override
-    protected void saveAdditional(ValueOutput output) {
-        super.saveAdditional(output);
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        NbtOutput output = new NbtOutput(tag, registries);
         if (!this.isEmpty()) {
             output.store("beans", ItemStack.CODEC, this.beans);
             output.store("roast", ROAST_STATE, this.roast);
@@ -234,8 +237,9 @@ public class RoastingPanBlockEntity extends StationBlockEntity<RoastingPanBlock.
     }
 
     @Override
-    protected void loadAdditional(ValueInput input) {
-        super.loadAdditional(input);
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        NbtInput input = new NbtInput(tag, registries);
         this.beans = input.read("beans", ItemStack.CODEC).filter(stack -> roastable(stack).isPresent()).orElse(ItemStack.EMPTY);
         this.roast = this.isEmpty() ? new RoastState() : input.read("roast", ROAST_STATE)
                 .orElseGet(() -> RoastState.charge(RoastBatches.input(this.green())));
