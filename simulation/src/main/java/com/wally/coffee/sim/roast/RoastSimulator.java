@@ -22,7 +22,6 @@ public final class RoastSimulator {
     // Fraction of the pan-to-bean temperature gap closed per second
     private static final double HEAT_TRANSFER = 0.045;
     // Robusta is denser and heats more slowly
-    private static final double ROBUSTA_HEAT_TRANSFER = 0.92;
 
     // Water only boils off above this
     private static final double BOILING = 100;
@@ -70,7 +69,7 @@ public final class RoastSimulator {
     public static void tick(RoastInput beans, RoastState state, double heat) {
         double pan = panTemperature(heat);
         double dt = SECONDS_PER_TICK;
-        double transfer = HEAT_TRANSFER * (beans.species() == Species.ROBUSTA ? ROBUSTA_HEAT_TRANSFER : 1);
+        double transfer = HEAT_TRANSFER * beans.species().traits().roastHeatTransfer();
         double warming = transfer * (pan - state.beanTemperature) * dt;
 
         if (state.beanTemperature > BOILING && state.moisture > DRY_MOISTURE) {
@@ -140,11 +139,9 @@ public final class RoastSimulator {
         };
         double score = 50 + (beans.quality() - 50) * spread;
 
-        // Robusta turns harsh when light and suits a dark roast
-        if (beans.species() == Species.ROBUSTA) {
-            if (outcome == RoastOutcome.LIGHT) score -= 8;
-            if (outcome == RoastOutcome.DARK) score += 4;
-        }
+        // Some species turn harsh when light or suit a dark roast
+        if (outcome == RoastOutcome.LIGHT) score += beans.species().traits().lightRoastQualityShift();
+        if (outcome == RoastOutcome.DARK) score += beans.species().traits().darkRoastQualityShift();
 
         double moistureError = Math.max(MIN_GOOD_MOISTURE - beans.moisture(), beans.moisture() - MAX_GOOD_MOISTURE);
         score -= Math.min(25, 4 * Math.max(0, moistureError));

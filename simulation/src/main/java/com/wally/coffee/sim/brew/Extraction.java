@@ -47,8 +47,6 @@ public record Extraction(double yield, double strength, Flavour flavour) {
     private static final double LIGHT_SPEED = 0.85;
     private static final double MEDIUM_SPEED = 1;
     private static final double DARK_SPEED = 1.15;
-    // Robusta gives up about 8% more of its dose than Arabica
-    private static final double ROBUSTA_SOLUBILITY = 1.08;
 
     // Score lost per unit outside the ideal: per percentage point of yield, and per percentage point of strength
     private static final double YIELD_PENALTY = 2.5;
@@ -143,10 +141,7 @@ public record Extraction(double yield, double strength, Flavour flavour) {
     }
 
     private static double solubility(Species species) {
-        return switch (species) {
-            case ARABICA -> 1;
-            case ROBUSTA -> ROBUSTA_SOLUBILITY;
-        };
+        return species.traits().solubility();
     }
 
     // How far a value sits outside its ideal range: 0 inside it

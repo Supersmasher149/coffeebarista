@@ -1,35 +1,43 @@
 package com.wally.coffee.sim.plant;
 
-// Temperatures are on Minecraft's biome scale (plains 0.8, jungle 0.95, desert 2.0)
+import com.wally.coffee.sim.plant.SpeciesTraits.Founder;
+
+// A new species is one entry here (plus its items and plant block in the mod); see SpeciesTraits for what each number means
 public enum Species {
-    ARABICA("arabica", 0.55F, 0.9F, true),
-    ROBUSTA("robusta", 0.8F, 1.2F, false);
+    ARABICA(new SpeciesTraits("arabica", "AR", 0.55F, 0.9F, true, 0.25F, true, true, true,
+            new Founder(5, 5, 7, 4, 4, 4), 62, 1, 1, 1, 0, 0, 1)),
+    ROBUSTA(new SpeciesTraits("robusta", "RO", 0.8F, 1.2F, false, 0.25F, false, false, false,
+            new Founder(5, 7, 4, 6, 6, 7), 58, 1.1, 0.8, 0.92, -8, 4, 1.08));
 
-    private final String name;
-    private final float minTemperature;
-    private final float maxTemperature;
-    private final boolean selfFertile;
+    private final SpeciesTraits traits;
 
-    Species(String name, float minTemperature, float maxTemperature, boolean selfFertile) {
-        this.name = name;
-        this.minTemperature = minTemperature;
-        this.maxTemperature = maxTemperature;
-        this.selfFertile = selfFertile;
+    Species(SpeciesTraits traits) {
+        this.traits = traits;
+    }
+
+    public SpeciesTraits traits() {
+        return this.traits;
+    }
+
+    public Genetics founderGenetics() {
+        Founder f = this.traits.founderGenetics();
+        return new Genetics(this, f.vigor(), f.yield(), f.quality(), f.droughtTolerance(), f.temperatureTolerance(),
+                f.diseaseResistance(), 0);
     }
 
     public float minTemperature() {
-        return this.minTemperature;
+        return this.traits.minTemperature();
     }
 
     public float maxTemperature() {
-        return this.maxTemperature;
+        return this.traits.maxTemperature();
     }
 
     public boolean selfFertile() {
-        return this.selfFertile;
+        return this.traits.selfFertile();
     }
 
     public String id() {
-        return this.name;
+        return this.traits.id();
     }
 }

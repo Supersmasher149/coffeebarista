@@ -12,6 +12,7 @@ import com.wally.coffee.roast.RoastingPanBlockEntity;
 import com.wally.coffee.station.StationBlockEntity;
 
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -22,7 +23,8 @@ public final class ModBlockEntities {
     private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, CoffeeBarista.MODID);
 
     public static final Supplier<BlockEntityType<CoffeePlantBlockEntity>> COFFEE_PLANT = BLOCK_ENTITIES.register("coffee_plant",
-            () -> new BlockEntityType<>(CoffeePlantBlockEntity::new, ModBlocks.ARABICA_PLANT.get(), ModBlocks.ROBUSTA_PLANT.get()));
+            () -> new BlockEntityType<>(CoffeePlantBlockEntity::new,
+                    ModSpecies.all().stream().map(entry -> entry.plant().get()).toArray(Block[]::new)));
 
     public static final Supplier<BlockEntityType<DryingRackBlockEntity>> DRYING_RACK = BLOCK_ENTITIES.register("drying_rack",
             () -> new BlockEntityType<>(DryingRackBlockEntity::new, ModBlocks.DRYING_RACK.get()));
