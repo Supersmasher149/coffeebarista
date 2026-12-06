@@ -69,7 +69,7 @@ public final class RoastSimulator {
     public static void tick(RoastInput beans, RoastState state, double heat) {
         double pan = panTemperature(heat);
         double dt = SECONDS_PER_TICK;
-        double transfer = HEAT_TRANSFER * beans.species().traits().roastHeatTransfer();
+        double transfer = HEAT_TRANSFER * beans.species().traits().roasting().heatTransfer();
         double warming = transfer * (pan - state.beanTemperature) * dt;
 
         if (state.beanTemperature > BOILING && state.moisture > DRY_MOISTURE) {
@@ -140,8 +140,8 @@ public final class RoastSimulator {
         double score = 50 + (beans.quality() - 50) * spread;
 
         // Some species turn harsh when light or suit a dark roast
-        if (outcome == RoastOutcome.LIGHT) score += beans.species().traits().lightRoastQualityShift();
-        if (outcome == RoastOutcome.DARK) score += beans.species().traits().darkRoastQualityShift();
+        if (outcome == RoastOutcome.LIGHT) score += beans.species().traits().roasting().lightQualityShift();
+        if (outcome == RoastOutcome.DARK) score += beans.species().traits().roasting().darkQualityShift();
 
         double moistureError = Math.max(MIN_GOOD_MOISTURE - beans.moisture(), beans.moisture() - MAX_GOOD_MOISTURE);
         score -= Math.min(25, 4 * Math.max(0, moistureError));

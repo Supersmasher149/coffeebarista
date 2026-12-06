@@ -141,7 +141,7 @@ public record Extraction(double yield, double strength, Flavour flavour) {
     }
 
     private static double solubility(Species species) {
-        return species.traits().solubility();
+        return species.traits().brewing().solubility();
     }
 
     // How far a value sits outside its ideal range: 0 inside it
