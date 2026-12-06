@@ -3,7 +3,7 @@ package com.wally.coffee.registry;
 import java.util.function.Supplier;
 
 import com.wally.coffee.CoffeeBarista;
-import com.wally.coffee.recipe.HullingRecipe;
+import com.wally.coffee.drying.HullingRecipe;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.crafting.RecipeSerializer;

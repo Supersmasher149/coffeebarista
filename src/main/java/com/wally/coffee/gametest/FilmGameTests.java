@@ -7,9 +7,9 @@ import java.util.List;
 import java.util.Map;
 
 import com.wally.coffee.CoffeeBarista;
-import com.wally.coffee.block.CoffeePlantBlock;
-import com.wally.coffee.block.CoffeePlantBlockEntity;
-import com.wally.coffee.block.EnvironmentSampler;
+import com.wally.coffee.plant.CoffeePlantBlock;
+import com.wally.coffee.plant.CoffeePlantBlockEntity;
+import com.wally.coffee.world.EnvironmentSampler;
 import com.wally.coffee.registry.ModBlocks;
 import com.wally.coffee.registry.ModDataComponents;
 import com.wally.coffee.registry.ModItems;

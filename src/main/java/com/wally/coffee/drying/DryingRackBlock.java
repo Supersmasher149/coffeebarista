@@ -1,7 +1,8 @@
-package com.wally.coffee.block;
+package com.wally.coffee.drying;
 
+import com.wally.coffee.station.StationBlock;
 import com.wally.coffee.batch.CoffeeBatches;
-import com.wally.coffee.item.CoffeeText;
+import com.wally.coffee.batch.CoffeeText;
 import com.wally.coffee.registry.ModBlockEntities;
 import com.wally.coffee.registry.ModTriggers;
 

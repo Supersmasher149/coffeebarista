@@ -1,5 +1,7 @@
-package com.wally.coffee.block;
+package com.wally.coffee.plant;
 
+import com.wally.coffee.world.EnvironmentSampler;
+import com.wally.coffee.world.MinecraftRandom;
 import java.util.Optional;
 import java.util.function.Supplier;
 

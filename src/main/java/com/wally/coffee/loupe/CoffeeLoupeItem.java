@@ -1,13 +1,14 @@
-package com.wally.coffee.item;
+package com.wally.coffee.loupe;
 
+import com.wally.coffee.batch.CoffeeText;
 import java.util.Locale;
 
-import com.wally.coffee.block.CoffeePlantBlockEntity;
-import com.wally.coffee.block.DryingRackBlockEntity;
-import com.wally.coffee.block.EnvironmentSampler;
-import com.wally.coffee.block.HandGrinderBlockEntity;
-import com.wally.coffee.block.PourOverBrewerBlockEntity;
-import com.wally.coffee.block.RoastingPanBlockEntity;
+import com.wally.coffee.plant.CoffeePlantBlockEntity;
+import com.wally.coffee.drying.DryingRackBlockEntity;
+import com.wally.coffee.world.EnvironmentSampler;
+import com.wally.coffee.grind.HandGrinderBlockEntity;
+import com.wally.coffee.brew.PourOverBrewerBlockEntity;
+import com.wally.coffee.roast.RoastingPanBlockEntity;
 import com.wally.coffee.sim.batch.CoffeeBatch;
 import com.wally.coffee.sim.brew.PourOver;
 import com.wally.coffee.sim.drying.DryingBatches;

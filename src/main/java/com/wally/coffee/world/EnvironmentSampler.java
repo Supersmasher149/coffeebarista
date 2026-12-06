@@ -1,5 +1,6 @@
-package com.wally.coffee.block;
+package com.wally.coffee.world;
 
+import com.wally.coffee.plant.CoffeePlantBlockEntity;
 import java.util.ArrayList;
 import java.util.List;
 

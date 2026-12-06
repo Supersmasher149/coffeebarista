@@ -1,4 +1,4 @@
-package com.wally.coffee.item;
+package com.wally.coffee.batch;
 
 import java.util.List;
 import java.util.Locale;

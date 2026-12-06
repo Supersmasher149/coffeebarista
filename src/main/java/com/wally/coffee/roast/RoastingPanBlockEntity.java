@@ -1,5 +1,6 @@
-package com.wally.coffee.block;
+package com.wally.coffee.roast;
 
+import com.wally.coffee.station.StationBlockEntity;
 import java.util.List;
 import java.util.Optional;
 

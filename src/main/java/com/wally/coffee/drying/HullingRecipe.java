@@ -1,4 +1,4 @@
-package com.wally.coffee.recipe;
+package com.wally.coffee.drying;
 
 import com.mojang.serialization.MapCodec;
 import com.wally.coffee.registry.ModDataComponents;

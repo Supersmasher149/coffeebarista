@@ -1,8 +1,8 @@
-package com.wally.coffee.block;
+package com.wally.coffee.grind;
 
 import java.util.Locale;
 
-import com.wally.coffee.item.CoffeeText;
+import com.wally.coffee.batch.CoffeeText;
 import com.wally.coffee.registry.ModTriggers;
 import com.wally.coffee.sim.grind.GrindSize;
 

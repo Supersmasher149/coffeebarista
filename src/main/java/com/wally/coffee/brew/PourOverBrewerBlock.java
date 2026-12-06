@@ -1,8 +1,9 @@
-package com.wally.coffee.block;
+package com.wally.coffee.brew;
 
+import com.wally.coffee.station.StationBlock;
 import java.util.Locale;
 
-import com.wally.coffee.item.CoffeeText;
+import com.wally.coffee.batch.CoffeeText;
 import com.wally.coffee.registry.ModBlockEntities;
 import com.wally.coffee.registry.ModItems;
 import com.wally.coffee.sim.brew.PourOver;

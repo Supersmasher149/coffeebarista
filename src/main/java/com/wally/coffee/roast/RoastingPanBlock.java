@@ -1,5 +1,6 @@
-package com.wally.coffee.block;
+package com.wally.coffee.roast;
 
+import com.wally.coffee.station.StationBlock;
 import java.util.Locale;
 
 import com.wally.coffee.registry.ModBlockEntities;

@@ -1,8 +1,8 @@
 package com.wally.coffee.registry;
 
 import com.wally.coffee.CoffeeBarista;
-import com.wally.coffee.item.BrewedCoffeeItem;
-import com.wally.coffee.item.CoffeeLoupeItem;
+import com.wally.coffee.drink.BrewedCoffeeItem;
+import com.wally.coffee.loupe.CoffeeLoupeItem;
 import com.wally.coffee.sim.plant.Genetics;
 import com.wally.coffee.sim.plant.Species;
 

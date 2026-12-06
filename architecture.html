@@ -295,7 +295,7 @@
               <text class="svg-detail" x="549" y="294">coffee at each stage,</text>
               <text class="svg-detail" x="549" y="313">cup and loupe</text>
             </a>
-            <a href="src/main/java/com/wally/coffee/recipe/HullingRecipe.java">
+            <a href="src/main/java/com/wally/coffee/drying/HullingRecipe.java">
               <rect class="node node-world" x="712" y="250" width="166" height="96"/>
               <text class="svg-detail" x="724" y="275">coffeebarista:hulling</text>
               <text class="svg-detail" x="724" y="294">(HullingRecipe)</text>
@@ -342,37 +342,37 @@
           </thead>
           <tbody>
             <tr><th scope="row">Grow</th>
-              <td><a href="src/main/java/com/wally/coffee/block/CoffeePlantBlock.java"><code>CoffeePlantBlock</code></a> + <code>CoffeePlantBlockEntity</code>, <a href="src/main/java/com/wally/coffee/block/EnvironmentSampler.java"><code>EnvironmentSampler</code></a></td>
+              <td><a href="src/main/java/com/wally/coffee/plant/CoffeePlantBlock.java"><code>CoffeePlantBlock</code></a> + <code>CoffeePlantBlockEntity</code>, <a href="src/main/java/com/wally/coffee/world/EnvironmentSampler.java"><code>EnvironmentSampler</code></a></td>
               <td><a href="simulation/src/main/java/com/wally/coffee/sim/plant/GrowthSimulator.java"><code>sim/plant</code></a> <code>GrowthSimulator</code></td>
               <td>Random ticks</td>
               <td>Genetics and fruit grade on picked cherries</td></tr>
             <tr><th scope="row">Dry</th>
-              <td><a href="src/main/java/com/wally/coffee/block/DryingRackBlock.java"><code>DryingRackBlock</code></a> + entity, <code>EnvironmentSampler.sampleDrying</code></td>
+              <td><a href="src/main/java/com/wally/coffee/drying/DryingRackBlock.java"><code>DryingRackBlock</code></a> + entity, <code>EnvironmentSampler.sampleDrying</code></td>
               <td><a href="simulation/src/main/java/com/wally/coffee/sim/drying/DryingSimulator.java"><code>sim/drying</code></a> <code>DryingSimulator</code>, <code>DryingBatches</code></td>
               <td>Block ticker, once a second</td>
               <td>The batch starts (<code>CoffeeBatches.fromCherries</code>): moisture, quality; <code>drying_history</code></td></tr>
             <tr><th scope="row">Hull</th>
-              <td><a href="src/main/java/com/wally/coffee/recipe/HullingRecipe.java"><code>HullingRecipe</code></a> in the crafting grid</td>
+              <td><a href="src/main/java/com/wally/coffee/drying/HullingRecipe.java"><code>HullingRecipe</code></a> in the crafting grid</td>
               <td>Moisture limit from <code>DryingSimulator.HULLABLE_MAX</code></td>
               <td>Crafting</td>
               <td>Green coffee carries only the batch</td></tr>
             <tr><th scope="row">Roast</th>
-              <td><a href="src/main/java/com/wally/coffee/block/RoastingPanBlock.java"><code>RoastingPanBlock</code></a> + entity, heat from the block below</td>
+              <td><a href="src/main/java/com/wally/coffee/roast/RoastingPanBlock.java"><code>RoastingPanBlock</code></a> + entity, heat from the block below</td>
               <td><a href="simulation/src/main/java/com/wally/coffee/sim/roast/RoastSimulator.java"><code>sim/roast</code></a> <code>RoastSimulator</code>, <code>RoastBatches</code></td>
               <td>Block ticker, every tick</td>
               <td><code>roast</code></td></tr>
             <tr><th scope="row">Grind</th>
-              <td><a href="src/main/java/com/wally/coffee/block/HandGrinderBlock.java"><code>HandGrinderBlock</code></a> + entity</td>
+              <td><a href="src/main/java/com/wally/coffee/grind/HandGrinderBlock.java"><code>HandGrinderBlock</code></a> + entity</td>
               <td><a href="simulation/src/main/java/com/wally/coffee/sim/grind/HandGrinder.java"><code>sim/grind</code></a> <code>HandGrinder</code></td>
               <td>Crank turns, no ticker</td>
               <td><code>grind</code> (size and consistency)</td></tr>
             <tr><th scope="row">Brew</th>
-              <td><a href="src/main/java/com/wally/coffee/block/PourOverBrewerBlock.java"><code>PourOverBrewerBlock</code></a> + entity</td>
+              <td><a href="src/main/java/com/wally/coffee/brew/PourOverBrewerBlock.java"><code>PourOverBrewerBlock</code></a> + entity</td>
               <td><a href="simulation/src/main/java/com/wally/coffee/sim/brew/PourOver.java"><code>sim/brew</code></a> <code>PourOver</code>, <code>Extraction</code></td>
               <td>Block ticker, every tick</td>
               <td><code>brew</code> and <code>extraction</code></td></tr>
             <tr><th scope="row">Drink</th>
-              <td><a href="src/main/java/com/wally/coffee/item/BrewedCoffeeItem.java"><code>BrewedCoffeeItem</code></a></td>
+              <td><a href="src/main/java/com/wally/coffee/drink/BrewedCoffeeItem.java"><code>BrewedCoffeeItem</code></a></td>
               <td><a href="simulation/src/main/java/com/wally/coffee/sim/drink/Drinking.java"><code>sim/drink</code></a> <code>Drinking</code></td>
               <td>Finishing the drink</td>
               <td>Status effects; the empty cup comes back</td></tr>
@@ -424,19 +424,19 @@
             <text class="edge-label data-label" x="336" y="392">cherry grade</text>
             <text class="edge-label data-label" x="743" y="425">offspring traits</text>
 
-            <a href="src/main/java/com/wally/coffee/block/EnvironmentSampler.java">
+            <a href="src/main/java/com/wally/coffee/world/EnvironmentSampler.java">
               <rect class="node node-world" x="24" y="20" width="240" height="87"/>
               <text class="svg-kicker" x="40" y="43">World adapter</text>
               <text class="svg-name" x="40" y="66">EnvironmentSampler</text>
               <text class="svg-detail" x="40" y="88">Climate, soil and pollen donors</text>
             </a>
-            <a href="src/main/java/com/wally/coffee/block/CoffeePlantBlock.java">
+            <a href="src/main/java/com/wally/coffee/plant/CoffeePlantBlock.java">
               <rect class="node node-main" x="409" y="20" width="262" height="87"/>
               <text class="svg-kicker on-green-muted" x="425" y="43">World entry point</text>
               <text class="svg-name on-green" x="425" y="66">CoffeePlantBlock</text>
               <text class="svg-detail on-green-muted" x="425" y="88">Random ticks and interactions</text>
             </a>
-            <a href="src/main/java/com/wally/coffee/block/CoffeePlantBlockEntity.java">
+            <a href="src/main/java/com/wally/coffee/plant/CoffeePlantBlockEntity.java">
               <rect class="node node-world" x="816" y="20" width="240" height="87"/>
               <text class="svg-kicker" x="832" y="43">Per-shrub storage</text>
               <text class="svg-name" x="832" y="66">CoffeePlantBlockEntity</text>
@@ -543,41 +543,41 @@
               <text class="svg-name" x="812" y="49">Hoppers and pipes</text>
               <text class="svg-detail" x="812" y="71">Any side of any station</text>
             </a>
-            <a href="src/main/java/com/wally/coffee/block/StationBlock.java">
+            <a href="src/main/java/com/wally/coffee/station/StationBlock.java">
               <rect class="node" x="24" y="130" width="260" height="81"/>
               <text class="svg-kicker" x="40" y="153">Base block</text>
               <text class="svg-name" x="40" y="176">StationBlock</text>
               <text class="svg-detail" x="40" y="197">Items in, empty hand takes off</text>
             </a>
-            <a href="src/main/java/com/wally/coffee/block/StationBlockEntity.java">
+            <a href="src/main/java/com/wally/coffee/station/StationBlockEntity.java">
               <rect class="node node-main" x="410" y="130" width="260" height="81"/>
               <text class="svg-kicker on-green-muted" x="426" y="153">Base block entity</text>
               <text class="svg-name on-green" x="426" y="176">StationBlockEntity</text>
               <text class="svg-detail on-green-muted" x="426" y="197">Tick, save, shown contents</text>
             </a>
-            <a href="src/main/java/com/wally/coffee/block/StationItemHandler.java">
+            <a href="src/main/java/com/wally/coffee/station/StationItemHandler.java">
               <rect class="node" x="796" y="130" width="260" height="81"/>
               <text class="svg-kicker" x="812" y="153">Automation</text>
               <text class="svg-name" x="812" y="176">StationItemHandler</text>
               <text class="svg-detail" x="812" y="197">Inserts inputs, extracts finished</text>
             </a>
 
-            <a href="src/main/java/com/wally/coffee/block/DryingRackBlockEntity.java">
+            <a href="src/main/java/com/wally/coffee/drying/DryingRackBlockEntity.java">
               <rect class="node node-world" x="24" y="320" width="240" height="80"/>
               <text class="svg-name" x="40" y="350">DryingRackBlock</text>
               <text class="svg-detail" x="40" y="372">4 lots of 16 cherries</text>
             </a>
-            <a href="src/main/java/com/wally/coffee/block/RoastingPanBlockEntity.java">
+            <a href="src/main/java/com/wally/coffee/roast/RoastingPanBlockEntity.java">
               <rect class="node node-world" x="288" y="320" width="240" height="80"/>
               <text class="svg-name" x="304" y="350">RoastingPanBlock</text>
               <text class="svg-detail" x="304" y="372">16 green coffee, every tick</text>
             </a>
-            <a href="src/main/java/com/wally/coffee/block/HandGrinderBlockEntity.java">
+            <a href="src/main/java/com/wally/coffee/grind/HandGrinderBlockEntity.java">
               <rect class="node node-world" x="552" y="320" width="240" height="80"/>
               <text class="svg-name" x="568" y="350">HandGrinderBlock</text>
               <text class="svg-detail" x="568" y="372">16 roasted coffee, per turn</text>
             </a>
-            <a href="src/main/java/com/wally/coffee/block/PourOverBrewerBlockEntity.java">
+            <a href="src/main/java/com/wally/coffee/brew/PourOverBrewerBlockEntity.java">
               <rect class="node node-world" x="816" y="320" width="240" height="80"/>
               <text class="svg-name" x="832" y="350">PourOverBrewerBlock</text>
               <text class="svg-detail" x="832" y="372">4 doses, 4 pours, every tick</text>
@@ -630,11 +630,11 @@
       <div class="notes">
         <div class="note">
           <h3>Item tooltips</h3>
-          <p><code>CoffeeBaristaClient.onItemTooltip</code> (client only) adds the lines and reads Shift; the text is built in common code. Beans and cherries show genetics and grade through <a href="src/main/java/com/wally/coffee/item/CoffeeText.java"><code>CoffeeText</code></a>. Batch items use <a href="src/main/java/com/wally/coffee/item/CoffeeTooltip.java"><code>CoffeeTooltip</code></a>: a short form for that stage, and the numbers with Shift held.</p>
+          <p><code>CoffeeBaristaClient.onItemTooltip</code> (client only) adds the lines and reads Shift; the text is built in common code. Beans and cherries show genetics and grade through <a href="src/main/java/com/wally/coffee/batch/CoffeeText.java"><code>CoffeeText</code></a>. Batch items use <a href="src/main/java/com/wally/coffee/batch/CoffeeTooltip.java"><code>CoffeeTooltip</code></a>: a short form for that stage, and the numbers with Shift held.</p>
         </div>
         <div class="note">
           <h3>The loupe</h3>
-          <p><a href="src/main/java/com/wally/coffee/item/CoffeeLoupeItem.java"><code>CoffeeLoupeItem</code></a> reads a shrub, rack, pan, grinder or brewer and reports in chat: growing conditions and genetics, each lot’s moisture, a roast preview, the grind, or the brew’s extraction.</p>
+          <p><a href="src/main/java/com/wally/coffee/loupe/CoffeeLoupeItem.java"><code>CoffeeLoupeItem</code></a> reads a shrub, rack, pan, grinder or brewer and reports in chat: growing conditions and genetics, each lot’s moisture, a roast preview, the grind, or the brew’s extraction.</p>
         </div>
         <div class="note">
           <h3>Advancements</h3>

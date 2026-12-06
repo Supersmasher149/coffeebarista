@@ -1,4 +1,4 @@
-package com.wally.coffee.block;
+package com.wally.coffee.station;
 
 import java.util.Optional;
 

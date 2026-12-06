@@ -1,8 +1,8 @@
 package com.wally.coffee;
 
 import com.wally.coffee.client.RoastLevelProperty;
-import com.wally.coffee.item.CoffeeText;
-import com.wally.coffee.item.CoffeeTooltip;
+import com.wally.coffee.batch.CoffeeText;
+import com.wally.coffee.batch.CoffeeTooltip;
 import com.wally.coffee.registry.ModDataComponents;
 import com.wally.coffee.registry.ModItems;
 import com.wally.coffee.sim.batch.CoffeeBatch;
