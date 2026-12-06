@@ -10,8 +10,8 @@ Written 2026-12-04, updated 2026-12-05. Status now: all 25 MVP tasks are done an
 
 Blockers. Do these before anyone outside sees it.
 
-- [ ] **Launch the client** (`./gradlew runClient`) and play from seed to a drunk cup. Fix anything ugly.
-- [ ] **Hero art.** Most of the textures can stay rough for now, but these five appear in every clip: ripe plant, cherries, drying rack, roasting pan, roasted coffee. Make those good.
+- [x] **Launch the client** (`./gradlew runClient`) and play from seed to a drunk cup. Fix anything ugly. *Done: playtested from wild beans to a cup; the notes led to the timing retune, plains and forest Arabica, and the text polish. Retest the release build once more before tagging.*
+- [x] **Hero art.** Most of the textures can stay rough for now, but these five appear in every clip: ripe plant, cherries, drying rack, roasting pan, roasted coffee. Make those good. *Done: drawn by `tools/textures/generate.py`; the brewer is now a Chemex-style carafe.*
 - [x] **Remove the template leftovers**: `example_block`, `example_item`, `example_tab`, and "Example mod description." in `neoforge.mods.toml`. *Done: the `example_*` content is gone and the mod has its own description, creative tab and icon.*
 - [x] **Version**: change `mod_version` from `1.0.0` to `0.1.0-alpha`. A 1.0 that cannot brew coffee sets the wrong expectations. *Done: `mod_version=0.1.0-alpha` in `gradle.properties`.*
 - [x] **License decision.** "All Rights Reserved" is allowed, but modpack makers hesitate to use ARR mods. Either pick an open license (MIT, or LGPL-3.0 to keep forks open) or state on the page that "modpacks: yes, go ahead". *Done: LGPL-3.0-only for the whole mod, code and art (`mod_license`, `COPYING` and `COPYING.LESSER`); the page says modpacks are welcome.*
