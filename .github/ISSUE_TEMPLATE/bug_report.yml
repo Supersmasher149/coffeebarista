@@ -1,0 +1,60 @@
+name: Bug report
+description: Something doesn't work, looks wrong, or can't be read, seen, heard or used.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Accessibility problems count as bugs here too.
+        Back up your world first if the bug involves lost items or a corrupted save.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Put green coffee in a roasting pan over a campfire
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: mod-version
+    attributes:
+      label: CoffeeBarista version
+      placeholder: 0.1.0-alpha
+    validations:
+      required: true
+  - type: input
+    id: mc-version
+    attributes:
+      label: Minecraft and NeoForge versions
+      placeholder: Minecraft 26.3, NeoForge 26.3.0.119
+    validations:
+      required: true
+  - type: dropdown
+    id: side
+    attributes:
+      label: Where did it happen?
+      options:
+        - Singleplayer
+        - Multiplayer (client)
+        - Dedicated server
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log or crash report
+      description: Paste `logs/latest.log` or the crash report, or attach it. Use a paste site for long ones.
+      render: text
+  - type: textarea
+    id: other
+    attributes:
+      label: Other mods and anything else
+      description: Other mods installed, screenshots, a world download.

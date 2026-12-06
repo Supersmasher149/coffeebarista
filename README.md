@@ -49,7 +49,9 @@ The finished jar goes into `mods/` of a NeoForge 26.3 installation.
 
 In `runClient` and `runServer` (never the released jar), `/coffeebarista dev ...` gives coffee with chosen quality, sets a plant's stage or genetics, and finishes a station's work, for fast playtesting; see [`promo/FILMING.md`](promo/FILMING.md).
 
-Contributors: [`CLAUDE.md`](CLAUDE.md) describes the architecture and testing, and [`ROADMAP.md`](ROADMAP.md) the plans. Report problems at [the issue tracker](https://github.com/Supersmasher149/coffeebarista/issues). Porting to Minecraft 1.21.1: [`tools/port/README.md`](tools/port/README.md).
+## Contributing
+
+Contributions are welcome; start with [`CONTRIBUTING.md`](CONTRIBUTING.md). [`CLAUDE.md`](CLAUDE.md) describes the architecture and testing, and [`ROADMAP.md`](ROADMAP.md) the plans. Report problems at [the issue tracker](https://github.com/Supersmasher149/coffeebarista/issues), and security problems as described in [`SECURITY.md`](SECURITY.md). Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md). See [`ACCESSIBILITY.md`](ACCESSIBILITY.md) for what helps and what is still missing for players with accessibility needs. Porting to Minecraft 1.21.1: [`tools/port/README.md`](tools/port/README.md).
 
 Maintainers cutting a release: [`tools/release/README.md`](tools/release/README.md) (a dry-run-by-default script and the checklist).
 

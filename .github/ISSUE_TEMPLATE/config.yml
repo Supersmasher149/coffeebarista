@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security problem
+    url: https://github.com/Supersmasher149/coffeebarista/security/advisories/new
+    about: Report vulnerabilities privately, not as a public issue.
+  - name: How the mod works
+    url: https://github.com/Supersmasher149/coffeebarista/wiki
+    about: The wiki explains each stage from plants to the finished cup.
