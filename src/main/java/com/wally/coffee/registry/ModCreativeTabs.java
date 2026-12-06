@@ -29,18 +29,14 @@ public final class ModCreativeTabs {
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> COFFEEBARISTA_TAB = CREATIVE_MODE_TABS.register("coffeebarista", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.coffeebarista"))
             .withTabsBefore(CreativeModeTabs.COMBAT)
-            .icon(() -> ModItems.ARABICA_BEANS.get().getDefaultInstance())
+            .icon(() -> ModSpecies.of(Species.ARABICA).beans().get().getDefaultInstance())
             .displayItems((parameters, output) -> {
                 output.accept(ModItems.COFFEE_LOUPE.get());
-                output.accept(ModItems.ARABICA_BEANS.get());
-                output.accept(ModItems.ROBUSTA_BEANS.get());
-                output.accept(ModItems.ARABICA_CHERRIES.get());
-                output.accept(ModItems.ROBUSTA_CHERRIES.get());
+                ModSpecies.all().forEach(entry -> output.accept(entry.beans().get()));
+                ModSpecies.all().forEach(entry -> output.accept(entry.cherries().get()));
                 output.accept(ModItems.DRYING_RACK.get());
-                output.accept(sample(ModItems.DRIED_CHERRIES.get(), Species.ARABICA));
-                output.accept(sample(ModItems.DRIED_CHERRIES.get(), Species.ROBUSTA));
-                output.accept(sample(ModItems.GREEN_COFFEE.get(), Species.ARABICA));
-                output.accept(sample(ModItems.GREEN_COFFEE.get(), Species.ROBUSTA));
+                ModSpecies.all().forEach(entry -> output.accept(sample(ModItems.DRIED_CHERRIES.get(), entry.species())));
+                ModSpecies.all().forEach(entry -> output.accept(sample(ModItems.GREEN_COFFEE.get(), entry.species())));
                 output.accept(ModItems.ROASTING_PAN.get());
                 output.accept(roastedSample(RoastOutcome.LIGHT));
                 output.accept(roastedSample(RoastOutcome.MEDIUM));

@@ -12,7 +12,6 @@ public final class GrowthSimulator {
     // plant takes three to four times as long as an ideal one: poor spots show mostly in smaller, worse crops
     private static final double MIN_RATE = 0.35;
     private static final int HIGH_ALTITUDE = 40;
-    private static final float ARABICA_CROSS_CHANCE = 0.25F;
 
     private GrowthSimulator() {}
 
@@ -31,7 +30,7 @@ public final class GrowthSimulator {
             rate *= (MIN_RATE + (1 - MIN_RATE) * fit)
                     * (0.7 + 0.3 * state.health / 100)
                     * (1 + (genetics.vigor() - 5) * 0.04)
-                    * (highAltitudeArabica(genetics, env) ? 0.9 : 1);
+                    * (highAltitude(genetics, env) ? 0.9 : 1);
         }
         advance(genetics, state, rate, partners, random);
     }
@@ -87,7 +86,7 @@ public final class GrowthSimulator {
     private static void pollinate(Genetics genetics, PlantState state, List<Genetics> partners, RandomGenerator random) {
         List<Genetics> donors = partners.stream().filter(p -> p.species() == genetics.species()).toList();
         boolean selfFertile = genetics.species().selfFertile();
-        if (!donors.isEmpty() && (!selfFertile || random.nextFloat() < ARABICA_CROSS_CHANCE)) {
+        if (!donors.isEmpty() && (!selfFertile || random.nextFloat() < genetics.species().traits().crossChance())) {
             state.pollen = Optional.of(donors.get(random.nextInt(donors.size())));
         } else {
             state.pollen = Optional.empty();
@@ -153,8 +152,7 @@ public final class GrowthSimulator {
 
     public static double lightFit(Genetics genetics, Environment env) {
         double fit = Math.clamp((env.light() - 5) / 7.0, 0, 1);
-        // Arabica scorches in hot, direct sun
-        if (genetics.species() == Species.ARABICA && !env.shaded() && env.temperature() > 0.9F) {
+        if (genetics.species().traits().heatStressSensitive() && !env.shaded() && env.temperature() > 0.9F) {
             fit *= 0.7;
         }
         return fit;
@@ -191,14 +189,13 @@ public final class GrowthSimulator {
 
     private static double qualityScore(Genetics genetics, PlantState state, Environment env, double fit) {
         double score = 65 + (genetics.quality() - 5) * 5 + env.soil().qualityBonus();
-        if (genetics.species() == Species.ARABICA) {
-            if (highAltitudeArabica(genetics, env)) score += 12;
-            if (env.shaded()) score += 5;
-        }
+        SpeciesTraits traits = genetics.species().traits();
+        if (traits.prefersAltitude() && env.altitude() >= HIGH_ALTITUDE) score += 12;
+        if (traits.prefersShade() && env.shaded()) score += 5;
         return Math.clamp(score * fit * (state.health / 100), 0, 100);
     }
 
-    private static boolean highAltitudeArabica(Genetics genetics, Environment env) {
-        return genetics.species() == Species.ARABICA && env.altitude() >= HIGH_ALTITUDE;
+    private static boolean highAltitude(Genetics genetics, Environment env) {
+        return genetics.species().traits().prefersAltitude() && env.altitude() >= HIGH_ALTITUDE;
     }
 }

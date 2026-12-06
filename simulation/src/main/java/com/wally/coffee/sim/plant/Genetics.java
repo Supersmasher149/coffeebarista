@@ -11,10 +11,7 @@ public record Genetics(Species species, int vigor, int yield, int quality, int d
 
     // The founding stock of each species
     public static Genetics defaults(Species species) {
-        return switch (species) {
-            case ARABICA -> new Genetics(species, 5, 5, 7, 4, 4, 4, 0);
-            case ROBUSTA -> new Genetics(species, 5, 7, 4, 6, 6, 7, 0);
-        };
+        return species.founderGenetics();
     }
 
     // Offspring take each trait from either parent, with an occasional one-point mutation
@@ -44,6 +41,6 @@ public record Genetics(Species species, int vigor, int yield, int quality, int d
             packed = packed * MAX_TRAIT + trait - MIN_TRAIT;
         }
         String code = "000000" + Integer.toString(packed, 36).toUpperCase(java.util.Locale.ROOT);
-        return (this.species == Species.ARABICA ? "AR-" : "RO-") + code.substring(code.length() - 5);
+        return this.species.traits().varietyPrefix() + "-" + code.substring(code.length() - 5);
     }
 }

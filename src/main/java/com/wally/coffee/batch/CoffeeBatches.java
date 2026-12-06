@@ -4,6 +4,7 @@ import java.util.Optional;
 
 import com.wally.coffee.registry.ModDataComponents;
 import com.wally.coffee.registry.ModItems;
+import com.wally.coffee.registry.ModSpecies;
 import com.wally.coffee.sim.batch.CoffeeBatch;
 import com.wally.coffee.sim.drying.DryingBatches;
 import com.wally.coffee.sim.drying.DryingHistory;
@@ -23,7 +24,8 @@ public final class CoffeeBatches {
      * cherries without a grade, such as ones from the creative tab, count as standard. Empty if the stack is not cherries.
      */
     public static Optional<CoffeeBatch> fromCherries(ItemStack stack) {
-        boolean fresh = stack.is(ModItems.ARABICA_CHERRIES.get()) || stack.is(ModItems.ROBUSTA_CHERRIES.get());
+        Optional<Species> freshSpecies = ModSpecies.ofCherries(stack);
+        boolean fresh = freshSpecies.isPresent();
         // Other forms of coffee, such as green coffee, carry a batch too but are not cherries
         if (!fresh && !stack.is(ModItems.DRIED_CHERRIES.get())) {
             return Optional.empty();
@@ -36,7 +38,7 @@ public final class CoffeeBatches {
             // Dried cherries mean nothing without their batch
             return Optional.empty();
         }
-        Species species = stack.is(ModItems.ARABICA_CHERRIES.get()) ? Species.ARABICA : Species.ROBUSTA;
+        Species species = freshSpecies.get();
         FruitGrade grade = stack.getOrDefault(ModDataComponents.FRUIT_QUALITY.get(), FruitGrade.STANDARD);
         return Optional.of(CoffeeBatch.fromCherries(species, grade));
     }
