@@ -4,7 +4,7 @@
     "hulled": {
       "trigger": "minecraft:recipe_crafted",
       "conditions": {
-        "recipes": "coffeebarista:hulling"
+        "recipe_id": "coffeebarista:hulling"
       }
     }
   },

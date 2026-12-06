@@ -63,6 +63,15 @@ public class HandGrinderBlock extends Block implements EntityBlock {
                 .setValue(LOADED, false));
     }
 
+    // 1.21.1 has no block entity hook for this, so the block hands over what its grinder holds as it is removed
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof HandGrinderBlockEntity grinder) {
+            grinder.preRemoveSideEffects(pos, state);
+        }
+        super.onRemove(state, level, pos, newState, movedByPiston);
+    }
+
     @Override
     protected MapCodec<? extends HandGrinderBlock> codec() {
         return CODEC;

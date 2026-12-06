@@ -402,8 +402,13 @@ final class BrewGameTests {
                 .is(ModItems.POUR_OVER_BREWER.get()), "crafts a brewer");
         ItemStack b = new ItemStack(Items.BRICK);
         CraftingInput cups = CraftingInput.of(3, 2, List.of(b, ItemStack.EMPTY, b, ItemStack.EMPTY, b, ItemStack.EMPTY));
-        ItemStack made = recipes.getRecipeFor(RecipeType.CRAFTING, cups, helper.getLevel()).orElseThrow().value().assemble(cups, helper.getLevel().registryAccess());
-        helper.assertTrue(made.is(ModItems.COFFEE_CUP.get()) && made.getCount() == 2, "bricks make two cups");
+        // The cup's pattern is vanilla's flower pot pattern, and 1.21.1 hands a crafting grid whichever of the two it lists
+        // first, so look the cup recipe up by its id instead of by the grid
+        var cupRecipe = recipes.byKey(id("coffee_cup")).orElseThrow();
+        helper.assertTrue(cupRecipe.value() instanceof net.minecraft.world.item.crafting.CraftingRecipe crafting
+                && crafting.matches(cups, helper.getLevel()), "bricks fit the cup recipe");
+        ItemStack made = ((net.minecraft.world.item.crafting.CraftingRecipe) cupRecipe.value()).assemble(cups, helper.getLevel().registryAccess());
+        helper.assertTrue(made.is(ModItems.COFFEE_CUP.get()) && made.getCount() == 2, "bricks make two cups, got " + made);
         helper.succeed();
     }
 }

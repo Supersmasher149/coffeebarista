@@ -98,7 +98,7 @@ final class GameTestSupport {
 
     // Every test runs in the empty structure (data/coffeebarista/structure/empty.nbt). Each batch is run after the others
     // rather than beside them, so the tests that change the world too much get a batch of their own.
-    static final class Generator {
+    public static final class Generator {
         @GameTestGenerator
         public static List<TestFunction> tests() {
             List<TestFunction> tests = new java.util.ArrayList<>();

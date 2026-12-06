@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipes": "coffeebarista:coffee_cup"
+        "recipe": "coffeebarista:coffee_cup"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

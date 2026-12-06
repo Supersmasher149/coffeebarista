@@ -105,7 +105,7 @@ final class SaveGameTests {
         try {
             fixture = TagParser.parseTag("""
                     {
-                      block_state: {id: "coffeebarista:arabica_plant", properties: {stage: "green", condition: "diseased"}},
+                      block_state: {Name: "coffeebarista:arabica_plant", Properties: {stage: "green", condition: "diseased"}},
                       block_entity: {
                         id: "coffeebarista:coffee_plant",
                         genetics: {species: "arabica", vigor: 9, yield: 8, quality: 7, drought_tolerance: 6,

@@ -137,6 +137,8 @@ dependencies {
     // Use the library in dev and bundle it in releases without publishing it as a dependency.
     compileOnly project(':simulation')
     localRuntime project(':simulation')
+    // 1.21.1's dev launcher only sees libraries on this configuration (26.3's took localRuntime)
+    additionalRuntimeClasspath project(':simulation')
     jarJar project(':simulation')
 
     // Example optional mod dependency with JEI
