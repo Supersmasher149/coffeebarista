@@ -11,6 +11,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.wally.coffee.plant.PlantCodecs;
 import com.wally.coffee.sim.batch.CoffeeBatch;
 import com.wally.coffee.sim.brew.Brew;
+import com.wally.coffee.sim.brew.PourOver;
 import com.wally.coffee.sim.brew.Extraction;
 import com.wally.coffee.sim.brew.Flavour;
 import com.wally.coffee.sim.drying.DryingHistory;
@@ -59,18 +60,23 @@ public final class BatchCodecs {
             Grind::new);
 
     // {dose: 15.0d, water: 250.0d, seconds: 207.0d}
-    private record BrewFields(double dose, double water, double seconds) {}
+    // A brew from a method with its own reference scale adds scale: 1.0d. Left out when it is the pour-over's own for
+    // that dose and water (every brew so far), which is also what a brew saved without it loads as.
+    private record BrewFields(double dose, double water, double seconds, Optional<Double> scale) {}
 
     public static final Codec<Brew> BREW = RecordCodecBuilder.<BrewFields>create(i -> i.group(
             Codec.DOUBLE.fieldOf("dose").forGetter(BrewFields::dose),
             Codec.DOUBLE.fieldOf("water").forGetter(BrewFields::water),
-            Codec.DOUBLE.fieldOf("seconds").forGetter(BrewFields::seconds)
-    ).apply(i, BrewFields::new)).comapFlatMap(BatchCodecs::brew, b -> new BrewFields(b.dose(), b.water(), b.seconds()));
+            Codec.DOUBLE.fieldOf("seconds").forGetter(BrewFields::seconds),
+            addedLater("scale", Codec.DOUBLE).forGetter(BrewFields::scale)
+    ).apply(i, BrewFields::new)).comapFlatMap(BatchCodecs::brew, b -> new BrewFields(b.dose(), b.water(), b.seconds(),
+            b.scale() == PourOver.brewScale(b.dose(), b.water()) ? Optional.empty() : Optional.of(b.scale())));
 
     private static final StreamCodec<ByteBuf, Brew> BREW_STREAM = StreamCodec.composite(
             ByteBufCodecs.DOUBLE, Brew::dose,
             ByteBufCodecs.DOUBLE, Brew::water,
             ByteBufCodecs.DOUBLE, Brew::seconds,
+            ByteBufCodecs.DOUBLE, Brew::scale,
             Brew::new);
 
     // {yield: 19.7d, strength: 1.18d, flavour: "balanced"}
@@ -174,7 +180,9 @@ public final class BatchCodecs {
     // Brew's constructor refuses an empty dose, no water or no contact time; report that as bad data rather than throw
     private static DataResult<Brew> brew(BrewFields fields) {
         try {
-            return DataResult.success(new Brew(fields.dose(), fields.water(), fields.seconds()));
+            return DataResult.success(fields.scale()
+                    .map(scale -> new Brew(fields.dose(), fields.water(), fields.seconds(), scale))
+                    .orElseGet(() -> new Brew(fields.dose(), fields.water(), fields.seconds())));
         } catch (IllegalArgumentException e) {
             return DataResult.error(e::getMessage);
         }

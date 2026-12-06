@@ -21,6 +21,7 @@ import com.wally.coffee.sim.batch.CoffeeBatch;
 import com.wally.coffee.sim.brew.Brew;
 import com.wally.coffee.sim.brew.Extraction;
 import com.wally.coffee.sim.brew.Flavour;
+import com.wally.coffee.sim.brew.PourOver;
 import com.wally.coffee.sim.drying.DryingHistory;
 import com.wally.coffee.sim.grind.Grind;
 import com.wally.coffee.sim.grind.GrindSize;
@@ -80,6 +81,28 @@ class BatchCodecsTest {
                 .withRoast(new Roast(RoastOutcome.MEDIUM, RoastDefect.NONE, 1.42))
                 .withGrind(new Grind(GrindSize.FINE, 54.0))
                 .withBrew(new Brew(30, 500, 410)), batch);
+    }
+
+    @Test
+    void brewSavedWithoutAScaleGetsThePourOversOwn() throws Exception {
+        Brew brew = decodeBatch("coffee_batch_brewed.snbt").brew().orElseThrow();
+        assertEquals(PourOver.brewScale(30, 500), brew.scale());
+    }
+
+    @Test
+    void brewKeepsAScaleOfItsOwn() throws Exception {
+        CoffeeBatch batch = decodeBatch("coffee_batch_brewed_other_scale.snbt");
+        assertEquals(new Brew(30, 500, 410, 0.5), batch.brew().orElseThrow());
+        assertRoundTrip(BatchCodecs.BATCH, batch);
+    }
+
+    @Test
+    void brewWithThePourOversScaleIsSavedAsBefore() {
+        CoffeeBatch batch = new CoffeeBatch(Species.ROBUSTA, FruitGrade.FINE, 1.8, 66.0)
+                .withRoast(new Roast(RoastOutcome.MEDIUM, RoastDefect.NONE, 1.42))
+                .withGrind(new Grind(GrindSize.FINE, 54.0)).withBrew(new Brew(30, 500, 410));
+        CompoundTag saved = (CompoundTag) BatchCodecs.BATCH.encodeStart(NbtOps.INSTANCE, batch).getOrThrow();
+        assertFalse(saved.getCompoundOrEmpty("brew").contains("scale"), "no new field for the pour-over's brews");
     }
 
     @Test
