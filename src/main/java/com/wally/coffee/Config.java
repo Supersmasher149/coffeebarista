@@ -1,8 +1,11 @@
 package com.wally.coffee;
 
+import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
-// Tuning options for coffee plants, shown on the mod's config screen
+// Tuning options for coffee plants. Gameplay rules, so a SYNCED config: saved per world in syncedconfig/
+// (coffeebarista-synced.toml), read only by the logical server and synced to clients. Values can be read
+// only while a world is loaded.
 public class Config {
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
 
@@ -14,7 +17,9 @@ public class Config {
             .comment("Whether coffee plants can catch disease")
             .define("diseaseEnabled", true);
 
-    static final ModConfigSpec SPEC = BUILDER.build();
+    public static final ModConfig.Type TYPE = ModConfig.Type.SYNCED;
+
+    public static final ModConfigSpec SPEC = BUILDER.build();
 
     private Config() {}
 }

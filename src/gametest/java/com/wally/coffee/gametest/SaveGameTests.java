@@ -63,6 +63,7 @@ final class SaveGameTests {
     private SaveGameTests() {}
 
     static void addTests() {
+        test("synced_config_is_loaded", SaveGameTests::syncedConfigIsLoaded);
         test("plant_survives_saving", SaveGameTests::plantSurvivesSaving);
         test("loads_pre_simulation_module_data", SaveGameTests::loadsPreSimulationModuleData);
         test("batch_survives_saving", SaveGameTests::batchSurvivesSaving);
@@ -74,6 +75,15 @@ final class SaveGameTests {
         test("grinder_carries_on_after_reopening", SaveGameTests::grinderCarriesOnAfterReopening);
         test("brewer_carries_on_after_reopening", SaveGameTests::brewerCarriesOnAfterReopening);
         test("ready_brewer_serves_after_reopening", SaveGameTests::readyBrewerServesAfterReopening);
+    }
+
+    // The gameplay options are a SYNCED config (per world, synced), loaded with the world and read from its spec
+    private static void syncedConfigIsLoaded(GameTestHelper helper) {
+        helper.assertTrue(com.wally.coffee.Config.TYPE == net.neoforged.fml.config.ModConfig.Type.SYNCED, "config is a synced config");
+        helper.assertTrue(com.wally.coffee.Config.SPEC.isLoaded(), "synced config spec is loaded with the world");
+        helper.assertTrue(com.wally.coffee.Config.GROWTH_SPEED.getAsDouble() == 1.0, "growth speed defaults to 1");
+        helper.assertTrue(com.wally.coffee.Config.DISEASE_ENABLED.getAsBoolean(), "disease defaults to on");
+        helper.succeed();
     }
 
     private static void plantSurvivesSaving(GameTestHelper helper) {
