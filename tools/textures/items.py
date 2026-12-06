@@ -20,7 +20,7 @@ def put(img, x, y, c):
 
 
 def rgba(img):
-    return [[(0, 0, 0, 0) if c is None else (*c, 255) for c in row] for row in img]
+    return [[(0, 0, 0, 0) if c is None else c if len(c) == 4 else (*c, 255) for c in row] for row in img]
 
 
 def h(x, y, salt):
@@ -373,4 +373,6 @@ def all_textures():
         out[f"item/ground_coffee_{level}"] = ground_item(level)
     for phase in PHASE_RAMP:
         out[f"block/roasting_pan_beans_{phase}"] = pan_beans(phase)
+    import brewer
+    out.update(brewer.all_textures())
     return {k: rgba(v) for k, v in out.items()}

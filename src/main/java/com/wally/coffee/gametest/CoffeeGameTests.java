@@ -32,6 +32,7 @@ import com.wally.coffee.registry.ModBlocks;
 import com.wally.coffee.registry.ModCreativeTabs;
 import com.wally.coffee.registry.ModDataComponents;
 import com.wally.coffee.registry.ModItems;
+import com.wally.coffee.registry.ModTags;
 import com.wally.coffee.registry.ModTriggers;
 import com.wally.coffee.sim.batch.CoffeeBatch;
 import com.wally.coffee.sim.brew.Brew;
@@ -164,6 +165,11 @@ public final class CoffeeGameTests {
         test("creative_tab_samples_work_in_the_stations", CoffeeGameTests::creativeTabSamplesWorkInTheStations);
         test("brewer_brews_an_ordinary_cup", CoffeeGameTests::brewerBrewsAnOrdinaryCup);
         test("brewer_takes_each_step_in_order", CoffeeGameTests::brewerTakesEachStepInOrder);
+        test("brewer_refuses_grounds_without_a_filter", CoffeeGameTests::brewerRefusesGroundsWithoutAFilter);
+        test("brewer_brews_with_a_filter_loaded_first", CoffeeGameTests::brewerBrewsWithAFilterLoadedFirst);
+        test("empty_hand_takes_back_a_dry_filter_and_grounds", CoffeeGameTests::emptyHandTakesBackADryFilterAndGrounds);
+        test("wet_filter_is_used_up_with_the_last_cup", CoffeeGameTests::wetFilterIsUsedUpWithTheLastCup);
+        test("brewer_saved_before_filters_still_loads", CoffeeGameTests::brewerSavedBeforeFiltersStillLoads);
         test("brewer_ticks_on_its_own", CoffeeGameTests::brewerTicks);
         test("brewer_survives_saving", CoffeeGameTests::brewerSurvivesSaving);
         test("breaking_brewer_drops_dry_grounds", CoffeeGameTests::breakingBrewerDropsDryGrounds);
@@ -191,6 +197,7 @@ public final class CoffeeGameTests {
         test("hoppers_fill_and_empty_the_pan", 600, AutomationGameTests::hoppersFillAndEmptyThePan);
         test("hoppers_fill_the_grinder_and_catch_the_grounds", 600, AutomationGameTests::hoppersFillTheGrinderAndCatchTheGrounds);
         test("hoppers_run_the_brewer", 600, AutomationGameTests::hoppersRunTheBrewer);
+        test("hopper_loads_a_filter", AutomationGameTests::hopperLoadsAFilter);
         test("station_output_goes_to_an_empty_hand", AutomationGameTests::stationOutputGoesToAnEmptyHand);
         test("pollen_reaches_mature_neighbours", AutomationGameTests::pollenReachesMatureNeighbours);
         test("many_plants_and_stations_tick_quickly", AutomationGameTests::manyPlantsAndStationsTickQuickly);
@@ -1083,6 +1090,13 @@ public final class CoffeeGameTests {
         return helper.getBlockEntity(PLANT, PourOverBrewerBlockEntity.class);
     }
 
+    // A brewer with a paper filter already in its cone
+    private static PourOverBrewerBlockEntity filteredBrewer(GameTestHelper helper) {
+        PourOverBrewerBlockEntity brewer = brewer(helper);
+        helper.assertTrue(brewer.addFilter(new ItemStack(Items.PAPER)), "a paper filter goes in");
+        return brewer;
+    }
+
     static ItemStack groundCoffee(int count) {
         ItemStack stack = new ItemStack(ModItems.GROUND_COFFEE.get(), count);
         stack.set(ModDataComponents.BATCH.get(), GROUND_BATCH);
@@ -1111,14 +1125,22 @@ public final class CoffeeGameTests {
     private static void brewerBrewsAnOrdinaryCup(GameTestHelper helper) {
         PourOverBrewerBlockEntity brewer = brewer(helper);
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        hold(player, new ItemStack(Items.PAPER, 2));
+        helper.useBlock(PLANT, player);
+        helper.assertValueEqual(player.getMainHandItem().getCount(), 1, "one paper used");
+        helper.assertValueEqual(brewerShows(helper), PourOverBrewerBlock.Stage.FILTER, "a filter in the cone");
+        helper.useBlock(PLANT, player);
+        helper.assertValueEqual(player.getMainHandItem().getCount(), 1, "a second filter doesn't fit");
         hold(player, groundCoffee(5));
         helper.useBlock(PLANT, player);
         helper.useBlock(PLANT, player);
         helper.assertValueEqual(brewer.grounds().getCount(), 2, "two grounds in the filter");
         player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         helper.useBlock(PLANT, player);
-        helper.assertValueEqual(brewerShows(helper), PourOverBrewerBlock.Stage.EMPTY, "an empty hand takes dry grounds back");
+        helper.assertValueEqual(brewerShows(helper), PourOverBrewerBlock.Stage.EMPTY, "an empty hand takes the dry filter and grounds back");
 
+        hold(player, new ItemStack(Items.PAPER));
+        helper.useBlock(PLANT, player);
         hold(player, groundCoffee(1));
         helper.useBlock(PLANT, player);
         helper.assertValueEqual(brewerShows(helper), PourOverBrewerBlock.Stage.GROUNDS, "grounds in the filter");
@@ -1148,8 +1170,148 @@ public final class CoffeeGameTests {
         helper.succeed();
     }
 
-    private static void brewerTakesEachStepInOrder(GameTestHelper helper) {
+    // Ground coffee needs a filter in the cone first, and says so
+    private static void brewerRefusesGroundsWithoutAFilter(GameTestHelper helper) {
         PourOverBrewerBlockEntity brewer = brewer(helper);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        helper.assertTrue(Items.PAPER.getDefaultInstance().is(ModTags.BREW_FILTERS), "paper is a brew filter");
+        helper.assertTrue(!new ItemStack(Items.STICK).is(ModTags.BREW_FILTERS), "a stick is not");
+        hold(player, groundCoffee(2));
+        helper.useBlock(PLANT, player);
+        helper.assertValueEqual(player.getMainHandItem().getCount(), 2, "the grounds stay in hand");
+        helper.assertValueEqual(brewer.grounds().getCount(), 0, "nothing in the brewer");
+        helper.assertValueEqual(brewer.addGrounds(groundCoffee(1)), 0, "not through the block entity either");
+        helper.assertValueEqual(brewerShows(helper), PourOverBrewerBlock.Stage.EMPTY, "still an empty carafe");
+        helper.assertValueEqual(Component.translatable("coffeebarista.brew.no_filter").getString(), "No filter in the brewer. Use Paper on it first.",
+                "the message says what to do");
+        hold(player, waterBottle());
+        helper.useBlock(PLANT, player);
+        helper.assertTrue(player.getMainHandItem().is(Items.POTION), "no water into an empty carafe");
+
+        hold(player, new ItemStack(Items.STICK));
+        helper.useBlock(PLANT, player);
+        helper.assertValueEqual(brewerShows(helper), PourOverBrewerBlock.Stage.EMPTY, "other items are no filter");
+        helper.succeed();
+    }
+
+    // Filter, then grounds, then water, brews the same cup it always did
+    private static void brewerBrewsWithAFilterLoadedFirst(GameTestHelper helper) {
+        PourOverBrewerBlockEntity brewer = brewer(helper);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        hold(player, new ItemStack(Items.PAPER));
+        helper.useBlock(PLANT, player);
+        helper.assertValueEqual(brewerShows(helper), PourOverBrewerBlock.Stage.FILTER, "filter only");
+        hold(player, groundCoffee(2));
+        helper.useBlock(PLANT, player);
+        helper.useBlock(PLANT, player);
+        helper.assertValueEqual(brewerShows(helper), PourOverBrewerBlock.Stage.GROUNDS, "dry grounds in the filter");
+        hold(player, waterBottle());
+        helper.useBlock(PLANT, player);
+        hold(player, waterBottle());
+        helper.useBlock(PLANT, player);
+        helper.assertValueEqual(brewerShows(helper), PourOverBrewerBlock.Stage.BREWING, "dripping");
+        helper.assertValueEqual(helper.getLevel().getBlockState(helper.absolutePos(PLANT)).getValue(PourOverBrewerBlock.LEVEL), 0, "the carafe starts empty");
+        brewer.brew(PourOver.ticks(brewer.drawdown()) / 2);
+        helper.assertTrue(helper.getLevel().getBlockState(helper.absolutePos(PLANT)).getValue(PourOverBrewerBlock.LEVEL) > 0, "the level rises halfway");
+        drainThrough(helper, brewer);
+        helper.assertValueEqual(helper.getLevel().getBlockState(helper.absolutePos(PLANT)).getValue(PourOverBrewerBlock.LEVEL),
+                PourOverBrewerBlock.LEVEL_FULL, "a full carafe");
+        helper.assertValueEqual(brewer.cups(), PourOver.cups(2, 2), "the same cups as ever");
+        hold(player, new ItemStack(ModItems.COFFEE_CUP.get()));
+        helper.useBlock(PLANT, player);
+        helper.assertValueEqual(player.getMainHandItem().get(ModDataComponents.BATCH.get()), PourOver.brew(GROUND_BATCH, 2, 2), "the same brew as ever");
+        helper.succeed();
+    }
+
+    // An empty hand takes a dry filter back along with the grounds in it, but not once the water is on
+    private static void emptyHandTakesBackADryFilterAndGrounds(GameTestHelper helper) {
+        PourOverBrewerBlockEntity brewer = filteredBrewer(helper);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        hold(player, ItemStack.EMPTY);
+        helper.useBlock(PLANT, player);
+        helper.assertValueEqual(brewerShows(helper), PourOverBrewerBlock.Stage.EMPTY, "the bare filter comes out");
+        helper.assertTrue(drops(helper).stream().anyMatch(s -> s.is(Items.PAPER)), "and drops as the paper it was");
+        helper.assertTrue(!brewer.hasFilter(), "no filter left");
+
+        brewer.addFilter(new ItemStack(Items.PAPER));
+        brewer.addGrounds(groundCoffee(3));
+        helper.useBlock(PLANT, player);
+        helper.assertValueEqual(brewerShows(helper), PourOverBrewerBlock.Stage.EMPTY, "filter and grounds both come out");
+        helper.assertTrue(drops(helper).stream().anyMatch(s -> ItemStack.matches(s, groundCoffee(3))), "the grounds dropped");
+        helper.assertTrue(drops(helper).stream().filter(s -> s.is(Items.PAPER)).mapToInt(ItemStack::getCount).sum() == 2, "and the second filter");
+        helper.assertValueEqual(brewer.grounds().getCount(), 0, "none left in the brewer");
+
+        brewer.addFilter(new ItemStack(Items.PAPER));
+        brewer.addGrounds(groundCoffee(1));
+        brewer.pour(1);
+        hold(player, ItemStack.EMPTY);
+        helper.useBlock(PLANT, player);
+        helper.assertValueEqual(brewerShows(helper), PourOverBrewerBlock.Stage.BREWING, "a wet filter stays");
+        helper.assertTrue(brewer.hasFilter(), "still in the cone");
+        helper.succeed();
+    }
+
+    // A wet filter goes with the spent grounds when the last cup is poured, and with the brewer when it breaks
+    private static void wetFilterIsUsedUpWithTheLastCup(GameTestHelper helper) {
+        PourOverBrewerBlockEntity brewer = filteredBrewer(helper);
+        brewer.addGrounds(groundCoffee(2));
+        brewer.pour(2);
+        drainThrough(helper, brewer);
+        int cups = brewer.cups();
+        for (int i = 1; i < cups; i++) {
+            brewer.serve();
+            helper.assertTrue(brewer.hasFilter(), "the filter stays while cups remain");
+        }
+        helper.assertTrue(brewer.serve().isPresent(), "the last cup");
+        helper.assertTrue(!brewer.hasFilter(), "the wet filter is used up");
+        helper.assertValueEqual(brewerShows(helper), PourOverBrewerBlock.Stage.EMPTY, "an empty carafe, needing a new filter");
+        helper.assertValueEqual(brewer.addGrounds(groundCoffee(1)), 0, "so the next grounds are refused");
+
+        PourOverBrewerBlockEntity wet = filteredBrewer(helper);
+        wet.addGrounds(groundCoffee(1));
+        wet.pour(1);
+        helper.getLevel().destroyBlock(helper.absolutePos(PLANT), true);
+        helper.assertTrue(drops(helper).stream().noneMatch(s -> s.is(Items.PAPER) || s.is(ModItems.GROUND_COFFEE.get())), "a wet brewer loses its brew");
+        helper.succeed();
+    }
+
+    // Brewers saved before filters existed carry on: grounds, or a brew under way, count as having a filter
+    private static void brewerSavedBeforeFiltersStillLoads(GameTestHelper helper) {
+        PourOverBrewerBlockEntity brewer = brewer(helper);
+        brewer.addFilter(new ItemStack(Items.PAPER));
+        brewer.addGrounds(groundCoffee(2));
+        brewer.pour(2);
+        brewer.brew(30);
+        var registries = helper.getLevel().registryAccess();
+        net.minecraft.nbt.CompoundTag old = brewer.saveWithFullMetadata(registries);
+        helper.assertTrue(old.getBooleanOr("filter", false), "a filter is saved");
+        old.remove("filter");
+        old.remove("filter_item");
+        PourOverBrewerBlockEntity copy = (PourOverBrewerBlockEntity) BlockEntity.loadStatic(brewer.getBlockPos(), brewer.getBlockState(), old, registries);
+        helper.assertTrue(copy.hasFilter(), "a brew under way keeps a filter");
+        helper.assertValueEqual(copy.stage(), PourOverBrewerBlock.Stage.BREWING, "still brewing");
+        helper.assertValueEqual(copy.seconds(), brewer.seconds(), "with its progress");
+        helper.assertValueEqual(copy.pours(), 2, "and its water");
+
+        PourOverBrewerBlockEntity dry = new PourOverBrewerBlockEntity(brewer.getBlockPos(), brewer.getBlockState());
+        dry.addFilter(new ItemStack(Items.PAPER));
+        dry.addGrounds(groundCoffee(1));
+        net.minecraft.nbt.CompoundTag dryOld = dry.saveWithFullMetadata(registries);
+        dryOld.remove("filter");
+        dryOld.remove("filter_item");
+        PourOverBrewerBlockEntity dryCopy = (PourOverBrewerBlockEntity) BlockEntity.loadStatic(dry.getBlockPos(), dry.getBlockState(), dryOld, registries);
+        helper.assertValueEqual(dryCopy.stage(), PourOverBrewerBlock.Stage.GROUNDS, "dry grounds keep a filter");
+        helper.assertValueEqual(dryCopy.addGrounds(groundCoffee(1)), 1, "and take another dose");
+
+        PourOverBrewerBlockEntity bare = new PourOverBrewerBlockEntity(brewer.getBlockPos(), brewer.getBlockState());
+        net.minecraft.nbt.CompoundTag bareOld = bare.saveWithFullMetadata(registries);
+        helper.assertValueEqual(((PourOverBrewerBlockEntity) BlockEntity.loadStatic(bare.getBlockPos(), bare.getBlockState(), bareOld, registries)).stage(),
+                PourOverBrewerBlock.Stage.EMPTY, "an empty brewer stays empty");
+        helper.succeed();
+    }
+
+    private static void brewerTakesEachStepInOrder(GameTestHelper helper) {
+        PourOverBrewerBlockEntity brewer = filteredBrewer(helper);
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         hold(player, waterBottle());
         helper.useBlock(PLANT, player);
@@ -1192,7 +1354,7 @@ public final class CoffeeGameTests {
     }
 
     private static void brewerTicks(GameTestHelper helper) {
-        PourOverBrewerBlockEntity brewer = brewer(helper);
+        PourOverBrewerBlockEntity brewer = filteredBrewer(helper);
         brewer.addGrounds(groundCoffee(1));
         brewer.pour(1);
         helper.runAfterDelay(40, () -> {
@@ -1202,7 +1364,7 @@ public final class CoffeeGameTests {
     }
 
     private static void brewerSurvivesSaving(GameTestHelper helper) {
-        PourOverBrewerBlockEntity brewer = brewer(helper);
+        PourOverBrewerBlockEntity brewer = filteredBrewer(helper);
         brewer.addGrounds(groundCoffee(2));
         brewer.pour(2);
         brewer.brew(100);
@@ -1211,6 +1373,7 @@ public final class CoffeeGameTests {
         helper.assertTrue(loaded instanceof PourOverBrewerBlockEntity, "reloads as a brewer");
         PourOverBrewerBlockEntity copy = (PourOverBrewerBlockEntity) loaded;
         helper.assertTrue(ItemStack.matches(copy.grounds(), brewer.grounds()), "saved grounds");
+        helper.assertTrue(copy.hasFilter(), "saved filter");
         helper.assertValueEqual(copy.pours(), 2, "saved water");
         helper.assertValueEqual(copy.seconds(), brewer.seconds(), "saved progress");
 
@@ -1225,10 +1388,11 @@ public final class CoffeeGameTests {
     }
 
     private static void breakingBrewerDropsDryGrounds(GameTestHelper helper) {
-        PourOverBrewerBlockEntity brewer = brewer(helper);
+        PourOverBrewerBlockEntity brewer = filteredBrewer(helper);
         brewer.addGrounds(groundCoffee(3));
         helper.getLevel().destroyBlock(helper.absolutePos(PLANT), true);
         helper.assertTrue(drops(helper).stream().anyMatch(s -> ItemStack.matches(s, groundCoffee(3))), "dropped the grounds");
+        helper.assertTrue(drops(helper).stream().anyMatch(s -> s.is(Items.PAPER)), "dropped the dry filter");
         helper.assertTrue(drops(helper).stream().anyMatch(s -> s.is(ModItems.POUR_OVER_BREWER.get())), "dropped the brewer");
         helper.succeed();
     }
@@ -1266,7 +1430,7 @@ public final class CoffeeGameTests {
         for (Item item : List.of(ModItems.COFFEE_CUP.get(), ModItems.BREWED_COFFEE.get(), ModItems.POUR_OVER_BREWER.get())) {
             helper.assertTrue(language.has(item.getDescriptionId()), item + " has a name");
         }
-        for (String key : List.of("no_grounds", "add_water", "filter_full", "wet", "no_room", "no_room_bucket", "serve_first",
+        for (String key : List.of("no_filter", "has_filter", "no_grounds", "add_water", "filter_full", "wet", "no_room", "no_room_bucket", "serve_first",
                 "dripping", "ready", "filter")) {
             helper.assertTrue(language.has("coffeebarista.brew." + key), "message " + key);
         }
@@ -1275,10 +1439,9 @@ public final class CoffeeGameTests {
 
     private static void brewerAndCupRecipesLoad(GameTestHelper helper) {
         var recipes = helper.getLevel().getServer().getRecipeManager();
-        ItemStack t = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace("white_terracotta")));
-        helper.assertTrue(!t.is(Items.AIR), "white terracotta exists");
+        ItemStack p = new ItemStack(Items.SPRUCE_PLANKS);
         ItemStack g = new ItemStack(Items.GLASS);
-        CraftingInput brewer = CraftingInput.of(3, 3, List.of(t, ItemStack.EMPTY, t, ItemStack.EMPTY, t, ItemStack.EMPTY, g, g, g));
+        CraftingInput brewer = CraftingInput.of(3, 3, List.of(g, ItemStack.EMPTY, g, ItemStack.EMPTY, p, ItemStack.EMPTY, g, g, g));
         helper.assertTrue(recipes.getRecipeFor(RecipeType.CRAFTING, brewer, helper.getLevel()).orElseThrow().value().assemble(brewer)
                 .is(ModItems.POUR_OVER_BREWER.get()), "crafts a brewer");
         ItemStack b = new ItemStack(Items.BRICK);
@@ -1404,6 +1567,8 @@ public final class CoffeeGameTests {
         helper.assertTrue(earned(helper, player, "grinding"), "the grinder's last turn earns grinding");
 
         PourOverBrewerBlockEntity brewer = brewer(helper);
+        hold(player, new ItemStack(Items.PAPER));
+        helper.useBlock(PLANT, player);
         hold(player, groundCoffee(1));
         helper.useBlock(PLANT, player);
         hold(player, waterBottle());
@@ -1707,6 +1872,7 @@ public final class CoffeeGameTests {
         PourOverBrewerBlockEntity brewer = brewer(helper);
         PourOverBrewerBlockEntity twin = new PourOverBrewerBlockEntity(brewer.getBlockPos(), brewer.getBlockState());
         for (PourOverBrewerBlockEntity b : List.of(brewer, twin)) {
+            b.addFilter(new ItemStack(Items.PAPER));
             b.addGrounds(groundCoffee(3));
             b.pour(3);
             b.brew(60);
@@ -1734,7 +1900,7 @@ public final class CoffeeGameTests {
     }
 
     private static void readyBrewerServesAfterReopening(GameTestHelper helper) {
-        PourOverBrewerBlockEntity brewer = brewer(helper);
+        PourOverBrewerBlockEntity brewer = filteredBrewer(helper);
         brewer.addGrounds(groundCoffee(4));
         brewer.pour(4);
         drainThrough(helper, brewer);
@@ -1749,11 +1915,17 @@ public final class CoffeeGameTests {
         }
         helper.assertValueEqual(brewerShows(helper), PourOverBrewerBlock.Stage.EMPTY, "the last cup empties it");
 
-        // Dry grounds waiting for water also survive
-        reopened.addGrounds(groundCoffee(2));
-        PourOverBrewerBlockEntity dry = reopen(helper, reopened);
+        // A dry filter, and grounds waiting for water, also survive
+        reopened.addFilter(new ItemStack(Items.PAPER));
+        PourOverBrewerBlockEntity bare = reopen(helper, reopened);
+        helper.assertValueEqual(brewerShows(helper), PourOverBrewerBlock.Stage.FILTER, "still shows the filter");
+        helper.assertTrue(bare.hasFilter(), "the filter is still in");
+        bare.addGrounds(groundCoffee(2));
+        PourOverBrewerBlockEntity dry = reopen(helper, bare);
         helper.assertValueEqual(brewerShows(helper), PourOverBrewerBlock.Stage.GROUNDS, "still shows grounds");
-        helper.assertTrue(ItemStack.matches(dry.takeGrounds().orElseThrow(), groundCoffee(2)), "dry grounds come back out");
+        List<ItemStack> taken = dry.takeDry();
+        helper.assertTrue(taken.stream().anyMatch(s -> ItemStack.matches(s, groundCoffee(2))), "dry grounds come back out");
+        helper.assertTrue(taken.stream().anyMatch(s -> s.is(Items.PAPER)), "with their filter");
         helper.succeed();
     }
 }

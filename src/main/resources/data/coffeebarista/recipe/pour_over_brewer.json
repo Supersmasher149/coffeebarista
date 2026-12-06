@@ -2,12 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "T": "minecraft:white_terracotta",
+    "P": "#minecraft:planks",
     "G": "minecraft:glass"
   },
   "pattern": [
-    "T T",
-    " T ",
+    "G G",
+    " P ",
     "GGG"
   ],
   "result": {

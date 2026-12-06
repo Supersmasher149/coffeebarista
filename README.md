@@ -11,7 +11,7 @@ This is **0.1.0-alpha**, the first playable tier: one manual method per producti
 3. **Dry** ripe cherries on a drying rack in the sun, then **hull** them in the crafting grid into green coffee.
 4. **Roast** green coffee in a roasting pan over heat (a campfire, fire, magma or lava) until it is as light or dark as you want, but not burnt.
 5. **Grind** the roasted beans in a hand grinder, coarse, medium or fine.
-6. **Brew** ground coffee and water in a pour-over brewer, fill coffee cups, and **drink**. A well-made cup gives a short boost; a sour, bitter or weak one doesn't.
+6. **Brew** in a Chemex-style carafe brewer: put a paper filter in first, then ground coffee, then water, fill coffee cups, and **drink**. A well-made cup gives a short boost; a sour, bitter or weak one doesn't.
 
 Every step carries the batch's quality forward, and tooltips (hold Shift) show what each step did. The CoffeeBarista advancement tab walks you through the whole chain. Hoppers can load and empty every station.
 

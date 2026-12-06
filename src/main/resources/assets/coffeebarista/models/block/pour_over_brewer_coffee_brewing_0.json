@@ -1,0 +1,63 @@
+{
+  "textures": {
+    "coffee": "coffeebarista:block/brewed_coffee",
+    "particle": "coffeebarista:block/brewed_coffee"
+  },
+  "elements": [
+    {
+      "from": [
+        3.5,
+        0.4,
+        3.5
+      ],
+      "to": [
+        12.5,
+        1,
+        12.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#coffee"
+        },
+        "south": {
+          "texture": "#coffee"
+        },
+        "east": {
+          "texture": "#coffee"
+        },
+        "west": {
+          "texture": "#coffee"
+        },
+        "up": {
+          "texture": "#coffee"
+        }
+      }
+    },
+    {
+      "from": [
+        7.75,
+        1,
+        7.75
+      ],
+      "to": [
+        8.25,
+        6,
+        8.25
+      ],
+      "faces": {
+        "north": {
+          "texture": "#coffee"
+        },
+        "south": {
+          "texture": "#coffee"
+        },
+        "east": {
+          "texture": "#coffee"
+        },
+        "west": {
+          "texture": "#coffee"
+        }
+      }
+    }
+  ]
+}

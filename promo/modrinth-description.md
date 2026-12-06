@@ -30,7 +30,7 @@ You don't need to understand any of the maths to make a decent cup. You will nee
 - Crank the **hand grinder** at a coarse, medium or fine setting. How even the grind comes out depends on the setting and the roast.
 
 ### 💧 Brew & drink
-- Spoon ground coffee into a **pour-over brewer**, pour in water (a Water Bottle or a Water Bucket), and fill **coffee cups**.
+- Fold a paper filter into a Chemex-style **carafe brewer**, spoon ground coffee into it, pour in water (a Water Bottle or a Water Bucket), and fill **coffee cups**.
 - Grind size, dose and water decide the extraction: a cup can taste sour, balanced, bitter, weak or strong.
 - **Drink it.** A balanced or strong cup gives a burst of speed and haste, longer the better the coffee. A sour, bitter or weak cup leaves you a little worse off.
 

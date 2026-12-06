@@ -1,22 +1,68 @@
 {
   "textures": {
-    "particle": "coffeebarista:block/wet_coffee_grounds",
-    "grounds": "coffeebarista:block/wet_coffee_grounds"
+    "grounds": "coffeebarista:block/dry_coffee_grounds",
+    "particle": "coffeebarista:block/dry_coffee_grounds"
   },
   "elements": [
     {
       "from": [
-        4.5,
-        10,
-        4.5
+        6.1,
+        10.4,
+        6.1
       ],
       "to": [
-        11.5,
-        10.5,
-        11.5
+        9.9,
+        10.9,
+        9.9
       ],
       "faces": {
         "up": {
+          "texture": "#grounds"
+        }
+      }
+    },
+    {
+      "from": [
+        5.1,
+        11,
+        5.1
+      ],
+      "to": [
+        10.9,
+        12.2,
+        10.9
+      ],
+      "faces": {
+        "up": {
+          "texture": "#grounds"
+        }
+      }
+    },
+    {
+      "from": [
+        6.5,
+        12.2,
+        6.5
+      ],
+      "to": [
+        9.5,
+        12.8,
+        9.5
+      ],
+      "faces": {
+        "up": {
+          "texture": "#grounds"
+        },
+        "north": {
+          "texture": "#grounds"
+        },
+        "south": {
+          "texture": "#grounds"
+        },
+        "east": {
+          "texture": "#grounds"
+        },
+        "west": {
           "texture": "#grounds"
         }
       }

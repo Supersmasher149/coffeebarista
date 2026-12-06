@@ -223,12 +223,13 @@ final class AutomationGameTests {
     static void hoppersRunTheBrewer(GameTestHelper helper) {
         HopperBlockEntity below = hopper(helper, GROUND);
         PourOverBrewerBlockEntity brewer = station(helper, ModBlocks.POUR_OVER_BREWER.get(), PourOverBrewerBlockEntity.class);
-        HopperBlockEntity above = hopper(helper, ABOVE, CoffeeGameTests.groundCoffee(2), CoffeeGameTests.waterBottle(),
+        HopperBlockEntity above = hopper(helper, ABOVE, new ItemStack(Items.PAPER), CoffeeGameTests.groundCoffee(2), CoffeeGameTests.waterBottle(),
                 CoffeeGameTests.waterBottle(), new ItemStack(ModItems.COFFEE_CUP.get(), 4));
         int cups = PourOver.cups(2, 2);
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertValueEqual(brewer.pours(), 2, "two pours"))
                 .thenExecute(() -> {
+                    helper.assertTrue(brewer.hasFilter(), "the filter went in first");
                     helper.assertValueEqual(brewer.grounds().getCount(), 2, "two doses");
                     helper.assertValueEqual(count(above, ModItems.COFFEE_CUP.get()), 4, "cups wait while it brews");
                     CoffeeGameTests.drainThrough(helper, brewer);
@@ -239,8 +240,33 @@ final class AutomationGameTests {
                     helper.assertValueEqual(count(below, ModItems.GROUND_COFFEE.get()), 0, "grounds never come out");
                     helper.assertValueEqual(count(above, ModItems.COFFEE_CUP.get()), 4 - cups, "one cup a serving");
                     helper.assertValueEqual(brewer.stage(), PourOverBrewerBlock.Stage.EMPTY, "the last cup cleared the filter");
+                    helper.assertTrue(!brewer.hasFilter(), "and used it up");
+                    helper.assertValueEqual(count(below, Items.PAPER), 0, "the filter never comes out");
                 })
                 .thenSucceed();
+    }
+
+    // A hopper puts a filter in while the cone is empty, one at a time, and the grounds wait for it
+    static void hopperLoadsAFilter(GameTestHelper helper) {
+        PourOverBrewerBlockEntity brewer = station(helper, ModBlocks.POUR_OVER_BREWER.get(), PourOverBrewerBlockEntity.class);
+        ResourceHandler<ItemResource> handler = handler(helper, Direction.UP);
+        try (Transaction transaction = Transaction.openRoot()) {
+            helper.assertValueEqual(handler.insert(ItemResource.of(CoffeeGameTests.groundCoffee(1)), 1, transaction), 0, "no grounds before a filter");
+            transaction.commit();
+        }
+        try (Transaction transaction = Transaction.openRoot()) {
+            helper.assertValueEqual(handler.insert(ItemResource.of(new ItemStack(Items.PAPER)), 1, transaction), 1, "a filter goes in");
+            helper.assertTrue(!brewer.hasFilter(), "nothing loads before the transaction commits");
+            transaction.commit();
+        }
+        helper.assertValueEqual(brewer.stage(), PourOverBrewerBlock.Stage.FILTER, "a filter in the cone");
+        try (Transaction transaction = Transaction.openRoot()) {
+            helper.assertValueEqual(handler.insert(ItemResource.of(new ItemStack(Items.PAPER)), 1, transaction), 0, "one filter at a time");
+            helper.assertValueEqual(handler.insert(ItemResource.of(CoffeeGameTests.groundCoffee(1)), 1, transaction), 1, "grounds now go in");
+            transaction.commit();
+        }
+        helper.assertValueEqual(brewer.grounds().getCount(), 1, "a dose of grounds");
+        helper.succeed();
     }
 
     // With no hopper below, what automation left in a station's output goes to an empty hand first
@@ -248,6 +274,10 @@ final class AutomationGameTests {
         helper.setBlock(GROUND, Blocks.STONE);
         PourOverBrewerBlockEntity brewer = station(helper, ModBlocks.POUR_OVER_BREWER.get(), PourOverBrewerBlockEntity.class);
         ResourceHandler<ItemResource> handler = handler(helper, Direction.UP);
+        try (Transaction transaction = Transaction.openRoot()) {
+            handler.insert(ItemResource.of(new ItemStack(Items.PAPER)), 1, transaction);
+            transaction.commit();
+        }
         try (Transaction transaction = Transaction.openRoot()) {
             handler.insert(ItemResource.of(CoffeeGameTests.groundCoffee(1)), 1, transaction);
             transaction.commit();
@@ -337,6 +367,7 @@ final class AutomationGameTests {
         });
         double brewerMicros = time(STATION_TICKS, () -> {
             if (brewer.stage() == PourOverBrewerBlock.Stage.EMPTY) {
+                brewer.addFilter(new ItemStack(Items.PAPER));
                 brewer.addGrounds(CoffeeGameTests.groundCoffee(PourOver.MAX_GROUNDS));
                 brewer.pour(PourOver.MAX_POURS);
             }

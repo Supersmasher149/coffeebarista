@@ -1,11 +1,13 @@
 package com.wally.coffee.block;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
 import com.wally.coffee.registry.ModBlockEntities;
 import com.wally.coffee.registry.ModDataComponents;
 import com.wally.coffee.registry.ModItems;
+import com.wally.coffee.registry.ModTags;
 import com.wally.coffee.sim.batch.CoffeeBatch;
 import com.wally.coffee.sim.brew.PourOver;
 
@@ -15,14 +17,19 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
-// One pour-over brew at a time: ground coffee in the filter, water poured over it, then cups filled from the carafe.
-// Brewing only advances while the block is loaded.
+// One pour-over brew at a time: a paper filter in the carafe's cone, ground coffee in the filter, water poured over it,
+// then cups filled from the carafe. Brewing only advances while the block is loaded.
 public class PourOverBrewerBlockEntity extends StationBlockEntity<PourOverBrewerBlock.Stage> {
+    // Whether a filter sits in the cone. Brewers saved before filters existed that held grounds count as having one.
+    private boolean filter;
+    // The item the filter came from, handed back with a dry filter; empty for a migrated filter, which has no item to give
+    private ItemStack filterItem = ItemStack.EMPTY;
     // Ground coffee in the filter, as it went in; empty when the brewer is empty
     private ItemStack grounds = ItemStack.EMPTY;
     // Water poured so far, in pours (water bottles)
@@ -42,6 +49,20 @@ public class PourOverBrewerBlockEntity extends StationBlockEntity<PourOverBrewer
         return stack.is(ModItems.GROUND_COFFEE.get()) && batch != null && PourOver.brewable(batch) ? Optional.of(batch) : Optional.empty();
     }
 
+    /** Whether an item is a filter the carafe takes: anything in the {@code coffeebarista:brew_filters} tag. */
+    public static boolean isFilter(ItemStack stack) {
+        return stack.is(ModTags.BREW_FILTERS);
+    }
+
+    public boolean hasFilter() {
+        return this.filter;
+    }
+
+    /** Whether everything in the cone is still dry, so an empty hand can take it back out. */
+    public boolean isDry() {
+        return this.filter && this.pours == 0;
+    }
+
     public ItemStack grounds() {
         return this.grounds.copy();
     }
@@ -55,8 +76,11 @@ public class PourOverBrewerBlockEntity extends StationBlockEntity<PourOverBrewer
     }
 
     public PourOverBrewerBlock.Stage stage() {
-        if (this.grounds.isEmpty()) {
+        if (!this.filter) {
             return PourOverBrewerBlock.Stage.EMPTY;
+        }
+        if (this.grounds.isEmpty()) {
+            return PourOverBrewerBlock.Stage.FILTER;
         }
         if (this.pours == 0) {
             return PourOverBrewerBlock.Stage.GROUNDS;
@@ -78,12 +102,23 @@ public class PourOverBrewerBlockEntity extends StationBlockEntity<PourOverBrewer
         return brewable(this.grounds).orElseThrow();
     }
 
+    /** Puts a filter in the empty cone; returns whether it went in. The caller takes one item from the stack. */
+    public boolean addFilter(ItemStack stack) {
+        if (!isFilter(stack) || this.filter) {
+            return false;
+        }
+        this.filter = true;
+        this.filterItem = stack.copyWithCount(1);
+        this.update();
+        return true;
+    }
+
     /**
      * Puts ground coffee in the filter and returns how many were taken. More of the same grounds can go in until the
      * first pour, up to {@link PourOver#MAX_GROUNDS}.
      */
     public int addGrounds(ItemStack stack) {
-        if (brewable(stack).isEmpty() || this.pours > 0) {
+        if (!this.filter || brewable(stack).isEmpty() || this.pours > 0) {
             return 0;
         }
         if (!this.grounds.isEmpty() && !ItemStack.isSameItemSameComponents(stack, this.grounds)) {
@@ -117,24 +152,39 @@ public class PourOverBrewerBlockEntity extends StationBlockEntity<PourOverBrewer
         return true;
     }
 
-    /** Takes the grounds back out before any water has gone on. */
-    public Optional<ItemStack> takeGrounds() {
-        if (this.grounds.isEmpty() || this.pours > 0) {
-            return Optional.empty();
+    /** Takes the filter and any grounds in it back out before any water has gone on; empty once it is wet. */
+    public List<ItemStack> takeDry() {
+        if (!this.isDry()) {
+            return List.of();
         }
-        ItemStack taken = this.grounds.copy();
+        List<ItemStack> taken = this.dryContents();
+        this.filter = false;
+        this.filterItem = ItemStack.EMPTY;
         this.grounds = ItemStack.EMPTY;
         this.update();
-        return Optional.of(taken);
+        return taken;
     }
 
-    /** Fills one cup from the carafe. The last cup throws away the spent grounds, ready for the next brew. */
+    private List<ItemStack> dryContents() {
+        List<ItemStack> contents = new ArrayList<>();
+        if (!this.filterItem.isEmpty()) {
+            contents.add(this.filterItem.copy());
+        }
+        if (!this.grounds.isEmpty()) {
+            contents.add(this.grounds.copy());
+        }
+        return contents;
+    }
+
+    /** Fills one cup from the carafe. The last cup throws away the spent grounds and their filter, ready for the next brew. */
     public Optional<ItemStack> serve() {
         if (this.cups == 0) {
             return Optional.empty();
         }
         ItemStack cup = this.nextCup();
         if (--this.cups == 0) {
+            this.filter = false;
+            this.filterItem = ItemStack.EMPTY;
             this.grounds = ItemStack.EMPTY;
             this.pours = 0;
             this.ticks = 0;
@@ -145,7 +195,7 @@ public class PourOverBrewerBlockEntity extends StationBlockEntity<PourOverBrewer
 
     @Override
     protected boolean accepts(ItemStack stack) {
-        return brewable(stack).isPresent() || PourOverBrewerBlock.pours(stack) > 0 || stack.is(ModItems.COFFEE_CUP.get());
+        return isFilter(stack) || brewable(stack).isPresent() || PourOverBrewerBlock.pours(stack) > 0 || stack.is(ModItems.COFFEE_CUP.get());
     }
 
     // What a water bottle or bucket leaves behind once poured
@@ -160,12 +210,15 @@ public class PourOverBrewerBlockEntity extends StationBlockEntity<PourOverBrewer
         return cup;
     }
 
-    // The same steps as a player's, one item at a time: grounds before the first pour, water while there is room, and
+    // The same steps as a player's, one item at a time: a filter while the cone is empty, grounds once it is in and before the first pour, water while there is room, and
     // empty cups once the carafe is full. Empty bottles, buckets and filled cups wait in the output for a hopper below.
     @Override
     protected int loadable(ItemStack stack) {
+        if (isFilter(stack)) {
+            return this.filter ? 0 : Math.min(1, stack.getCount());
+        }
         if (brewable(stack).isPresent()) {
-            if (this.pours > 0 || (!this.grounds.isEmpty() && !ItemStack.isSameItemSameComponents(stack, this.grounds))) {
+            if (!this.filter || this.pours > 0 || (!this.grounds.isEmpty() && !ItemStack.isSameItemSameComponents(stack, this.grounds))) {
                 return 0;
             }
             return Math.clamp(PourOver.MAX_GROUNDS - this.grounds.getCount(), 0, stack.getCount());
@@ -185,6 +238,10 @@ public class PourOverBrewerBlockEntity extends StationBlockEntity<PourOverBrewer
 
     @Override
     protected void load(ItemStack stack) {
+        if (isFilter(stack)) {
+            this.addFilter(stack);
+            return;
+        }
         if (brewable(stack).isPresent()) {
             this.addGrounds(stack);
             return;
@@ -215,7 +272,34 @@ public class PourOverBrewerBlockEntity extends StationBlockEntity<PourOverBrewer
             this.update();
         } else {
             this.setChanged();
+            this.showLevel();
         }
+    }
+
+    // How high the coffee stands in the carafe: rising in thirds while the water drains through, full once it has
+    private int fillLevel() {
+        return switch (this.stage()) {
+            case BREWING -> Math.clamp((long) (3.0 * this.ticks / Math.max(1, PourOver.ticks(this.drawdown()))), 0, PourOverBrewerBlock.LEVEL_FULL - 1);
+            case READY -> PourOverBrewerBlock.LEVEL_FULL;
+            default -> 0;
+        };
+    }
+
+    // Brings the block state's level in line, so players see the carafe fill
+    private void showLevel() {
+        if (this.level == null) {
+            return;
+        }
+        BlockState state = this.level.getBlockState(this.worldPosition);
+        if (state.hasProperty(PourOverBrewerBlock.LEVEL) && state.getValue(PourOverBrewerBlock.LEVEL) != this.fillLevel()) {
+            this.level.setBlock(this.worldPosition, state.setValue(PourOverBrewerBlock.LEVEL, this.fillLevel()), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    @Override
+    protected void update() {
+        super.update();
+        this.showLevel();
     }
 
     @Override
@@ -236,20 +320,25 @@ public class PourOverBrewerBlockEntity extends StationBlockEntity<PourOverBrewer
         }
     }
 
-    // Dry grounds come back out; once water is on them, the brew is lost with the brewer
+    // A dry filter and its grounds come back out; once water is on them, the brew is lost with the brewer
     @Override
     protected List<ItemStack> spill() {
-        if (this.grounds.isEmpty() || this.pours > 0) {
-            return List.of();
-        }
-        ItemStack taken = this.grounds;
+        List<ItemStack> spilled = this.isDry() ? this.dryContents() : List.of();
+        this.filter = false;
+        this.filterItem = ItemStack.EMPTY;
         this.grounds = ItemStack.EMPTY;
-        return List.of(taken);
+        return spilled;
     }
 
     @Override
     protected void saveAdditional(ValueOutput output) {
         super.saveAdditional(output);
+        if (this.filter) {
+            output.putBoolean("filter", true);
+            if (!this.filterItem.isEmpty()) {
+                output.store("filter_item", ItemStack.CODEC, this.filterItem);
+            }
+        }
         if (!this.grounds.isEmpty()) {
             output.store("grounds", ItemStack.CODEC, this.grounds);
             output.putInt("pours", this.pours);
@@ -264,6 +353,10 @@ public class PourOverBrewerBlockEntity extends StationBlockEntity<PourOverBrewer
         this.grounds = input.read("grounds", ItemStack.CODEC).filter(stack -> brewable(stack).isPresent() && stack.getCount() <= PourOver.MAX_GROUNDS)
                 .orElse(ItemStack.EMPTY);
         boolean loaded = !this.grounds.isEmpty();
+        // Grounds saved before filters existed were in a filter all along
+        this.filter = loaded || input.getBooleanOr("filter", false);
+        this.filterItem = this.filter ? input.read("filter_item", ItemStack.CODEC).filter(PourOverBrewerBlockEntity::isFilter).orElse(ItemStack.EMPTY)
+                : ItemStack.EMPTY;
         this.pours = loaded ? Math.clamp(input.getIntOr("pours", 0), 0, PourOver.MAX_POURS) : 0;
         this.ticks = loaded ? Math.max(0, input.getIntOr("ticks", 0)) : 0;
         this.cups = loaded && this.pours > 0 ? Math.max(0, input.getIntOr("cups", 0)) : 0;
