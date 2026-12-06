@@ -19,18 +19,18 @@ Every step carries the batch's quality forward, and tooltips (hold Shift) show w
 
 | | Version |
 | --- | --- |
-| Minecraft | 26.3 |
-| NeoForge | 26.3.0.119 or newer |
-| Java | 25 |
+| Minecraft | 1.21.1 |
+| NeoForge | 21.1.224 or newer |
+| Java | 21 |
 
 These come from [`gradle.properties`](gradle.properties).
 
 ## Building and running
 
-Building needs a JDK 25 (Gradle resolves the toolchain itself). The Gradle wrapper (9.2.1) cannot run on JDK 27 or newer, so point `JAVA_HOME` at a JDK 25 or older first:
+Building needs a JDK 21 (Gradle resolves the toolchain itself). The Gradle wrapper (9.2.1) cannot run on JDK 27 or newer, so point `JAVA_HOME` at a JDK 25 or older first:
 
 ```sh
-export JAVA_HOME=/path/to/jdk-25
+export JAVA_HOME=/path/to/jdk-25   # Gradle itself; the build uses a JDK 21 toolchain
 chmod +x gradlew                 # once, if gradlew isn't executable
 
 ./gradlew build                  # compile and package the jar into build/libs
@@ -42,7 +42,7 @@ chmod +x gradlew                 # once, if gradlew isn't executable
 ./gradlew --refresh-dependencies # fix missing or stale libraries
 ```
 
-The finished jar goes into `mods/` of a NeoForge 26.3 installation.
+The finished jar (`coffeebarista-<version>+mc1.21.1.jar`) goes into `mods/` of a NeoForge 21.1 installation. This is the 1.21.1 port of the mod; the `master` branch is the Minecraft 26.3 version.
 
 Contributors: [`CLAUDE.md`](CLAUDE.md) describes the architecture and testing, and [`ROADMAP.md`](ROADMAP.md) the plans. Report problems at [the issue tracker](https://github.com/Supersmasher149/coffeebarista/issues).
 

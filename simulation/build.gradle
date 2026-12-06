@@ -3,7 +3,8 @@ plugins {
 }
 
 group = rootProject.group
-version = rootProject.version
+// The simulation jar keeps the plain mod version; only the mod jar's name carries the Minecraft version
+version = rootProject.mod_version
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
