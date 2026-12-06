@@ -1,5 +1,6 @@
 package com.wally.coffee.registry;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -12,6 +13,7 @@ import com.wally.coffee.roast.RoastingPanBlockEntity;
 import com.wally.coffee.station.StationBlockEntity;
 
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -21,20 +23,27 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class ModBlockEntities {
     private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, CoffeeBarista.MODID);
 
+    // Every station's block entity type, so registerCapabilities reaches all of them without a list to keep in step
+    private static final List<Supplier<? extends BlockEntityType<? extends StationBlockEntity<?>>>> STATIONS = new ArrayList<>();
+
     public static final Supplier<BlockEntityType<CoffeePlantBlockEntity>> COFFEE_PLANT = BLOCK_ENTITIES.register("coffee_plant",
             () -> new BlockEntityType<>(CoffeePlantBlockEntity::new, ModBlocks.ARABICA_PLANT.get(), ModBlocks.ROBUSTA_PLANT.get()));
 
-    public static final Supplier<BlockEntityType<DryingRackBlockEntity>> DRYING_RACK = BLOCK_ENTITIES.register("drying_rack",
-            () -> new BlockEntityType<>(DryingRackBlockEntity::new, ModBlocks.DRYING_RACK.get()));
+    public static final Supplier<BlockEntityType<DryingRackBlockEntity>> DRYING_RACK = station("drying_rack", DryingRackBlockEntity::new, ModBlocks.DRYING_RACK);
 
-    public static final Supplier<BlockEntityType<RoastingPanBlockEntity>> ROASTING_PAN = BLOCK_ENTITIES.register("roasting_pan",
-            () -> new BlockEntityType<>(RoastingPanBlockEntity::new, ModBlocks.ROASTING_PAN.get()));
+    public static final Supplier<BlockEntityType<RoastingPanBlockEntity>> ROASTING_PAN = station("roasting_pan", RoastingPanBlockEntity::new, ModBlocks.ROASTING_PAN);
 
-    public static final Supplier<BlockEntityType<HandGrinderBlockEntity>> HAND_GRINDER = BLOCK_ENTITIES.register("hand_grinder",
-            () -> new BlockEntityType<>(HandGrinderBlockEntity::new, ModBlocks.HAND_GRINDER.get()));
+    public static final Supplier<BlockEntityType<HandGrinderBlockEntity>> HAND_GRINDER = station("hand_grinder", HandGrinderBlockEntity::new, ModBlocks.HAND_GRINDER);
 
-    public static final Supplier<BlockEntityType<PourOverBrewerBlockEntity>> POUR_OVER_BREWER = BLOCK_ENTITIES.register("pour_over_brewer",
-            () -> new BlockEntityType<>(PourOverBrewerBlockEntity::new, ModBlocks.POUR_OVER_BREWER.get()));
+    public static final Supplier<BlockEntityType<PourOverBrewerBlockEntity>> POUR_OVER_BREWER = station("pour_over_brewer", PourOverBrewerBlockEntity::new, ModBlocks.POUR_OVER_BREWER);
+
+    // Registering a station here is the only step: it also gets the item capability in registerCapabilities
+    private static <T extends StationBlockEntity<?>> Supplier<BlockEntityType<T>> station(String id,
+            BlockEntityType.BlockEntitySupplier<T> factory, Supplier<? extends Block> block) {
+        Supplier<BlockEntityType<T>> type = BLOCK_ENTITIES.register(id, () -> new BlockEntityType<>(factory, block.get()));
+        STATIONS.add(type);
+        return type;
+    }
 
     private ModBlockEntities() {}
 
@@ -45,7 +54,7 @@ public final class ModBlockEntities {
 
     // Hoppers and pipes reach every station through the same item handler, on every side
     private static void registerCapabilities(RegisterCapabilitiesEvent event) {
-        for (Supplier<? extends BlockEntityType<? extends StationBlockEntity<?>>> station : List.of(DRYING_RACK, ROASTING_PAN, HAND_GRINDER, POUR_OVER_BREWER)) {
+        for (Supplier<? extends BlockEntityType<? extends StationBlockEntity<?>>> station : STATIONS) {
             event.registerBlockEntity(Capabilities.Item.BLOCK, station.get(), (entity, side) -> entity.itemHandler());
         }
     }

@@ -27,6 +27,7 @@ import com.wally.coffee.sim.roast.RoastPhase;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
@@ -51,6 +52,7 @@ final class AutomationGameTests {
 
     static void addTests() {
         test("stations_offer_an_item_handler", AutomationGameTests::stationsOfferAnItemHandler);
+        test("every_station_type_has_the_item_capability", AutomationGameTests::everyStationTypeHasTheItemCapability);
         test("station_handler_follows_transactions", AutomationGameTests::stationHandlerFollowsTransactions);
         test("hoppers_fill_and_empty_the_rack", 600, AutomationGameTests::hoppersFillAndEmptyTheRack);
         test("hoppers_fill_and_empty_the_pan", 600, AutomationGameTests::hoppersFillAndEmptyThePan);
@@ -106,6 +108,26 @@ final class AutomationGameTests {
             }
             helper.assertTrue(handler(helper, null) != null, "and without a side");
         }
+        helper.succeed();
+    }
+
+    // Catches a station that skips ModBlockEntities.station: every mod block entity type whose entities are stations has the capability
+    static void everyStationTypeHasTheItemCapability(GameTestHelper helper) {
+        int stations = 0;
+        for (var type : BuiltInRegistries.BLOCK_ENTITY_TYPE) {
+            var key = BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(type);
+            if (!key.getNamespace().equals(CoffeeBarista.MODID)) {
+                continue;
+            }
+            Block block = type.getValidBlocks().iterator().next();
+            if (!(type.create(PLANT, block.defaultBlockState()) instanceof StationBlockEntity<?>)) {
+                continue;
+            }
+            stations++;
+            helper.setBlock(PLANT, block);
+            helper.assertTrue(handler(helper, null) != null, key + " is a station but has no item capability");
+        }
+        helper.assertTrue(stations >= 4, "found the stations");
         helper.succeed();
     }
 
