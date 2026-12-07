@@ -21,8 +21,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import com.wally.coffee.world.NbtInput;
+import com.wally.coffee.world.NbtOutput;
 
 // One pour-over brew at a time: a paper filter in the carafe's cone, ground coffee in the filter, water poured over it,
 // then cups filled from the carafe. Brewing only advances while the block is loaded.
@@ -332,8 +334,9 @@ public class PourOverBrewerBlockEntity extends StationBlockEntity<PourOverBrewer
     }
 
     @Override
-    protected void saveAdditional(ValueOutput output) {
-        super.saveAdditional(output);
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        NbtOutput output = new NbtOutput(tag, registries);
         if (this.filter) {
             output.putBoolean("filter", true);
             if (!this.filterItem.isEmpty()) {
@@ -349,8 +352,9 @@ public class PourOverBrewerBlockEntity extends StationBlockEntity<PourOverBrewer
     }
 
     @Override
-    protected void loadAdditional(ValueInput input) {
-        super.loadAdditional(input);
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        NbtInput input = new NbtInput(tag, registries);
         this.grounds = input.read("grounds", ItemStack.CODEC).filter(stack -> brewable(stack).isPresent() && stack.getCount() <= PourOver.MAX_GROUNDS)
                 .orElse(ItemStack.EMPTY);
         boolean loaded = !this.grounds.isEmpty();

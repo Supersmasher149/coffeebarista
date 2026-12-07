@@ -14,7 +14,7 @@
     "description": {
       "translate": "advancements.coffeebarista.root.description"
     },
-    "background": "minecraft:block/jungle_planks",
+    "background": "minecraft:textures/block/jungle_planks.png",
     "show_toast": false,
     "announce_to_chat": false
   },

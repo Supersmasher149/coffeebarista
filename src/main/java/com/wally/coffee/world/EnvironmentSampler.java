@@ -15,7 +15,7 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.block.FarmlandBlock;
+import net.minecraft.world.level.block.FarmBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -49,15 +49,15 @@ public final class EnvironmentSampler {
     /** What a drying rack at this position is exposed to. */
     public static DryingConditions sampleDrying(ServerLevel level, BlockPos pos) {
         Biome biome = level.getBiome(pos).value();
-        boolean raining = level.isRaining() && biome.getPrecipitationAt(pos, level.getSeaLevel()) != Biome.Precipitation.NONE;
+        boolean raining = level.isRaining() && biome.getPrecipitationAt(pos) != Biome.Precipitation.NONE;
         // Anything solid overhead, glass included, keeps rain off; sun only needs open sky light
         boolean sheltered = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, pos).getY() > pos.getY() + 1;
-        boolean sunlit = level.isBrightOutside() && level.canSeeSky(pos.above());
+        boolean sunlit = level.isDay() && level.canSeeSky(pos.above());
         return new DryingConditions(temperature(level, pos), biome.getModifiedClimateSettings().downfall(), sunlit, raining, sheltered);
     }
 
     private static boolean hasWater(ServerLevel level, BlockPos pos, BlockState ground) {
-        if (ground.hasProperty(FarmlandBlock.MOISTURE) && ground.getValue(FarmlandBlock.MOISTURE) > 0) {
+        if (ground.hasProperty(FarmBlock.MOISTURE) && ground.getValue(FarmBlock.MOISTURE) > 0) {
             return true;
         }
         for (BlockPos near : BlockPos.betweenClosed(pos.offset(-WATER_RANGE, -1, -WATER_RANGE), pos.offset(WATER_RANGE, 0, WATER_RANGE))) {

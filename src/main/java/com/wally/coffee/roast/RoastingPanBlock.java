@@ -1,5 +1,7 @@
 package com.wally.coffee.roast;
 
+import com.mojang.serialization.MapCodec;
+import com.wally.coffee.world.BlockShapes;
 import com.wally.coffee.station.StationBlock;
 import java.util.Locale;
 
@@ -20,6 +22,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
@@ -37,14 +40,20 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 // Roasts green coffee over the block below it: a campfire, magma, fire or lava. The beans' colour, smoke and popping
 // tell the player when to take them off; the block state carries what the client needs to show them.
 public class RoastingPanBlock extends StationBlock<RoastingPanBlock.Contents> {
+    public static final MapCodec<RoastingPanBlock> CODEC = simpleCodec(RoastingPanBlock::new);
     public static final EnumProperty<Contents> CONTENTS = EnumProperty.create("contents", Contents.class);
 
     // The pan itself; the handle sticks out past it
-    private static final VoxelShape SHAPE = Block.column(12.0, 0.0, 3.0);
+    private static final VoxelShape SHAPE = BlockShapes.column(12.0, 0.0, 3.0);
 
     public RoastingPanBlock(BlockBehaviour.Properties properties) {
         super(properties);
         this.registerDefaultState(this.stateDefinition.any().setValue(CONTENTS, Contents.EMPTY));
+    }
+
+    @Override
+    protected MapCodec<? extends RoastingPanBlock> codec() {
+        return CODEC;
     }
 
     @Override
@@ -73,25 +82,25 @@ public class RoastingPanBlock extends StationBlock<RoastingPanBlock.Contents> {
     }
 
     @Override
-    protected InteractionResult useStackOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+    protected ItemInteractionResult useStackOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
             InteractionHand hand, BlockHitResult hit) {
         if (RoastingPanBlockEntity.roastable(stack).isPresent()) {
             if (state.getValue(CONTENTS) != Contents.EMPTY) {
                 // Already roasting. Holding use repeats every few ticks, so this must not fall through to taking the
                 // beans off, or the pan would load and empty itself in turn.
                 if (!level.isClientSide()) {
-                    player.sendOverlayMessage(Component.translatable("coffeebarista.roast.busy"));
+                    player.displayClientMessage(Component.translatable("coffeebarista.roast.busy"), true);
                 }
-                return InteractionResult.CONSUME;
+                return ItemInteractionResult.CONSUME;
             }
             if (level.getBlockEntity(pos) instanceof RoastingPanBlockEntity pan && !level.isClientSide()) {
                 stack.consume(pan.add(stack), player);
                 level.playSound(null, pos, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 1.0F, 0.7F);
             }
-            return InteractionResult.SUCCESS;
+            return ItemInteractionResult.SUCCESS;
         }
         // Only an empty hand takes the beans off, so a stray click with a tool or block can't end a roast
-        return stack.isEmpty() ? InteractionResult.TRY_WITH_EMPTY_HAND : InteractionResult.PASS;
+        return stack.isEmpty() ? ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION : ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
     }
 
     @Override

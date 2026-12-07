@@ -27,25 +27,27 @@ import net.minecraft.commands.functions.CommandFunction;
 import net.minecraft.commands.execution.ExecutionContext;
 import net.minecraft.commands.execution.TraceCallbacks;
 import net.minecraft.commands.functions.InstantiatedFunction;
+import net.minecraft.network.chat.CommonComponents;
+import net.minecraft.world.phys.Vec2;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.resources.Resource;
-import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.world.entity.Marker;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
-import net.minecraft.world.level.gamerules.GameRules;
-import net.minecraft.world.level.saveddata.WeatherData;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.storage.ServerLevelData;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -86,29 +88,29 @@ final class FilmGameTests {
         ServerLevel level = helper.getLevel();
         MinecraftServer server = level.getServer();
         // The functions change the whole world's time, weather and rules: put them back for the other tests
-        GameRules rules = level.getGameRules().copy(level.enabledFeatures());
-        WeatherData weather = level.getWeatherData();
+        GameRules rules = level.getGameRules().copy();
+        ServerLevelData weather = (ServerLevelData) level.getLevelData();
         int clearTime = weather.getClearWeatherTime();
         int rainTime = weather.getRainTime();
         boolean raining = weather.isRaining();
         boolean thundering = weather.isThundering();
-        long time = level.getDefaultClockTime();
+        long time = level.getDayTime();
 
         try {
             player.teleportTo(origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
             // The test server already stops these, and a rule set to what it already is reports an error
-            level.getGameRules().set(GameRules.ADVANCE_TIME, true, server);
-            level.getGameRules().set(GameRules.ADVANCE_WEATHER, true, server);
-            level.getGameRules().set(GameRules.SPAWN_MOBS, true, server);
+            level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(true, server);
+            level.getGameRules().getRule(GameRules.RULE_WEATHER_CYCLE).set(true, server);
+            level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(true, server);
             for (String name : FUNCTIONS) {
                 // Reset is run from elsewhere: it clears the last scene wherever that was built
                 run(helper, server, player, name.equals("reset") ? origin.offset(0, 0, -40) : origin, name);
                 switch (name) {
                     case "setup" -> {
-                        helper.assertTrue(!level.getGameRules().get(GameRules.ADVANCE_TIME), "setup stops the daylight cycle");
-                        helper.assertTrue(!level.getGameRules().get(GameRules.ADVANCE_WEATHER), "setup stops the weather cycle");
-                        helper.assertTrue(!level.getGameRules().get(GameRules.SPAWN_MOBS), "setup stops mobs spawning");
-                        helper.assertTrue(!level.getWeatherData().isRaining(), "setup clears the sky");
+                        helper.assertTrue(!level.getGameRules().getBoolean(GameRules.RULE_DAYLIGHT), "setup stops the daylight cycle");
+                        helper.assertTrue(!level.getGameRules().getBoolean(GameRules.RULE_WEATHER_CYCLE), "setup stops the weather cycle");
+                        helper.assertTrue(!level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING), "setup stops mobs spawning");
+                        helper.assertTrue(!level.getLevelData().isRaining(), "setup clears the sky");
                     }
                     case "roast" -> {
                         assertBlock(helper, level, origin.offset(0, 0, 6), Blocks.MAGMA_BLOCK, name);
@@ -121,7 +123,7 @@ final class FilmGameTests {
                     case "rain" -> {
                         assertBlock(helper, level, origin.offset(-2, 0, 6), ModBlocks.DRYING_RACK.get(), name);
                         assertBlock(helper, level, origin.offset(2, 0, 6), ModBlocks.DRYING_RACK.get(), name);
-                        helper.assertTrue(level.getWeatherData().isRaining(), "rain turns rain on");
+                        helper.assertTrue(level.getLevelData().isRaining(), "rain turns rain on");
                         helper.assertTrue(level.getBlockState(origin.offset(0, 1, 6)).isAir() && level.getBlockState(origin.offset(0, 0, 8)).isAir(),
                                 "rain clears the roast scene first");
                         int cherries = count(player, ModItems.ARABICA_CHERRIES.get());
@@ -192,7 +194,7 @@ final class FilmGameTests {
                         helper.assertTrue(lastScene(server).equals(origin), "a scene remembers where it was built, not " + lastScene(server));
                     }
                     case "reset" -> {
-                        helper.assertTrue(!level.getWeatherData().isRaining(), "reset clears the sky");
+                        helper.assertTrue(!level.getLevelData().isRaining(), "reset clears the sky");
                         helper.assertTrue(level.getBlockState(origin.offset(5, 0, 6)).isAir()
                                 && level.getBlockState(origin.offset(-1, 1, 6)).isAir(), "reset removes the last scene");
                         helper.assertTrue(lastScene(server) == null, "reset forgets the scene");
@@ -203,24 +205,24 @@ final class FilmGameTests {
                 }
             }
         } finally {
-            level.getGameRules().setAll(rules, server);
-            server.setWeatherParameters(clearTime, rainTime, raining, thundering);
-            level.dimensionType().defaultClock().ifPresent(clock -> level.clockManager().setTotalTicks(clock, time));
+            level.getGameRules().assignFrom(rules, server);
+            level.setWeatherParameters(clearTime, rainTime, raining, thundering);
+            level.setDayTime(time);
             for (ChunkPos chunk : forced) {
-                level.setChunkForced(chunk.x(), chunk.z(), false);
+                level.setChunkForced(chunk.x, chunk.z, false);
             }
         }
     }
 
-    // This server compiles functions at the owner's permission level, but singleplayer (runClient) only at a game master's,
-    // where a line needing more (such as /tick) doesn't parse. Compile each film function the way singleplayer does.
+    // The functions compile at permission level 2 on a dedicated server and in singleplayer (runClient), where a line needing
+    // more (such as /tick) doesn't parse. Compile each film function the way they do.
     private static void compilesInSingleplayer(GameTestHelper helper, MinecraftServer server) {
-        CommandSourceStack singleplayer = Commands.createCompilationContext(LevelBasedPermissionSet.GAMEMASTER);
-        Map<Identifier, Resource> files = server.getResourceManager().listResources("function/film",
+        CommandSourceStack singleplayer = new CommandSourceStack(CommandSource.NULL, Vec3.ZERO, Vec2.ZERO, null, 2, "", CommonComponents.EMPTY, null, null);
+        Map<ResourceLocation, Resource> files = server.getResourceManager().listResources("function/film",
                 file -> file.getNamespace().equals(CoffeeBarista.MODID) && file.getPath().endsWith(".mcfunction"));
         helper.assertTrue(files.size() >= FUNCTIONS.size(), "the film functions are on the resource path: " + files.keySet());
         files.forEach((file, resource) -> {
-            Identifier id = file.withPath(path -> path.substring("function/".length(), path.length() - ".mcfunction".length()));
+            ResourceLocation id = file.withPath(path -> path.substring("function/".length(), path.length() - ".mcfunction".length()));
             try (BufferedReader reader = resource.openAsReader()) {
                 CommandFunction.fromLines(id, server.getFunctions().getDispatcher(), singleplayer, reader.lines().toList());
             } catch (IOException | IllegalArgumentException e) {
@@ -231,7 +233,7 @@ final class FilmGameTests {
 
     // Runs a film function the way /function does for a player standing at origin, collecting every error it reports
     private static void run(GameTestHelper helper, MinecraftServer server, ServerPlayer player, BlockPos origin, String name) {
-        Identifier id = Identifier.fromNamespaceAndPath(CoffeeBarista.MODID, "film/" + name);
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(CoffeeBarista.MODID, "film/" + name);
         var function = server.getFunctions().get(id);
         helper.assertTrue(function.isPresent(), id + " loads (a line that doesn't parse drops the whole function; see the log)");
         List<String> errors = new ArrayList<>();
@@ -257,7 +259,7 @@ final class FilmGameTests {
             }
         };
         CommandSourceStack source = player.createCommandSourceStack().withSource(collector)
-                .withPosition(Vec3.atBottomCenterOf(origin)).withPermission(LevelBasedPermissionSet.GAMEMASTER);
+                .withPosition(Vec3.atBottomCenterOf(origin)).withPermission(2);
         // A tracer hears every error, also those in functions called through execute, which run forked and report nothing
         TraceCallbacks tracer = new TraceCallbacks() {
             @Override
@@ -272,7 +274,7 @@ final class FilmGameTests {
             }
 
             @Override
-            public void onCall(int depth, Identifier called, int size) {}
+            public void onCall(int depth, ResourceLocation called, int size) {}
 
             @Override
             public void close() {}
@@ -295,9 +297,12 @@ final class FilmGameTests {
 
     // Where the last scene was built, as the functions keep it in command storage, or null once forgotten
     private static BlockPos lastScene(MinecraftServer server) {
-        CompoundTag film = server.getCommandStorage().get(Identifier.fromNamespaceAndPath(CoffeeBarista.MODID, "film"));
-        return film.getCompound("last").map(last -> new BlockPos(last.getIntOr("x", 0), last.getIntOr("y", 0), last.getIntOr("z", 0)))
-                .orElse(null);
+        CompoundTag film = server.getCommandStorage().get(ResourceLocation.fromNamespaceAndPath(CoffeeBarista.MODID, "film"));
+        if (!film.contains("last", Tag.TAG_COMPOUND)) {
+            return null;
+        }
+        CompoundTag last = film.getCompound("last");
+        return new BlockPos(last.getInt("x"), last.getInt("y"), last.getInt("z"));
     }
 
     private static void assertBlock(GameTestHelper helper, ServerLevel level, BlockPos pos, net.minecraft.world.level.block.Block block, String scene) {

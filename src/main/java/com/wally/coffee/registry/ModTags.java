@@ -3,7 +3,7 @@ package com.wally.coffee.registry;
 import com.wally.coffee.CoffeeBarista;
 
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -25,10 +25,10 @@ public final class ModTags {
     private ModTags() {}
 
     private static TagKey<Block> block(String name) {
-        return TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(CoffeeBarista.MODID, name));
+        return TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(CoffeeBarista.MODID, name));
     }
 
     private static TagKey<Item> item(String name) {
-        return TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(CoffeeBarista.MODID, name));
+        return TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath(CoffeeBarista.MODID, name));
     }
 }

@@ -18,7 +18,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipes": "coffeebarista:coffee_loupe"
+        "recipe": "coffeebarista:coffee_loupe"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

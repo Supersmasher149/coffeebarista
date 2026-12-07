@@ -8,12 +8,13 @@ import com.wally.coffee.sim.plant.PlantState;
 import com.wally.coffee.sim.plant.Species;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import com.wally.coffee.world.NbtInput;
+import com.wally.coffee.world.NbtOutput;
 
 // Holds one plant's genetics and condition. Only the block state is sent to clients.
 public class CoffeePlantBlockEntity extends BlockEntity {
@@ -48,21 +49,23 @@ public class CoffeePlantBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(ValueOutput output) {
-        super.saveAdditional(output);
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        NbtOutput output = new NbtOutput(tag, registries);
         output.store("genetics", PlantCodecs.GENETICS, this.genetics);
         output.store("plant", PlantCodecs.PLANT_STATE, this.plant);
     }
 
     @Override
-    protected void loadAdditional(ValueInput input) {
-        super.loadAdditional(input);
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        NbtInput input = new NbtInput(tag, registries);
         input.read("genetics", PlantCodecs.GENETICS).ifPresent(g -> this.genetics = g);
         this.plant = input.read("plant", PlantCodecs.PLANT_STATE).orElseGet(PlantState::new);
     }
 
     @Override
-    protected void applyImplicitComponents(DataComponentGetter components) {
+    protected void applyImplicitComponents(BlockEntity.DataComponentInput components) {
         super.applyImplicitComponents(components);
         Genetics inherited = components.get(ModDataComponents.GENETICS.get());
         if (inherited != null) {
@@ -77,7 +80,7 @@ public class CoffeePlantBlockEntity extends BlockEntity {
     }
 
     @Override
-    public void removeComponentsFromTag(ValueOutput output) {
-        output.discard("genetics");
+    public void removeComponentsFromTag(CompoundTag tag) {
+        tag.remove("genetics");
     }
 }

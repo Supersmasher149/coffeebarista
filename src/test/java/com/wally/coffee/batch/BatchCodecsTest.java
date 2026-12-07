@@ -115,7 +115,7 @@ class BatchCodecsTest {
                 .withRoast(new Roast(RoastOutcome.MEDIUM, RoastDefect.NONE, 1.42))
                 .withGrind(new Grind(GrindSize.FINE, 54.0)).withBrew(new Brew(30, 500, 410));
         CompoundTag saved = (CompoundTag) BatchCodecs.BATCH.encodeStart(NbtOps.INSTANCE, batch).getOrThrow();
-        assertFalse(saved.getCompoundOrEmpty("brew").contains("scale"), "no new field for the pour-over's brews");
+        assertFalse(saved.getCompound("brew").contains("scale"), "no new field for the pour-over's brews");
     }
 
     @Test
@@ -310,6 +310,6 @@ class BatchCodecsTest {
     }
 
     private static CompoundTag tag(String snbt) throws CommandSyntaxException {
-        return TagParser.parseCompoundFully(snbt);
+        return TagParser.parseTag(snbt);
     }
 }

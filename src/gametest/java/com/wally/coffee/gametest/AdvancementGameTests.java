@@ -16,7 +16,7 @@ import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.DisplayInfo;
 import net.minecraft.locale.Language;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -74,10 +74,10 @@ final class AdvancementGameTests {
         var server = helper.getLevel().getServer();
         Map<String, Item> unlockedBy = recipeUnlockedBy();
         var recipes = server.getRecipeManager().getRecipes().stream()
-                .filter(holder -> holder.id().identifier().getNamespace().equals(CoffeeBarista.MODID)).toList();
+                .filter(holder -> holder.id().getNamespace().equals(CoffeeBarista.MODID)).toList();
         helper.assertValueEqual(recipes.size(), unlockedBy.size() + 1, "mod recipes");
         for (var holder : recipes) {
-            String name = holder.id().identifier().getPath();
+            String name = holder.id().getPath();
             if (holder.value().isSpecial()) {
                 helper.assertValueEqual(name, "hulling", "the only special recipe");
                 continue;
@@ -97,7 +97,7 @@ final class AdvancementGameTests {
             helper.assertTrue(item != null, name + " has an unlocking item");
             ItemStack stack = new ItemStack(item);
             player.getInventory().add(stack.copy());
-            net.minecraft.advancements.triggers.CriteriaTriggers.INVENTORY_CHANGED.trigger(player, player.getInventory(), stack);
+            net.minecraft.advancements.CriteriaTriggers.INVENTORY_CHANGED.trigger(player, player.getInventory(), stack);
             helper.assertTrue(player.getRecipeBook().contains(holder.id()), item + " unlocks " + name);
         }
         helper.succeed();
@@ -105,16 +105,16 @@ final class AdvancementGameTests {
 
     private static void tutorialAdvancementsLoad(GameTestHelper helper) {
         Language language = Language.getInstance();
-        Optional<Identifier> parent = Optional.empty();
+        Optional<ResourceLocation> parent = Optional.empty();
         for (String name : TUTORIAL) {
             Advancement advancement = advancement(helper, name).value();
             helper.assertValueEqual(advancement.parent(), parent, name + "'s parent");
             DisplayInfo display = advancement.display().orElseThrow();
-            helper.assertTrue(allTranslated(display.title(), language), name + "'s title is translated");
-            helper.assertTrue(allTranslated(display.description(), language), name + "'s description is translated");
+            helper.assertTrue(allTranslated(display.getTitle(), language), name + "'s title is translated");
+            helper.assertTrue(allTranslated(display.getDescription(), language), name + "'s description is translated");
             parent = Optional.of(id(name));
         }
-        helper.assertTrue(advancement(helper, "hulling").value().display().orElseThrow().description().getString().contains("16% moisture"),
+        helper.assertTrue(advancement(helper, "hulling").value().display().orElseThrow().getDescription().getString().contains("16% moisture"),
                 "a percent sign in a description is escaped");
         for (String station : List.of("drying", "roasting", "grinding", "brewing")) {
             helper.assertTrue(advancement(helper, station).value().criteria().values().stream()
@@ -170,7 +170,7 @@ final class AdvancementGameTests {
         helper.assertTrue(earned(helper, player, "brewing"), "filling a cup earns brewing");
 
         helper.assertTrue(!earned(helper, player, "drinking"), "not drunk yet");
-        ItemStack coffee = player.getInventory().getNonEquipmentItems().stream().filter(s -> s.is(ModItems.BREWED_COFFEE.get()))
+        ItemStack coffee = player.getInventory().items.stream().filter(s -> s.is(ModItems.BREWED_COFFEE.get()))
                 .findFirst().orElseThrow();
         drinkOne(player, coffee);
         helper.assertTrue(earned(helper, player, "drinking"), "drinking the cup earns drinking");

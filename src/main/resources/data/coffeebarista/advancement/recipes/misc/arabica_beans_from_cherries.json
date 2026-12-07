@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipes": "coffeebarista:arabica_beans_from_cherries"
+        "recipe": "coffeebarista:arabica_beans_from_cherries"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

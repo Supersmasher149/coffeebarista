@@ -16,7 +16,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipes": "coffeebarista:drying_rack"
+        "recipe": "coffeebarista:drying_rack"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

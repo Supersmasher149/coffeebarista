@@ -58,7 +58,7 @@ final class GrindGameTests {
     static HandGrinderBlockEntity grinder(GameTestHelper helper) {
         helper.setBlock(GROUND, Blocks.STONE);
         helper.setBlock(PLANT, ModBlocks.HAND_GRINDER.get());
-        return helper.getBlockEntity(PLANT, HandGrinderBlockEntity.class);
+        return GameTestSupport.blockEntity(helper, PLANT, HandGrinderBlockEntity.class);
     }
 
     static BlockState grinderState(GameTestHelper helper) {
@@ -252,7 +252,7 @@ final class GrindGameTests {
         CraftingInput input = CraftingInput.of(3, 3, List.of(ItemStack.EMPTY, new ItemStack(Items.STICK), ItemStack.EMPTY,
                 planks, new ItemStack(Items.IRON_INGOT), planks, planks, planks, planks));
         var recipe = helper.getLevel().getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel());
-        helper.assertTrue(recipe.orElseThrow().value().assemble(input).is(ModItems.HAND_GRINDER.get()), "crafts a hand grinder");
+        helper.assertTrue(recipe.orElseThrow().value().assemble(input, helper.getLevel().registryAccess()).is(ModItems.HAND_GRINDER.get()), "crafts a hand grinder");
         helper.succeed();
     }
 }

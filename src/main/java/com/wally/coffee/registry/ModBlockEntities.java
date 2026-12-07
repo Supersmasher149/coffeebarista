@@ -27,8 +27,8 @@ public final class ModBlockEntities {
     private static final List<Supplier<? extends BlockEntityType<? extends StationBlockEntity<?>>>> STATIONS = new ArrayList<>();
 
     public static final Supplier<BlockEntityType<CoffeePlantBlockEntity>> COFFEE_PLANT = BLOCK_ENTITIES.register("coffee_plant",
-            () -> new BlockEntityType<>(CoffeePlantBlockEntity::new,
-                    ModSpecies.all().stream().map(entry -> entry.plant().get()).toArray(Block[]::new)));
+            () -> BlockEntityType.Builder.of(CoffeePlantBlockEntity::new,
+                    ModSpecies.all().stream().map(entry -> entry.plant().get()).toArray(Block[]::new)).build(null));
 
     public static final Supplier<BlockEntityType<DryingRackBlockEntity>> DRYING_RACK = station("drying_rack", DryingRackBlockEntity::new, ModBlocks.DRYING_RACK);
 
@@ -41,7 +41,7 @@ public final class ModBlockEntities {
     // Registering a station here is the only step: it also gets the item capability in registerCapabilities
     private static <T extends StationBlockEntity<?>> Supplier<BlockEntityType<T>> station(String id,
             BlockEntityType.BlockEntitySupplier<T> factory, Supplier<? extends Block> block) {
-        Supplier<BlockEntityType<T>> type = BLOCK_ENTITIES.register(id, () -> new BlockEntityType<>(factory, block.get()));
+        Supplier<BlockEntityType<T>> type = BLOCK_ENTITIES.register(id, () -> BlockEntityType.Builder.of(factory, block.get()).build(null));
         STATIONS.add(type);
         return type;
     }
@@ -56,7 +56,7 @@ public final class ModBlockEntities {
     // Hoppers and pipes reach every station through the same item handler, on every side
     private static void registerCapabilities(RegisterCapabilitiesEvent event) {
         for (Supplier<? extends BlockEntityType<? extends StationBlockEntity<?>>> station : STATIONS) {
-            event.registerBlockEntity(Capabilities.Item.BLOCK, station.get(), (entity, side) -> entity.itemHandler());
+            event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, station.get(), (entity, side) -> entity.itemHandler());
         }
     }
 }

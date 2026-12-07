@@ -3,13 +3,13 @@ package com.wally.coffee.registry;
 import com.wally.coffee.CoffeeBarista;
 import com.wally.coffee.drink.BrewedCoffeeItem;
 import com.wally.coffee.loupe.CoffeeLoupeItem;
+import com.wally.coffee.plant.BeansItem;
 import com.wally.coffee.sim.plant.Genetics;
 import com.wally.coffee.sim.plant.Species;
 
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.component.Consumables;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -25,11 +25,11 @@ public final class ModItems {
 
     // Coffee beans, which plant their shrub when used on soil
     public static final DeferredItem<BlockItem> ARABICA_BEANS = ITEMS.registerItem("arabica_beans",
-            p -> new BlockItem(ModBlocks.ARABICA_PLANT.get(), p.useItemDescriptionPrefix()
-                    .component(ModDataComponents.GENETICS, Genetics.defaults(Species.ARABICA))));
+            p -> new BeansItem(ModBlocks.ARABICA_PLANT.get(), p
+                    .component(ModDataComponents.GENETICS.get(), Genetics.defaults(Species.ARABICA))));
     public static final DeferredItem<BlockItem> ROBUSTA_BEANS = ITEMS.registerItem("robusta_beans",
-            p -> new BlockItem(ModBlocks.ROBUSTA_PLANT.get(), p.useItemDescriptionPrefix()
-                    .component(ModDataComponents.GENETICS, Genetics.defaults(Species.ROBUSTA))));
+            p -> new BeansItem(ModBlocks.ROBUSTA_PLANT.get(), p
+                    .component(ModDataComponents.GENETICS.get(), Genetics.defaults(Species.ROBUSTA))));
 
     // Harvested fruit, carrying its genetics and grade as data components
     public static final DeferredItem<Item> ARABICA_CHERRIES = ITEMS.registerSimpleItem("arabica_cherries");
@@ -48,15 +48,14 @@ public final class ModItems {
     public static final DeferredItem<Item> GROUND_COFFEE = ITEMS.registerSimpleItem("ground_coffee");
 
     // An empty cup, filled at a brewer
-    public static final DeferredItem<Item> COFFEE_CUP = ITEMS.registerSimpleItem("coffee_cup", p -> p.stacksTo(16));
+    public static final DeferredItem<Item> COFFEE_CUP = ITEMS.registerSimpleItem("coffee_cup", new Item.Properties().stacksTo(16));
 
     // A cup of coffee from a brewer. The brew joins the roast and grind in the coffee batch component. Drinking it gives
     // effects from the batch's extraction and quality, and the empty cup back.
     public static final DeferredItem<BrewedCoffeeItem> BREWED_COFFEE = ITEMS.registerItem("brewed_coffee", BrewedCoffeeItem::new,
-            p -> p.food(new FoodProperties.Builder().nutrition(1).saturationModifier(0.1F).alwaysEdible().build(), Consumables.DEFAULT_DRINK)
-                    .usingConvertsTo(COFFEE_CUP.get()).stacksTo(16));
+            new Item.Properties().food(new FoodProperties.Builder().nutrition(1).saturationModifier(0.1F).alwaysEdible().build()).stacksTo(16));
 
-    public static final DeferredItem<CoffeeLoupeItem> COFFEE_LOUPE = ITEMS.registerItem("coffee_loupe", CoffeeLoupeItem::new, p -> p.stacksTo(1));
+    public static final DeferredItem<CoffeeLoupeItem> COFFEE_LOUPE = ITEMS.registerItem("coffee_loupe", CoffeeLoupeItem::new, new Item.Properties().stacksTo(1));
 
     private ModItems() {}
 

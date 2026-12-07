@@ -50,7 +50,8 @@ def carafe():
     elements.append(box(7.25, 5.5, 10.75, 8.75, 7.75, 11.0, "leather", ("north", "south", "east", "west", "up")))
     # The pouring spout: a small beak of rim glass on the north side of the cone
     elements.append(box(6.5, 14, 2.5, 9.5, 15, 3, "glass", ("north", "east", "west", "up"), uv={"north": [6.5, 1, 9.5, 2], "up": [6.5, 1, 9.5, 1.5]}))
-    return {"parent": "minecraft:block/block", **model({"glass": NS + "carafe_glass", "frost": NS + "carafe_frost", "wood": NS + "carafe_wood", "leather": NS + "carafe_leather"},
+    # 1.21.1 takes the render layer from the model: the glass is translucent
+    return {"parent": "minecraft:block/block", "render_type": "minecraft:translucent", **model({"glass": NS + "carafe_glass", "frost": NS + "carafe_frost", "wood": NS + "carafe_wood", "leather": NS + "carafe_leather"},
                                                          elements, NS + "carafe_wood")}
 
 
@@ -107,7 +108,7 @@ def item_model():
     """The inventory icon: the carafe with a filter in it."""
     base, paper = carafe(), filter_paper()
     textures = dict(base["textures"], **paper["textures"])
-    return {"parent": "minecraft:block/block", "textures": textures, "elements": base["elements"] + paper["elements"]}
+    return {"parent": "minecraft:block/block", "render_type": "minecraft:translucent", "textures": textures, "elements": base["elements"] + paper["elements"]}
 
 
 def write(out_dir, name, data):

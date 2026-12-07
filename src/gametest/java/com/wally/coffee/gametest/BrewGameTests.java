@@ -59,7 +59,7 @@ final class BrewGameTests {
     static PourOverBrewerBlockEntity brewer(GameTestHelper helper) {
         helper.setBlock(GROUND, Blocks.STONE);
         helper.setBlock(PLANT, ModBlocks.POUR_OVER_BREWER.get());
-        return helper.getBlockEntity(PLANT, PourOverBrewerBlockEntity.class);
+        return GameTestSupport.blockEntity(helper, PLANT, PourOverBrewerBlockEntity.class);
     }
 
     // A brewer with a paper filter already in its cone
@@ -117,7 +117,7 @@ final class BrewGameTests {
 
         helper.useBlock(PLANT, player);
         helper.assertValueEqual(player.getMainHandItem().getCount(), 2, "one cup filled");
-        ItemStack coffee = player.getInventory().getNonEquipmentItems().stream().filter(s -> s.is(ModItems.BREWED_COFFEE.get()))
+        ItemStack coffee = player.getInventory().items.stream().filter(s -> s.is(ModItems.BREWED_COFFEE.get()))
                 .findFirst().orElseThrow();
         CoffeeBatch batch = coffee.get(ModDataComponents.BATCH.get());
         helper.assertValueEqual(batch, PourOver.brew(GROUND_BATCH, 1, 1), "the cup carries the brew");
@@ -242,7 +242,7 @@ final class BrewGameTests {
         brewer.brew(30);
         var registries = helper.getLevel().registryAccess();
         net.minecraft.nbt.CompoundTag old = brewer.saveWithFullMetadata(registries);
-        helper.assertTrue(old.getBooleanOr("filter", false), "a filter is saved");
+        helper.assertTrue(old.getBoolean("filter"), "a filter is saved");
         old.remove("filter");
         old.remove("filter_item");
         PourOverBrewerBlockEntity copy = (PourOverBrewerBlockEntity) BlockEntity.loadStatic(brewer.getBlockPos(), brewer.getBlockState(), old, registries);
@@ -398,12 +398,17 @@ final class BrewGameTests {
         ItemStack p = new ItemStack(Items.SPRUCE_PLANKS);
         ItemStack g = new ItemStack(Items.GLASS);
         CraftingInput brewer = CraftingInput.of(3, 3, List.of(g, ItemStack.EMPTY, g, ItemStack.EMPTY, p, ItemStack.EMPTY, g, g, g));
-        helper.assertTrue(recipes.getRecipeFor(RecipeType.CRAFTING, brewer, helper.getLevel()).orElseThrow().value().assemble(brewer)
+        helper.assertTrue(recipes.getRecipeFor(RecipeType.CRAFTING, brewer, helper.getLevel()).orElseThrow().value().assemble(brewer, helper.getLevel().registryAccess())
                 .is(ModItems.POUR_OVER_BREWER.get()), "crafts a brewer");
         ItemStack b = new ItemStack(Items.BRICK);
         CraftingInput cups = CraftingInput.of(3, 2, List.of(b, ItemStack.EMPTY, b, ItemStack.EMPTY, b, ItemStack.EMPTY));
-        ItemStack made = recipes.getRecipeFor(RecipeType.CRAFTING, cups, helper.getLevel()).orElseThrow().value().assemble(cups);
-        helper.assertTrue(made.is(ModItems.COFFEE_CUP.get()) && made.getCount() == 2, "bricks make two cups");
+        // The cup's pattern is vanilla's flower pot pattern, and 1.21.1 hands a crafting grid whichever of the two it lists
+        // first, so look the cup recipe up by its id instead of by the grid
+        var cupRecipe = recipes.byKey(id("coffee_cup")).orElseThrow();
+        helper.assertTrue(cupRecipe.value() instanceof net.minecraft.world.item.crafting.CraftingRecipe crafting
+                && crafting.matches(cups, helper.getLevel()), "bricks fit the cup recipe");
+        ItemStack made = ((net.minecraft.world.item.crafting.CraftingRecipe) cupRecipe.value()).assemble(cups, helper.getLevel().registryAccess());
+        helper.assertTrue(made.is(ModItems.COFFEE_CUP.get()) && made.getCount() == 2, "bricks make two cups, got " + made);
         helper.succeed();
     }
 }

@@ -2,11 +2,7 @@ package com.wally.coffee.station;
 
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.TransferPreconditions;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.transaction.SnapshotJournal;
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
+import net.neoforged.neoforge.items.IItemHandler;
 
 /**
  * What hoppers and pipes see of a station: one slot to put things in and one to take finished things out, on every
@@ -14,20 +10,14 @@ import net.neoforged.neoforge.transfer.transaction.TransactionContext;
  * and the output slot only offers the station's {@linkplain StationBlockEntity#output() output} or what an empty hand
  * would take off it as finished.
  *
- * <p>A station's state is too rich to copy for every transaction, so this only counts what a transaction put in and
- * took out, and the station does the real loading and taking off once the root transaction commits.
+ * <p>A simulated call changes nothing. A real one loads or takes off at once, so there is nothing to count or revert
+ * (1.21.1 has no transactions; this is the {@link IItemHandler} form of the 26.3 handler).
  */
-final class StationItemHandler extends SnapshotJournal<StationItemHandler.Pending> implements ResourceHandler<ItemResource> {
+final class StationItemHandler implements IItemHandler {
     static final int INPUT = 0;
     static final int OUTPUT = 1;
 
     private final StationBlockEntity<?> station;
-    // What the open transactions have put in and taken out so far
-    private ItemResource loaded = ItemResource.EMPTY;
-    private int loadedCount;
-    private int taken;
-
-    record Pending(ItemResource loaded, int loadedCount, int taken) {}
 
     StationItemHandler(StationBlockEntity<?> station) {
         this.station = station;
@@ -40,105 +30,54 @@ final class StationItemHandler extends SnapshotJournal<StationItemHandler.Pendin
     }
 
     @Override
-    public int size() {
+    public int getSlots() {
         return 2;
     }
 
     @Override
-    public ItemResource getResource(int index) {
-        if (index != OUTPUT) {
-            return ItemResource.EMPTY;
-        }
-        ItemStack offered = this.offered();
-        return offered.getCount() > this.taken ? ItemResource.of(offered) : ItemResource.EMPTY;
+    public ItemStack getStackInSlot(int slot) {
+        return slot == OUTPUT ? this.offered().copy() : ItemStack.EMPTY;
     }
 
     @Override
-    public long getAmountAsLong(int index) {
-        return index == OUTPUT ? Math.max(0, this.offered().getCount() - this.taken) : 0;
+    public int getSlotLimit(int slot) {
+        return slot == INPUT ? Item.ABSOLUTE_MAX_STACK_SIZE : 0;
     }
 
     @Override
-    public long getCapacityAsLong(int index, ItemResource resource) {
-        if (index != INPUT) {
-            return 0;
-        }
-        return resource.isEmpty() ? Item.DEFAULT_MAX_STACK_SIZE : this.isValid(index, resource) ? resource.getMaxStackSize() : 0;
+    public boolean isItemValid(int slot, ItemStack stack) {
+        return slot == INPUT && !stack.isEmpty() && this.station.accepts(stack);
     }
 
     @Override
-    public boolean isValid(int index, ItemResource resource) {
-        return index == INPUT && this.station.accepts(resource.toStack());
-    }
-
-    @Override
-    public int insert(int index, ItemResource resource, int amount, TransactionContext transaction) {
-        TransferPreconditions.checkNonEmptyNonNegative(resource, amount);
-        if (index != INPUT || amount == 0 || this.station.isRemoved()) {
-            return 0;
+    public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+        if (slot != INPUT || stack.isEmpty() || this.station.isRemoved() || !this.station.accepts(stack)) {
+            return stack;
         }
-        // One kind of item per transaction, so the station can load it in one go
-        if (this.loadedCount > 0 && !this.loaded.equals(resource)) {
-            return 0;
-        }
-        int inserted = Math.min(amount, this.station.loadable(resource.toStack(this.loadedCount + amount)) - this.loadedCount);
+        int inserted = Math.min(stack.getCount(), this.station.loadable(stack));
         if (inserted <= 0) {
-            return 0;
+            return stack;
         }
-        this.updateSnapshots(transaction);
-        this.loaded = resource;
-        this.loadedCount += inserted;
-        return inserted;
+        if (!simulate) {
+            this.station.load(stack.copyWithCount(inserted));
+        }
+        return stack.copyWithCount(stack.getCount() - inserted);
     }
 
     @Override
-    public int extract(int index, ItemResource resource, int amount, TransactionContext transaction) {
-        TransferPreconditions.checkNonEmptyNonNegative(resource, amount);
-        if (index != OUTPUT || amount == 0 || this.station.isRemoved()) {
-            return 0;
+    public ItemStack extractItem(int slot, int amount, boolean simulate) {
+        if (slot != OUTPUT || amount <= 0 || this.station.isRemoved()) {
+            return ItemStack.EMPTY;
         }
         ItemStack offered = this.offered();
-        if (!resource.matches(offered)) {
-            return 0;
+        int extracted = Math.min(amount, offered.getCount());
+        if (offered.isEmpty() || extracted <= 0) {
+            return ItemStack.EMPTY;
         }
-        int extracted = Math.min(amount, offered.getCount() - this.taken);
-        if (extracted <= 0) {
-            return 0;
+        ItemStack result = offered.copyWithCount(extracted);
+        if (!simulate) {
+            this.station.handOut(extracted);
         }
-        this.updateSnapshots(transaction);
-        this.taken += extracted;
-        return extracted;
-    }
-
-    @Override
-    protected Pending createSnapshot() {
-        return new Pending(this.loaded, this.loadedCount, this.taken);
-    }
-
-    @Override
-    protected void revertToSnapshot(Pending snapshot) {
-        this.loaded = snapshot.loaded();
-        this.loadedCount = snapshot.loadedCount();
-        this.taken = snapshot.taken();
-    }
-
-    // Takes off first, since loading could change what was on offer
-    @Override
-    protected void onRootCommit(Pending originalState) {
-        ItemResource loaded = this.loaded;
-        int loadedCount = this.loadedCount;
-        int taken = this.taken;
-        this.loaded = ItemResource.EMPTY;
-        this.loadedCount = 0;
-        this.taken = 0;
-        if (this.station.isRemoved()) {
-            return;
-        }
-        if (taken > 0) {
-            this.station.handOut(taken);
-        }
-        if (loadedCount > 0) {
-            this.station.load(loaded.toStack(loadedCount));
-        }
+        return result;
     }
 }

@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipes": "coffeebarista:hand_grinder"
+        "recipe": "coffeebarista:hand_grinder"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

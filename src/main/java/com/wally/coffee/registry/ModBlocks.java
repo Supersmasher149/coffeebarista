@@ -22,32 +22,32 @@ public final class ModBlocks {
     // Coffee plants. These have no block item of their own: they are planted with their beans.
     public static final DeferredBlock<CoffeePlantBlock> ARABICA_PLANT = BLOCKS.registerBlock("arabica_plant",
             p -> new CoffeePlantBlock(p, Species.ARABICA, () -> ModItems.ARABICA_BEANS.get(), () -> ModItems.ARABICA_CHERRIES.get()),
-            ModBlocks::plantProperties);
+            plantProperties());
     public static final DeferredBlock<CoffeePlantBlock> ROBUSTA_PLANT = BLOCKS.registerBlock("robusta_plant",
             p -> new CoffeePlantBlock(p, Species.ROBUSTA, () -> ModItems.ROBUSTA_BEANS.get(), () -> ModItems.ROBUSTA_CHERRIES.get()),
-            ModBlocks::plantProperties);
+            plantProperties());
 
     public static final DeferredBlock<DryingRackBlock> DRYING_RACK = BLOCKS.registerBlock("drying_rack", DryingRackBlock::new,
-            p -> p.mapColor(MapColor.WOOD).strength(2.0F).sound(SoundType.WOOD).noOcclusion().ignitedByLava());
+            BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2.0F).sound(SoundType.WOOD).noOcclusion().ignitedByLava());
 
     public static final DeferredBlock<RoastingPanBlock> ROASTING_PAN = BLOCKS.registerBlock("roasting_pan", RoastingPanBlock::new,
-            p -> p.mapColor(MapColor.METAL).strength(2.0F).requiresCorrectToolForDrops().sound(SoundType.LANTERN).noOcclusion());
+            BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.0F).requiresCorrectToolForDrops().sound(SoundType.LANTERN).noOcclusion());
 
     public static final DeferredBlock<HandGrinderBlock> HAND_GRINDER = BLOCKS.registerBlock("hand_grinder", HandGrinderBlock::new,
-            p -> p.mapColor(MapColor.WOOD).strength(1.5F).sound(SoundType.WOOD).noOcclusion().ignitedByLava());
+            BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.5F).sound(SoundType.WOOD).noOcclusion().ignitedByLava());
 
     public static final DeferredBlock<PourOverBrewerBlock> POUR_OVER_BREWER = BLOCKS.registerBlock("pour_over_brewer", PourOverBrewerBlock::new,
-            p -> p.mapColor(MapColor.TERRACOTTA_WHITE).strength(1.0F).sound(SoundType.GLASS).noOcclusion());
+            BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_WHITE).strength(1.0F).sound(SoundType.GLASS).noOcclusion());
 
     private ModBlocks() {}
 
-    private static BlockBehaviour.Properties plantProperties(BlockBehaviour.Properties properties) {
-        return properties.mapColor(MapColor.PLANT)
-                .noCollision()
+    private static BlockBehaviour.Properties plantProperties() {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.PLANT)
+                .noCollission()
                 .randomTicks()
                 .instabreak()
                 .sound(SoundType.SWEET_BERRY_BUSH)
-                .pushReaction(PushReaction.POPPED);
+                .pushReaction(PushReaction.DESTROY);
     }
 
     public static void register(IEventBus modEventBus) {

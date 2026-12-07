@@ -117,16 +117,35 @@ public final class BatchCodecs {
             batch.sourceGrade(), batch.moisture(), Optional.of(batch.quality()), batch.roast(), batch.grind(), batch.brew(),
             batch.extraction()));
 
-    public static final StreamCodec<ByteBuf, CoffeeBatch> BATCH_STREAM = StreamCodec.composite(
-            ordinal(Species.values()), CoffeeBatch::species,
-            ordinal(FruitGrade.values()), CoffeeBatch::sourceGrade,
-            ByteBufCodecs.DOUBLE, CoffeeBatch::moisture,
-            ByteBufCodecs.DOUBLE, CoffeeBatch::quality,
-            addedLater(ROAST_STREAM), CoffeeBatch::roast,
-            addedLater(GRIND_STREAM), CoffeeBatch::grind,
-            addedLater(BREW_STREAM), CoffeeBatch::brew,
-            addedLater(EXTRACTION_STREAM), CoffeeBatch::extraction,
-            CoffeeBatch::new);
+    // Written out field by field: 1.21.1's StreamCodec.composite takes at most six fields (26.3's takes more), and the
+    // bytes are the same as the composite's
+    public static final StreamCodec<ByteBuf, CoffeeBatch> BATCH_STREAM = new StreamCodec<>() {
+        private final StreamCodec<ByteBuf, Species> species = ordinal(Species.values());
+        private final StreamCodec<ByteBuf, FruitGrade> grade = ordinal(FruitGrade.values());
+        private final StreamCodec<ByteBuf, Optional<Roast>> roast = addedLater(ROAST_STREAM);
+        private final StreamCodec<ByteBuf, Optional<Grind>> grind = addedLater(GRIND_STREAM);
+        private final StreamCodec<ByteBuf, Optional<Brew>> brew = addedLater(BREW_STREAM);
+        private final StreamCodec<ByteBuf, Optional<Extraction>> extraction = addedLater(EXTRACTION_STREAM);
+
+        @Override
+        public CoffeeBatch decode(ByteBuf buf) {
+            return new CoffeeBatch(this.species.decode(buf), this.grade.decode(buf), ByteBufCodecs.DOUBLE.decode(buf),
+                    ByteBufCodecs.DOUBLE.decode(buf), this.roast.decode(buf), this.grind.decode(buf), this.brew.decode(buf),
+                    this.extraction.decode(buf));
+        }
+
+        @Override
+        public void encode(ByteBuf buf, CoffeeBatch batch) {
+            this.species.encode(buf, batch.species());
+            this.grade.encode(buf, batch.sourceGrade());
+            ByteBufCodecs.DOUBLE.encode(buf, batch.moisture());
+            ByteBufCodecs.DOUBLE.encode(buf, batch.quality());
+            this.roast.encode(buf, batch.roast());
+            this.grind.encode(buf, batch.grind());
+            this.brew.encode(buf, batch.brew());
+            this.extraction.encode(buf, batch.extraction());
+        }
+    };
 
     // {lowest_moisture: 10.4d, spoilage: 1.2d, start_quality: 70.0d}
     // Dried cherries saved before start_quality existed have none and are judged from their source grade.

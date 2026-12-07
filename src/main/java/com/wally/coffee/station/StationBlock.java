@@ -11,6 +11,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
@@ -41,8 +42,11 @@ public abstract class StationBlock<C extends Enum<C> & StringRepresentable> exte
 
     protected abstract BlockEntityType<? extends StationBlockEntity<C>> blockEntityType();
 
-    /** Handles a stack used on the station, other than the loupe. Return {@link InteractionResult#TRY_WITH_EMPTY_HAND} to fall through to an empty hand. */
-    protected abstract InteractionResult useStackOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+    /**
+     * Handles a stack used on the station, other than the loupe. Return
+     * {@link ItemInteractionResult#PASS_TO_DEFAULT_BLOCK_INTERACTION} to fall through to an empty hand.
+     */
+    protected abstract ItemInteractionResult useStackOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
             InteractionHand hand, BlockHitResult hit);
 
     /** Takes off what the station holds, for an empty hand. Only called when there is something to take. */
@@ -63,16 +67,25 @@ public abstract class StationBlock<C extends Enum<C> & StringRepresentable> exte
     }
 
     @Override
-    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
             InteractionHand hand, BlockHitResult hit) {
         if (stack.is(ModItems.COFFEE_LOUPE.get())) {
-            return InteractionResult.PASS;
+            return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         }
         return this.useStackOn(stack, state, level, pos, player, hand, hit);
     }
 
     // The block state is what the client knows, so it decides whether there is anything to take off. Output left for
     // automation isn't in the block state, but the server hands it out first whatever the client thought.
+    // 1.21.1 has no block entity hook for this, so the block hands over what its station holds as it is removed
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof StationBlockEntity<?> station) {
+            station.preRemoveSideEffects(pos, state);
+        }
+        super.onRemove(state, level, pos, newState, movedByPiston);
+    }
+
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof StationBlockEntity<?> station) {

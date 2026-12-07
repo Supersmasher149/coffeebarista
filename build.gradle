@@ -14,7 +14,8 @@ tasks.named('wrapper', Wrapper).configure {
     distributionType = Wrapper.DistributionType.BIN
 }
 
-version = mod_version
+// The jar name carries the Minecraft version, so builds for different versions cannot be mixed up.
+version = "${mod_version}+mc${minecraft_version}"
 group = mod_group_id
 
 // Gametests and their data live in their own source set, so they never reach the released jar. It is part of the
@@ -43,8 +44,9 @@ base {
     archivesName = mod_id
 }
 
-// Mojang ships Java 25 to end users in 26.3, so mods should target Java 25.
-java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+// Minecraft 1.21.1 runs on Java 21, so the mod targets Java 21.
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 neoForge {
     // Specify the version of NeoForge to use.
@@ -135,6 +137,8 @@ dependencies {
     // Use the library in dev and bundle it in releases without publishing it as a dependency.
     compileOnly project(':simulation')
     localRuntime project(':simulation')
+    // 1.21.1's dev launcher only sees libraries on this configuration (26.3's took localRuntime)
+    additionalRuntimeClasspath project(':simulation')
     jarJar project(':simulation')
 
     // Example optional mod dependency with JEI
@@ -167,6 +171,8 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
             minecraft_version      : minecraft_version,
             minecraft_version_range: minecraft_version_range,
             neo_version            : neo_version,
+            neo_version_range      : neo_version_range,
+            loader_version_range   : loader_version_range,
             mod_id                 : mod_id,
             mod_name               : mod_name,
             mod_license            : mod_license,
@@ -199,6 +205,8 @@ publishing {
 
 test {
     useJUnitPlatform()
+    // The block model render type test reads the mod's assets from the source tree
+    systemProperty 'coffee.assets', file('src/main/resources/assets/coffeebarista').absolutePath
 }
 
 // The promo filming functions (promo/FILMING.md) load in dev runs from the resources but never ship to players
