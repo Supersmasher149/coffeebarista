@@ -1,0 +1,201 @@
+package com.wally.coffee.gametest;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import com.wally.coffee.CoffeeBarista;
+import com.wally.coffee.registry.ModDataComponents;
+import com.wally.coffee.registry.ModItems;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.CustomRecipe;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.ShapedRecipe;
+import net.minecraft.world.level.Level;
+
+import static com.wally.coffee.gametest.GameTestSupport.*;
+
+// The recipe clash check: a crafting grid resolves to one recipe, so two recipes a single grid satisfies can never both
+// be crafted. Builds grids from every coffeebarista crafting recipe and fails if any other recipe, vanilla's or the
+// mod's, matches one too.
+final class RecipeGameTests {
+    private RecipeGameTests() {}
+
+    // Known clashes, as "recipe|other" in alphabetical order. Each one is a bug waiting for its fix: remove the entry
+    // with the fix (clash_detector_finds_the_known_clash fails once an entry stops clashing, to say so).
+    static final Set<String> KNOWN_CLASHES = Set.of(
+            // The coffee cup (3 bricks in a V) is exactly vanilla's flower pot. The cup recipe is being replaced by a
+            // new one in a separate task.
+            "coffeebarista:coffee_cup|minecraft:flower_pot");
+
+    static void addTests() {
+        test("recipes_do_not_clash", RecipeGameTests::recipesDoNotClash);
+        test("clash_detector_finds_the_known_clash", RecipeGameTests::clashDetectorFindsTheKnownClash);
+        test("hulling_does_not_clash", RecipeGameTests::hullingDoesNotClash);
+    }
+
+    // One clash: recipe and other (alphabetical) both match grid
+    record Clash(String recipe, String other, String grid) {
+        String pair() {
+            return recipe + "|" + other;
+        }
+
+        @Override
+        public String toString() {
+            return recipe + " and " + other + " both match " + grid;
+        }
+    }
+
+    private static void recipesDoNotClash(GameTestHelper helper) {
+        List<Clash> unexpected = findClashes(helper.getLevel()).stream().filter(clash -> !KNOWN_CLASHES.contains(clash.pair())).toList();
+        helper.assertTrue(unexpected.isEmpty(), "recipes clash: " + unexpected);
+        helper.succeed();
+    }
+
+    // The detector can't pass by finding nothing: every allowlisted clash must really be found
+    private static void clashDetectorFindsTheKnownClash(GameTestHelper helper) {
+        Set<String> found = new LinkedHashSet<>();
+        findClashes(helper.getLevel()).forEach(clash -> found.add(clash.pair()));
+        for (String known : KNOWN_CLASHES) {
+            helper.assertTrue(found.contains(known), known + " is on the allowlist but no longer clashes: take it off the list");
+        }
+        helper.succeed();
+    }
+
+    // Hulling is a custom recipe, which has no pattern to build grids from; probe it with its one input instead, a hullable
+    // lot of dried cherries (the grid has to match it, or the probe checks nothing)
+    private static void hullingDoesNotClash(GameTestHelper helper) {
+        Level level = helper.getLevel();
+        ItemStack dried = new ItemStack(ModItems.DRIED_CHERRIES.get());
+        dried.set(ModDataComponents.BATCH.get(), GREEN);
+        CraftingInput input = CraftingInput.of(1, 1, List.of(dried));
+        List<String> matching = new ArrayList<>();
+        for (RecipeHolder<CraftingRecipe> holder : craftingRecipes(level)) {
+            if (holder.value().matches(input, level)) {
+                matching.add(holder.id().toString());
+            }
+        }
+        helper.assertValueEqual(matching, List.of(CoffeeBarista.MODID + ":hulling"), "recipes matching dried cherries alone");
+        helper.succeed();
+    }
+
+    private static Collection<RecipeHolder<CraftingRecipe>> craftingRecipes(Level level) {
+        return level.getServer().getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING);
+    }
+
+    static List<Clash> findClashes(Level level) {
+        Collection<RecipeHolder<CraftingRecipe>> all = craftingRecipes(level);
+        Map<String, Clash> clashes = new LinkedHashMap<>();
+        for (RecipeHolder<CraftingRecipe> holder : all) {
+            if (!holder.id().getNamespace().equals(CoffeeBarista.MODID)) {
+                continue;
+            }
+            // A custom recipe (hulling) is not built from ingredients: hullingDoesNotClash probes it instead
+            if (holder.value() instanceof CustomRecipe) {
+                continue;
+            }
+            String name = holder.id().toString();
+            for (CraftingInput input : grids(holder.value())) {
+                String grid = describe(input);
+                boolean matchesItself = false;
+                for (RecipeHolder<CraftingRecipe> other : all) {
+                    if (!other.value().matches(input, level)) {
+                        continue;
+                    }
+                    String otherName = other.id().toString();
+                    if (otherName.equals(name)) {
+                        matchesItself = true;
+                    } else {
+                        Clash clash = name.compareTo(otherName) < 0 ? new Clash(name, otherName, grid) : new Clash(otherName, name, grid);
+                        clashes.putIfAbsent(clash.pair(), clash);
+                    }
+                }
+                if (!matchesItself) {
+                    throw new AssertionError("the clash check built a grid " + grid + " that " + name + " itself does not match");
+                }
+            }
+        }
+        return List.copyOf(clashes.values());
+    }
+
+    // The grids a recipe is made in. A shaped one is placed everywhere it fits in 3x3, plain and mirrored; any other
+    // normal recipe (shapeless, transmute) is its ingredients laid in a row, as order doesn't matter to it. A tag
+    // ingredient gives variants: its first, last and middle items, and each slot a different one.
+    private static List<CraftingInput> grids(CraftingRecipe recipe) {
+        Map<String, CraftingInput> grids = new LinkedHashMap<>();
+        if (recipe instanceof ShapedRecipe shaped) {
+            int width = shaped.getWidth(), height = shaped.getHeight();
+            List<Ingredient> slots = shaped.getIngredients();
+            for (boolean mirrored : new boolean[] {false, true}) {
+                for (int top = 0; top + height <= 3; top++) {
+                    for (int left = 0; left + width <= 3; left++) {
+                        for (int variant = 0; variant < VARIANTS; variant++) {
+                            List<ItemStack> items = new ArrayList<>(java.util.Collections.nCopies(9, ItemStack.EMPTY));
+                            for (int y = 0; y < height; y++) {
+                                for (int x = 0; x < width; x++) {
+                                    Ingredient slot = slots.get(y * width + (mirrored ? width - 1 - x : x));
+                                    if (!slot.isEmpty()) {
+                                        items.set((top + y) * 3 + left + x, pick(slot, variant, y * width + x));
+                                    }
+                                }
+                            }
+                            CraftingInput input = CraftingInput.of(3, 3, items);
+                            grids.putIfAbsent(top + "," + left + "," + mirrored + "," + describe(input) + "@" + (top * 3 + left), input);
+                        }
+                    }
+                }
+            }
+        } else {
+            List<Ingredient> ingredients = recipe.getIngredients();
+            for (int variant = 0; variant < VARIANTS; variant++) {
+                List<ItemStack> items = new ArrayList<>(java.util.Collections.nCopies(9, ItemStack.EMPTY));
+                for (int i = 0; i < ingredients.size(); i++) {
+                    items.set(i, pick(ingredients.get(i), variant, i));
+                }
+                CraftingInput input = CraftingInput.of(3, 3, items);
+                grids.putIfAbsent(describe(input), input);
+            }
+        }
+        return List.copyOf(grids.values());
+    }
+
+    // Variants: 0 the first item of each ingredient, 1 the last, 2 the middle, 3 each slot a different item
+    private static final int VARIANTS = 4;
+
+    private static ItemStack pick(Ingredient ingredient, int variant, int slot) {
+        ItemStack[] items = ingredient.getItems();
+        int index = switch (variant) {
+            case 0 -> 0;
+            case 1 -> items.length - 1;
+            case 2 -> items.length / 2;
+            default -> slot % items.length;
+        };
+        return items[index].copyWithCount(1);
+    }
+
+    // The grid the way a person reads it: "[brick, _, brick / _, brick, _]", empty borders trimmed
+    private static String describe(CraftingInput input) {
+        StringBuilder text = new StringBuilder("[");
+        for (int y = 0; y < input.height(); y++) {
+            if (y > 0) {
+                text.append(" / ");
+            }
+            for (int x = 0; x < input.width(); x++) {
+                if (x > 0) {
+                    text.append(", ");
+                }
+                ItemStack stack = input.getItem(x, y);
+                text.append(stack.isEmpty() ? "_" : net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath());
+            }
+        }
+        return text.append("]").toString();
+    }
+}

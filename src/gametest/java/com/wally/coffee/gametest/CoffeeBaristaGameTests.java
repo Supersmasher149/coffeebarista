@@ -18,6 +18,7 @@ public final class CoffeeBaristaGameTests {
         BrewGameTests.addTests();
         DrinkGameTests.addTests();
         AdvancementGameTests.addTests();
+        RecipeGameTests.addTests();
         AutomationGameTests.addTests();
         FilmGameTests.addTests();
         GameTestSupport.register(modEventBus);
