@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "coffeebarista:item/roasted_coffee_light"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "parent": "coffeebarista:harvest",
+  "criteria": {
+    "dried": {
+      "conditions": {
+        "item": {
+          "items": "coffeebarista:dried_cherries"
+        }
+      },
+      "trigger": "coffeebarista:processed_coffee"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.coffeebarista.drying.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "coffeebarista:drying_rack"
+    },
+    "title": {
+      "translate": "advancements.coffeebarista.drying.title"
+    }
+  },
+  "requirements": [
+    [
+      "dried"
+    ]
+  ]
+}

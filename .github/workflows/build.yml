@@ -1,5 +1,8 @@
 name: Build
 
+# Branch-agnostic on purpose: this file is copied unchanged to the long-lived
+# mc/1.21.1 port. Do not name a branch, a Java version for the build or a
+# Minecraft version here; the Gradle toolchain resolves the project's own JDK.
 on: [push, pull_request]
 
 jobs:
@@ -12,7 +15,9 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
 
-      - name: Setup JDK 25
+      # Only runs the Gradle wrapper (Gradle 9.2.1 needs JDK 25 or older); the
+      # toolchain (foojay) downloads whichever JDK the code targets.
+      - name: Setup JDK to run Gradle
         uses: actions/setup-java@v4
         with:
           java-version: '25'
@@ -21,10 +26,31 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      # This is needed to be able to run ./gradlew below
-      # You can run `git update-index --chmod +x gradlew` then remove this step.
-      - name: Make Gradle wrapper executable
-        run: chmod +x ./gradlew
-
-      - name: Build with Gradle
+      - name: Build and unit tests
         run: ./gradlew build
+
+      - name: Simulation tests
+        run: ./gradlew :simulation:test
+
+      - name: Gametests
+        run: tools/ci/gametests.sh build/gametests.log
+
+      # The JSON under src/generated/resources is committed; a change to a provider without rerunning runData fails here
+      - name: Generated data is up to date
+        run: tools/ci/datagen.sh
+
+      - name: Upload jar
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jar
+          path: build/libs/*.jar
+          if-no-files-found: warn
+
+      - name: Upload gametest log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gametest-log
+          path: build/gametests.log
+          if-no-files-found: warn
