@@ -48,6 +48,8 @@ The finished jar goes into `mods/` of a NeoForge 26.3 installation.
 
 Contributors: [`CLAUDE.md`](CLAUDE.md) describes the architecture and testing, and [`ROADMAP.md`](ROADMAP.md) the plans. Report problems at [the issue tracker](https://github.com/Supersmasher149/coffeebarista/issues). Porting to Minecraft 1.21.1: [`tools/port/README.md`](tools/port/README.md).
 
+Maintainers cutting a release: [`tools/release/README.md`](tools/release/README.md) (a dry-run-by-default script and the checklist).
+
 ## License
 
 CoffeeBarista, code and art alike, is licensed under the [GNU Lesser General Public License v3.0](COPYING.LESSER) only (`LGPL-3.0-only`), which builds on the [GNU General Public License v3.0](COPYING). You may use, modify and redistribute it, and include it in modpacks; changes to its files that you distribute must stay under the same license.
