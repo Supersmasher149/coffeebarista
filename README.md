@@ -44,7 +44,7 @@ chmod +x gradlew                 # once, if gradlew isn't executable
 
 The finished jar goes into `mods/` of a NeoForge 26.3 installation.
 
-Contributors: [`CLAUDE.md`](CLAUDE.md) describes the architecture and testing, and [`ROADMAP.md`](ROADMAP.md) the plans. Report problems at [the issue tracker](https://github.com/Supersmasher149/coffeebarista/issues).
+Contributors: [`CLAUDE.md`](CLAUDE.md) describes the architecture and testing, and [`ROADMAP.md`](ROADMAP.md) the plans. Report problems at [the issue tracker](https://github.com/Supersmasher149/coffeebarista/issues). Porting to Minecraft 1.21.1: [`tools/port/README.md`](tools/port/README.md).
 
 ## License
 
