@@ -1,0 +1,25 @@
+{
+  "variants": {
+    "contents=browning": {
+      "model": "coffeebarista:block/roasting_pan_browning"
+    },
+    "contents=developing": {
+      "model": "coffeebarista:block/roasting_pan_developing"
+    },
+    "contents=drying": {
+      "model": "coffeebarista:block/roasting_pan_drying"
+    },
+    "contents=empty": {
+      "model": "coffeebarista:block/roasting_pan_empty"
+    },
+    "contents=first_crack": {
+      "model": "coffeebarista:block/roasting_pan_first_crack"
+    },
+    "contents=second_crack": {
+      "model": "coffeebarista:block/roasting_pan_second_crack"
+    },
+    "contents=smoking": {
+      "model": "coffeebarista:block/roasting_pan_smoking"
+    }
+  }
+}

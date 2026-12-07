@@ -1,0 +1,40 @@
+{
+  "parent": "coffeebarista:wild_beans",
+  "criteria": {
+    "arabica": {
+      "conditions": {
+        "location": {
+          "type": "minecraft:match_block",
+          "blocks": "coffeebarista:arabica_plant"
+        }
+      },
+      "trigger": "minecraft:placed_block"
+    },
+    "robusta": {
+      "conditions": {
+        "location": {
+          "type": "minecraft:match_block",
+          "blocks": "coffeebarista:robusta_plant"
+        }
+      },
+      "trigger": "minecraft:placed_block"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.coffeebarista.planting.description"
+    },
+    "icon": {
+      "id": "coffeebarista:robusta_beans"
+    },
+    "title": {
+      "translate": "advancements.coffeebarista.planting.title"
+    }
+  },
+  "requirements": [
+    [
+      "arabica",
+      "robusta"
+    ]
+  ]
+}

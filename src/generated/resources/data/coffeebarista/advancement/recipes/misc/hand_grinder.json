@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_roasted_coffee": {
+      "conditions": {
+        "items": [
+          {
+            "items": "coffeebarista:roasted_coffee"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "coffeebarista:hand_grinder"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_roasted_coffee"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "coffeebarista:hand_grinder"
+    ]
+  }
+}

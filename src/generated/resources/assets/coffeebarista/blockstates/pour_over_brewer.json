@@ -1,0 +1,68 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "coffeebarista:block/pour_over_brewer"
+      }
+    },
+    {
+      "apply": {
+        "model": "coffeebarista:block/pour_over_brewer_filter"
+      },
+      "when": {
+        "stage": "brewing|filter|grounds|ready"
+      }
+    },
+    {
+      "apply": {
+        "model": "coffeebarista:block/pour_over_brewer_grounds"
+      },
+      "when": {
+        "stage": "grounds"
+      }
+    },
+    {
+      "apply": {
+        "model": "coffeebarista:block/pour_over_brewer_wet_grounds"
+      },
+      "when": {
+        "stage": "brewing|ready"
+      }
+    },
+    {
+      "apply": {
+        "model": "coffeebarista:block/pour_over_brewer_coffee_brewing_0"
+      },
+      "when": {
+        "level": "0",
+        "stage": "brewing"
+      }
+    },
+    {
+      "apply": {
+        "model": "coffeebarista:block/pour_over_brewer_coffee_brewing_1"
+      },
+      "when": {
+        "level": "1",
+        "stage": "brewing"
+      }
+    },
+    {
+      "apply": {
+        "model": "coffeebarista:block/pour_over_brewer_coffee_brewing_2"
+      },
+      "when": {
+        "level": "2",
+        "stage": "brewing"
+      }
+    },
+    {
+      "apply": {
+        "model": "coffeebarista:block/pour_over_brewer_coffee_ready"
+      },
+      "when": {
+        "stage": "ready"
+      }
+    }
+  ]
+}

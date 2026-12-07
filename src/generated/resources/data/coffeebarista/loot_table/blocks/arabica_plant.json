@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "modifier": {
+            "type": "minecraft:copy_components",
+            "include": [
+              "coffeebarista:genetics"
+            ],
+            "source": "block_entity"
+          },
+          "name": "coffeebarista:arabica_beans"
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "coffeebarista:blocks/arabica_plant"
+}

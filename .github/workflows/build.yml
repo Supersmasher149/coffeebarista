@@ -35,6 +35,10 @@ jobs:
       - name: Gametests
         run: tools/ci/gametests.sh build/gametests.log
 
+      # The JSON under src/generated/resources is committed; a change to a provider without rerunning runData fails here
+      - name: Generated data is up to date
+        run: tools/ci/datagen.sh
+
       - name: Upload jar
         if: always()
         uses: actions/upload-artifact@v4

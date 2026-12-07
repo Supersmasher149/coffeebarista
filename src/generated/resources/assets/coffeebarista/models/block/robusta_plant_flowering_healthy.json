@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "coffeebarista:block/robusta_plant_flowering_healthy"
+  }
+}
