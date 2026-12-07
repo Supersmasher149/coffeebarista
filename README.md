@@ -38,7 +38,7 @@ chmod +x gradlew                 # once, if gradlew isn't executable
 ./gradlew runServer              # dedicated server (--nogui)
 ./gradlew runGameTestServer      # run all in-world gametests, then exit (exits 0 even if tests fail)
 tools/ci/gametests.sh            # the same, but fails unless every gametest passed (what CI runs)
-./gradlew test                   # mod unit tests (codecs, tooltips)
+./gradlew test                   # mod unit tests (codecs, tooltips, the en_us.json text style check)
 ./gradlew :simulation:test       # simulation unit tests, without Minecraft
 ./gradlew --refresh-dependencies # fix missing or stale libraries
 ```
