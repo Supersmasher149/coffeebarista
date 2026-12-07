@@ -46,6 +46,8 @@ tools/ci/gametests.sh            # the same, but fails unless every gametest pas
 
 The finished jar (`coffeebarista-<version>+mc1.21.1.jar`) goes into `mods/` of a NeoForge 21.1 installation. This is the 1.21.1 port of the mod; the `master` branch is the Minecraft 26.3 version.
 
+In `runClient` and `runServer` (never the released jar), `/coffeebarista dev ...` gives coffee with chosen quality, sets a plant's stage or genetics, and finishes a station's work, for fast playtesting; see [`promo/FILMING.md`](promo/FILMING.md).
+
 Contributors: [`CLAUDE.md`](CLAUDE.md) describes the architecture and testing, and [`ROADMAP.md`](ROADMAP.md) the plans. Report problems at [the issue tracker](https://github.com/Supersmasher149/coffeebarista/issues). Porting to Minecraft 1.21.1: [`tools/port/README.md`](tools/port/README.md).
 
 Maintainers cutting a release: [`tools/release/README.md`](tools/release/README.md) (a dry-run-by-default script and the checklist).

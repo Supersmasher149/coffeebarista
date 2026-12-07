@@ -218,7 +218,7 @@ tasks.named('jar', Jar) {
 // Fails the build if anything from the gametest source set (or its data) ever ends up in the released jar
 tasks.register('checkJarHasNoGametests') {
     group = 'verification'
-    description = 'Fails if the mod jar contains gametest classes or the film functions'
+    description = 'Fails if the mod jar contains gametest classes (the dev command included) or the film functions'
     def jarFile = tasks.named('jar', Jar).flatMap { it.archiveFile }
     dependsOn tasks.named('jar')
     inputs.file(jarFile)
