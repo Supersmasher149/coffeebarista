@@ -39,6 +39,7 @@ chmod +x gradlew                 # once, if gradlew isn't executable
 ./gradlew runGameTestServer      # run all in-world gametests, then exit
 ./gradlew test                   # mod unit tests (codecs, tooltips)
 ./gradlew :simulation:test       # simulation unit tests, without Minecraft
+./gradlew :simulation:explore    # balance explorer: charts of the current rules in simulation/build/explore/index.html
 ./gradlew --refresh-dependencies # fix missing or stale libraries
 ```
 

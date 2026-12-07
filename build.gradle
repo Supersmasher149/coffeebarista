@@ -237,7 +237,7 @@ tasks.register('checkJarHasNoGametests') {
         logger.lifecycle("${jarFile.get().asFile.name} has no gametest classes or film functions")
     }
 }
-tasks.named('check') { dependsOn 'checkJarHasNoGametests' }
+tasks.named('check') { dependsOn 'checkJarHasNoGametests', ':simulation:checkJarHasNoExplorer' }
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
