@@ -11,7 +11,17 @@ repositories {
     mavenCentral()
 }
 
+// The balance explorer (./gradlew :simulation:explore) is a source set of its own: it reads the simulation's public
+// API and writes a page, and is never part of the simulation jar or the mod jar
+sourceSets {
+    explore {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
 dependencies {
+    testImplementation sourceSets.explore.output
     testImplementation platform('org.junit:junit-bom:5.13.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -20,3 +30,38 @@ dependencies {
 test {
     useJUnitPlatform()
 }
+
+def exploreDir = layout.buildDirectory.dir('explore')
+
+tasks.register('explore', JavaExec) {
+    group = 'application'
+    description = 'Runs the real simulation rules and writes the balance explorer page to build/explore/index.html'
+    classpath = sourceSets.explore.runtimeClasspath
+    mainClass = 'com.wally.coffee.explore.Explorer'
+    args = [exploreDir.get().asFile.absolutePath]
+    inputs.files(sourceSets.explore.runtimeClasspath)
+    outputs.dir(exploreDir)
+    doLast {
+        logger.lifecycle("Balance explorer: ${exploreDir.get().asFile}/index.html")
+    }
+}
+
+// Fails the build if the explorer ever ends up in the simulation jar (which the mod jar bundles)
+tasks.register('checkJarHasNoExplorer') {
+    group = 'verification'
+    description = 'Fails if the simulation jar contains balance explorer classes'
+    def jarFile = tasks.named('jar', Jar).flatMap { it.archiveFile }
+    dependsOn tasks.named('jar')
+    inputs.file(jarFile)
+    doLast {
+        def bad = []
+        new java.util.zip.ZipFile(jarFile.get().asFile).withCloseable { zip ->
+            zip.entries().each { e -> if (e.name.contains('/explore/')) bad << e.name }
+        }
+        if (!bad.isEmpty()) {
+            throw new GradleException("The simulation jar contains explorer files: ${bad}")
+        }
+        logger.lifecycle("${jarFile.get().asFile.name} has no explorer classes")
+    }
+}
+tasks.named('check') { dependsOn 'checkJarHasNoExplorer' }
