@@ -90,6 +90,25 @@ if [ "$publishing" -gt 0 ]; then
   echo "HEAD matches origin/$branch"
 fi
 
+# ---------------------------------------------- preconditions for the flags
+if [ "$do_gh" = 1 ]; then
+  command -v gh >/dev/null || die "--github-release needs the gh CLI"
+fi
+modrinth_id=$(prop modrinth_project_id); curseforge_id=$(prop curseforge_project_id)
+if [ "$do_upload" = 1 ]; then
+  missing=()
+  [ -n "${MODRINTH_TOKEN:-}" ] || missing+=("environment variable MODRINTH_TOKEN")
+  [ -n "${CURSEFORGE_TOKEN:-}" ] || missing+=("environment variable CURSEFORGE_TOKEN")
+  [ -n "$modrinth_id" ] || missing+=("modrinth_project_id in gradle.properties")
+  [ -n "$curseforge_id" ] || missing+=("curseforge_project_id in gradle.properties")
+  if [ "${#missing[@]}" -gt 0 ]; then
+    printf 'error: --upload cannot run, missing:\n' >&2; printf '  - %s\n' "${missing[@]}" >&2
+    echo "(the projects must exist first; see tools/release/README.md)" >&2
+    exit 1
+  fi
+  command -v curl >/dev/null && command -v jq >/dev/null || die "--upload needs curl and jq"
+fi
+
 # ----------------------------------------------------- 2. build, tests, jar
 step "2. Build, gametests, jar"
 jar="build/libs/${mod_id}-${version}.jar"
@@ -124,7 +143,6 @@ case "$version" in
   *-beta*|*beta.*|*-rc*) channel=beta; prerelease=1 ;;
   *) channel=release; prerelease=0 ;;
 esac
-modrinth_id=$(prop modrinth_project_id); curseforge_id=$(prop curseforge_project_id)
 title="${mod_name:-$(prop mod_name)} ${version}"
 [ "$port" = 1 ] && title="$title for Minecraft $mc_version"
 notes_file=$(mktemp); printf '%s\n' "$section" > "$notes_file"
@@ -155,24 +173,6 @@ if [ "$publishing" -eq 0 ]; then
   echo
   echo "Dry run finished. Pass --tag, --github-release and/or --upload to do those steps."
   exit 0
-fi
-
-# ---------------------------------------------- preconditions for the flags
-if [ "$do_gh" = 1 ]; then
-  command -v gh >/dev/null || die "--github-release needs the gh CLI"
-fi
-if [ "$do_upload" = 1 ]; then
-  missing=()
-  [ -n "${MODRINTH_TOKEN:-}" ] || missing+=("environment variable MODRINTH_TOKEN")
-  [ -n "${CURSEFORGE_TOKEN:-}" ] || missing+=("environment variable CURSEFORGE_TOKEN")
-  [ -n "$modrinth_id" ] || missing+=("modrinth_project_id in gradle.properties")
-  [ -n "$curseforge_id" ] || missing+=("curseforge_project_id in gradle.properties")
-  if [ "${#missing[@]}" -gt 0 ]; then
-    printf 'error: --upload cannot run, missing:\n' >&2; printf '  - %s\n' "${missing[@]}" >&2
-    echo "(the projects must exist first; see tools/release/README.md)" >&2
-    exit 1
-  fi
-  command -v curl >/dev/null && command -v jq >/dev/null || die "--upload needs curl and jq"
 fi
 
 # ---------------------------------------------------------------- 4. do it
