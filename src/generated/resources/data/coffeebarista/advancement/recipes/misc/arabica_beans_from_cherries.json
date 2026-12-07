@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_arabica_cherries": {
+      "conditions": {
+        "items": [
+          {
+            "items": "coffeebarista:arabica_cherries"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "coffeebarista:arabica_beans_from_cherries"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_arabica_cherries"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "coffeebarista:arabica_beans_from_cherries"
+    ]
+  }
+}

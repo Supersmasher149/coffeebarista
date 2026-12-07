@@ -1,0 +1,35 @@
+{
+  "parent": "coffeebarista:root",
+  "criteria": {
+    "beans": {
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "coffeebarista:arabica_beans",
+              "coffeebarista:robusta_beans"
+            ]
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.coffeebarista.wild_beans.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "coffeebarista:arabica_beans"
+    },
+    "title": {
+      "translate": "advancements.coffeebarista.wild_beans.title"
+    }
+  },
+  "requirements": [
+    [
+      "beans"
+    ]
+  ]
+}

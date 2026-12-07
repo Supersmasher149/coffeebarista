@@ -39,6 +39,7 @@ RULES = [
     ("src/main/java/*", "port"),
     ("src/test/java/*", "port"),
     ("src/gametest/java/*", "port"),
+    ("src/datagen/java/*", "port"),  # the providers write the JSON in each version's own format
     ("src/main/resources/data/*.json", "data"),
     ("src/main/resources/assets/*.json", "data"),
     ("src/main/resources/data/*.mcmeta", "data"),
@@ -48,7 +49,7 @@ RULES = [
     ("src/main/resources/*", "copy"),  # textures, sounds, the logo
     ("src/test/resources/*", "copy"),
     ("src/gametest/resources/*", "copy"),
-    ("src/generated/*", "data"),
+    ("src/generated/*", "data"),  # never copied: port the providers in src/datagen and run ./gradlew runData
     ("docs/*", "copy"),
     ("design/*", "copy"),
     ("promo/*", "copy"),

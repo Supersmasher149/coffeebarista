@@ -1,0 +1,76 @@
+{
+  "variants": {
+    "condition=diseased,stage=flowering": {
+      "model": "coffeebarista:block/arabica_plant_flowering_diseased"
+    },
+    "condition=diseased,stage=green": {
+      "model": "coffeebarista:block/arabica_plant_green_diseased"
+    },
+    "condition=diseased,stage=juvenile": {
+      "model": "coffeebarista:block/arabica_plant_juvenile_diseased"
+    },
+    "condition=diseased,stage=mature": {
+      "model": "coffeebarista:block/arabica_plant_mature_diseased"
+    },
+    "condition=diseased,stage=overripe": {
+      "model": "coffeebarista:block/arabica_plant_overripe_diseased"
+    },
+    "condition=diseased,stage=ripe": {
+      "model": "coffeebarista:block/arabica_plant_ripe_diseased"
+    },
+    "condition=diseased,stage=seed": {
+      "model": "coffeebarista:block/arabica_plant_seed_diseased"
+    },
+    "condition=diseased,stage=seedling": {
+      "model": "coffeebarista:block/arabica_plant_seedling_diseased"
+    },
+    "condition=healthy,stage=flowering": {
+      "model": "coffeebarista:block/arabica_plant_flowering_healthy"
+    },
+    "condition=healthy,stage=green": {
+      "model": "coffeebarista:block/arabica_plant_green_healthy"
+    },
+    "condition=healthy,stage=juvenile": {
+      "model": "coffeebarista:block/arabica_plant_juvenile_healthy"
+    },
+    "condition=healthy,stage=mature": {
+      "model": "coffeebarista:block/arabica_plant_mature_healthy"
+    },
+    "condition=healthy,stage=overripe": {
+      "model": "coffeebarista:block/arabica_plant_overripe_healthy"
+    },
+    "condition=healthy,stage=ripe": {
+      "model": "coffeebarista:block/arabica_plant_ripe_healthy"
+    },
+    "condition=healthy,stage=seed": {
+      "model": "coffeebarista:block/arabica_plant_seed_healthy"
+    },
+    "condition=healthy,stage=seedling": {
+      "model": "coffeebarista:block/arabica_plant_seedling_healthy"
+    },
+    "condition=wilting,stage=flowering": {
+      "model": "coffeebarista:block/arabica_plant_flowering_wilting"
+    },
+    "condition=wilting,stage=green": {
+      "model": "coffeebarista:block/arabica_plant_green_wilting"
+    },
+    "condition=wilting,stage=juvenile": {
+      "model": "coffeebarista:block/arabica_plant_juvenile_wilting"
+    },
+    "condition=wilting,stage=mature": {
+      "model": "coffeebarista:block/arabica_plant_mature_wilting"
+    },
+    "condition=wilting,stage=overripe": {
+      "model": "coffeebarista:block/arabica_plant_overripe_wilting"
+    },
+    "condition=wilting,stage=ripe": {
+      "model": "coffeebarista:block/arabica_plant_ripe_wilting"
+    },
+    "condition=wilting,stage=seed": {
+      "model": "coffeebarista:block/arabica_plant_seed_wilting"
+    },
+    "condition=wilting,stage=seedling": {
+      "model": "coffeebarista:block/arabica_plant_seedling_wilting"
+    }
+  }
+}

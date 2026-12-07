@@ -25,6 +25,12 @@ sourceSets {
         compileClasspath += sourceSets.main.output + configurations.compileClasspath
         runtimeClasspath += sourceSets.main.output + configurations.runtimeClasspath
     }
+    // The data generators (./gradlew runData) are in a source set of their own for the same reason: they write the JSON
+    // under src/generated/resources, but never ship.
+    datagen {
+        compileClasspath += sourceSets.main.output + configurations.compileClasspath
+        runtimeClasspath += sourceSets.main.output + configurations.runtimeClasspath
+    }
 }
 
 sourceSets.main.resources {
@@ -33,7 +39,7 @@ sourceSets.main.resources {
 
     // Exclude common development only resources from finalized outputs
     exclude("**/*.bbmodel") // BlockBench project files
-    exclude("src/generated/**/.cache") // datagen cache files
+    exclude("**/.cache/**") // datagen cache files (src/generated/resources/.cache)
 }
 
 repositories {
@@ -79,7 +85,7 @@ neoForge {
         }
 
         data {
-            clientData()
+            data()
             // example of overriding the workingDirectory set in configureEach above, uncomment if you want to use it
             // gameDirectory = project.file('run-data')
 
@@ -110,6 +116,7 @@ neoForge {
         "${mod_id}" {
             sourceSet(sourceSets.main)
             sourceSet(sourceSets.gametest)
+            sourceSet(sourceSets.datagen)
         }
     }
 
@@ -205,8 +212,9 @@ publishing {
 
 test {
     useJUnitPlatform()
-    // The block model render type test reads the mod's assets from the source tree
+    // The block model render type test reads the mod's assets (hand-written and generated) from the source tree
     systemProperty 'coffee.assets', file('src/main/resources/assets/coffeebarista').absolutePath
+    systemProperty 'coffee.generated.assets', file('src/generated/resources/assets/coffeebarista').absolutePath
 }
 
 // The promo filming functions (promo/FILMING.md) load in dev runs from the resources but never ship to players
@@ -218,7 +226,7 @@ tasks.named('jar', Jar) {
 // Fails the build if anything from the gametest source set (or its data) ever ends up in the released jar
 tasks.register('checkJarHasNoGametests') {
     group = 'verification'
-    description = 'Fails if the mod jar contains gametest classes (the dev command included) or the film functions'
+    description = 'Fails if the mod jar contains gametest or datagen classes (the dev command included), the film functions or the datagen cache'
     def jarFile = tasks.named('jar', Jar).flatMap { it.archiveFile }
     dependsOn tasks.named('jar')
     inputs.file(jarFile)
@@ -226,15 +234,16 @@ tasks.register('checkJarHasNoGametests') {
         def bad = []
         new java.util.zip.ZipFile(jarFile.get().asFile).withCloseable { zip ->
             zip.entries().each { e ->
-                if (e.name.contains('/gametest/') || e.name.contains('GameTests') || e.name.startsWith('data/coffeebarista/function/film/')) {
+                if (e.name.contains('/gametest/') || e.name.contains('GameTests') || e.name.contains('/datagen/') || e.name.contains('CoffeeBaristaDatagen')
+                        || e.name.startsWith('.cache/') || e.name.startsWith('data/coffeebarista/function/film/')) {
                     bad << e.name
                 }
             }
         }
         if (!bad.isEmpty()) {
-            throw new GradleException("The mod jar contains gametest files: ${bad}")
+            throw new GradleException("The mod jar contains gametest or datagen files: ${bad}")
         }
-        logger.lifecycle("${jarFile.get().asFile.name} has no gametest classes or film functions")
+        logger.lifecycle("${jarFile.get().asFile.name} has no gametest or datagen classes or film functions")
     }
 }
 tasks.named('check') { dependsOn 'checkJarHasNoGametests', ':simulation:checkJarHasNoExplorer' }

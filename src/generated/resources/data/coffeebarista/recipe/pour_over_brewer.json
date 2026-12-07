@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "P": {
+      "tag": "minecraft:planks"
+    }
+  },
+  "pattern": [
+    "G G",
+    " P ",
+    "GGG"
+  ],
+  "result": {
+    "count": 1,
+    "id": "coffeebarista:pour_over_brewer"
+  }
+}
