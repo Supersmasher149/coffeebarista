@@ -1,0 +1,30 @@
+{
+  "parent": "coffeebarista:brewing",
+  "criteria": {
+    "drank": {
+      "conditions": {
+        "item": {
+          "items": "coffeebarista:brewed_coffee"
+        }
+      },
+      "trigger": "minecraft:consume_item"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.coffeebarista.drinking.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "coffeebarista:brewed_coffee"
+    },
+    "title": {
+      "translate": "advancements.coffeebarista.drinking.title"
+    }
+  },
+  "requirements": [
+    [
+      "drank"
+    ]
+  ]
+}

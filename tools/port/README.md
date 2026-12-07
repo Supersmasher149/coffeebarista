@@ -16,8 +16,8 @@
    | Group | Files | What to do |
    | --- | --- | --- |
    | copies as is | `simulation/**`, docs, design, promo, tools, textures and other non-JSON resources | cherry-pick |
-   | port by the table | Java under `src/main`, `src/test`, `src/gametest` | port by hand |
-   | check data formats | JSON under `src/*/resources` (data, assets, lang, fixtures) | port by hand, the formats differ |
+   | port by the table | Java under `src/main`, `src/test`, `src/gametest`, `src/datagen` | port by hand |
+   | check data formats | JSON under `src/*/resources` (data, assets, lang, fixtures) | port by hand, the formats differ. `src/generated` is never copied: port the providers in `src/datagen`, then run `./gradlew runData` on the port |
    | master-only | `gradle.properties`, `build.gradle`, `gradle/`, `.github/`, the mods.toml template | leave alone |
    | not sorted | anything else | look at it by hand |
 

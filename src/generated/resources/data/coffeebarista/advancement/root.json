@@ -1,0 +1,26 @@
+{
+  "criteria": {
+    "joined": {
+      "trigger": "minecraft:tick"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "background": "minecraft:block/jungle_planks",
+    "description": {
+      "translate": "advancements.coffeebarista.root.description"
+    },
+    "icon": {
+      "id": "coffeebarista:arabica_cherries"
+    },
+    "show_toast": false,
+    "title": {
+      "translate": "advancements.coffeebarista.root.title"
+    }
+  },
+  "requirements": [
+    [
+      "joined"
+    ]
+  ]
+}
