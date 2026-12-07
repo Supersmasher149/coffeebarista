@@ -86,36 +86,44 @@ class LangStyleTest {
         assertTrue(problems.isEmpty(), name + ": " + problems.size() + " problem(s)\n" + String.join("\n", problems));
     }
 
-    private static String problem(String key, String rule) {
-        return "  " + key + " breaks the rule '" + rule + "': \"" + LANG.get(key) + "\"";
+    private static String problem(Map<String, String> lang, String key, String rule) {
+        return "  " + key + " breaks the rule '" + rule + "': \"" + lang.get(key) + "\"";
     }
 
     @Test
     void unitsTakeASpaceExceptPercentAndCelsius() {
+        check(unitsTakeASpaceExceptPercentAndCelsiusProblems(LANG), "unitsTakeASpaceExceptPercentAndCelsius");
+    }
+
+    static List<String> unitsTakeASpaceExceptPercentAndCelsiusProblems(Map<String, String> lang) {
         List<String> problems = new ArrayList<>();
-        LANG.forEach((key, text) -> {
+        lang.forEach((key, text) -> {
             // A literal percent is %%, so take those out before looking for a number then a unit
             String plain = text.replace("%%", "%");
             Matcher unit = NUMBER_THEN_UNIT.matcher(plain);
             while (unit.find()) {
-                problems.add(problem(key, "units take a space (15 g, 250 ml, 3 min); found '" + unit.group() + "'"));
+                problems.add(problem(lang, key, "units take a space (15 g, 250 ml, 3 min); found '" + unit.group() + "'"));
             }
             Matcher spaced = SPACE_BEFORE_PERCENT_OR_CELSIUS.matcher(plain);
             while (spaced.find()) {
-                problems.add(problem(key, "% and °C take no space; found '" + spaced.group() + "'"));
+                problems.add(problem(lang, key, "% and °C take no space; found '" + spaced.group() + "'"));
             }
         });
-        check(problems, "units");
+        return problems;
     }
 
     @Test
     void percentSignsAreEscapedAndFormatArgumentsWellFormed() {
+        check(percentSignsAreEscapedAndFormatArgumentsWellFormedProblems(LANG), "percentSignsAreEscapedAndFormatArgumentsWellFormed");
+    }
+
+    static List<String> percentSignsAreEscapedAndFormatArgumentsWellFormedProblems(Map<String, String> lang) {
         List<String> problems = new ArrayList<>();
-        LANG.forEach((key, text) -> {
+        lang.forEach((key, text) -> {
             String rest = text.replace("%%", "");
             rest = FORMAT.matcher(rest).replaceAll("");
             if (rest.contains("%")) {
-                problems.add(problem(key, "a literal % is written %% and only %s, %d and %1$s are format arguments"));
+                problems.add(problem(lang, key, "a literal % is written %% and only %s, %d and %1$s are format arguments"));
             }
             boolean positional = false;
             boolean plain = false;
@@ -128,14 +136,14 @@ class LangStyleTest {
                 }
             }
             if (positional && plain) {
-                problems.add(problem(key, "do not mix %s and %1$s style arguments in one string"));
+                problems.add(problem(lang, key, "do not mix %s and %1$s style arguments in one string"));
             }
         });
-        check(problems, "percent signs and format arguments");
+        return problems;
     }
 
-    private static int arguments(String key) {
-        String text = LANG.get(key).replace("%%", "");
+    private static int arguments(Map<String, String> lang, String key) {
+        String text = lang.get(key).replace("%%", "");
         Matcher m = FORMAT.matcher(text);
         int plain = 0;
         int highest = 0;
@@ -151,83 +159,103 @@ class LangStyleTest {
 
     @Test
     void relatedKeysTakeTheSameNumberOfArguments() {
+        check(relatedKeysTakeTheSameNumberOfArgumentsProblems(LANG), "relatedKeysTakeTheSameNumberOfArguments");
+    }
+
+    static List<String> relatedKeysTakeTheSameNumberOfArgumentsProblems(Map<String, String> lang) {
         List<String> problems = new ArrayList<>();
         for (String prefix : FAMILIES) {
-            List<String> keys = LANG.keySet().stream().filter(k -> k.startsWith(prefix)).toList();
+            List<String> keys = lang.keySet().stream().filter(k -> k.startsWith(prefix)).toList();
             if (keys.isEmpty()) {
                 problems.add("  family '" + prefix + "' has no keys; update FAMILIES in LangStyleTest");
             }
-            compare(problems, keys);
+            compare(lang, problems, keys);
         }
         for (List<String> pair : PAIRS) {
             for (String key : pair) {
-                if (!LANG.containsKey(key)) {
+                if (!lang.containsKey(key)) {
                     problems.add("  related key '" + key + "' is missing; update PAIRS in LangStyleTest");
                 }
             }
-            compare(problems, pair.stream().filter(LANG::containsKey).toList());
+            compare(lang, problems, pair.stream().filter(lang::containsKey).toList());
         }
-        check(problems, "related keys");
+        return problems;
     }
 
-    private static void compare(List<String> problems, List<String> keys) {
+    private static void compare(Map<String, String> lang, List<String> problems, List<String> keys) {
         for (String key : keys) {
-            if (arguments(key) != arguments(keys.get(0))) {
-                problems.add(problem(key, "related keys take the same number of format arguments (" + keys.get(0) + " takes "
-                        + arguments(keys.get(0)) + ", this takes " + arguments(key) + ")"));
+            if (arguments(lang, key) != arguments(lang, keys.get(0))) {
+                problems.add(problem(lang, key, "related keys take the same number of format arguments (" + keys.get(0) + " takes "
+                        + arguments(lang, keys.get(0)) + ", this takes " + arguments(lang, key) + ")"));
             }
         }
     }
 
     @Test
     void spellingIsBritish() {
+        check(spellingIsBritishProblems(LANG), "spellingIsBritish");
+    }
+
+    static List<String> spellingIsBritishProblems(Map<String, String> lang) {
         List<String> problems = new ArrayList<>();
-        LANG.forEach((key, text) -> {
+        lang.forEach((key, text) -> {
             Matcher m = AMERICAN.matcher(text);
             while (m.find()) {
-                problems.add(problem(key, "British spelling; found American '" + m.group() + "'"));
+                problems.add(problem(lang, key, "British spelling; found American '" + m.group() + "'"));
             }
         });
-        check(problems, "spelling");
+        return problems;
     }
 
     @Test
     void theModIsAlwaysCalledCoffeeBarista() {
+        check(theModIsAlwaysCalledCoffeeBaristaProblems(LANG), "theModIsAlwaysCalledCoffeeBarista");
+    }
+
+    static List<String> theModIsAlwaysCalledCoffeeBaristaProblems(Map<String, String> lang) {
         List<String> problems = new ArrayList<>();
-        LANG.forEach((key, text) -> {
+        lang.forEach((key, text) -> {
             Matcher m = MOD_NAME.matcher(text);
             while (m.find()) {
                 if (!m.group().equals("CoffeeBarista")) {
-                    problems.add(problem(key, "the mod's name is CoffeeBarista; found '" + m.group() + "'"));
+                    problems.add(problem(lang, key, "the mod's name is CoffeeBarista; found '" + m.group() + "'"));
                 }
             }
         });
-        check(problems, "mod name");
+        return problems;
     }
 
     @Test
     void wholeSentencesEndWithAFullStopAndNothingElseDoes() {
+        check(wholeSentencesEndWithAFullStopAndNothingElseDoesProblems(LANG), "wholeSentencesEndWithAFullStopAndNothingElseDoes");
+    }
+
+    static List<String> wholeSentencesEndWithAFullStopAndNothingElseDoesProblems(Map<String, String> lang) {
         List<String> problems = new ArrayList<>();
         for (String key : SENTENCE_KEYS) {
-            if (!LANG.containsKey(key)) {
+            if (!lang.containsKey(key)) {
                 problems.add("  sentence key '" + key + "' is missing; update SENTENCE_KEYS in LangStyleTest");
-            } else if (!LANG.get(key).endsWith(".")) {
-                problems.add(problem(key, "whole sentences end with a full stop"));
+            } else if (!lang.get(key).endsWith(".")) {
+                problems.add(problem(lang, key, "whole sentences end with a full stop"));
             }
         }
-        LANG.forEach((key, text) -> {
+        lang.forEach((key, text) -> {
             if (!SENTENCE_KEYS.contains(key) && text.endsWith(".")) {
-                problems.add(problem(key, "readout lines, tooltips, names and advancement text end without a full stop"
+                problems.add(problem(lang, key, "readout lines, tooltips, names and advancement text end without a full stop"
                         + " (if this is a whole sentence, add the key to SENTENCE_KEYS)"));
             }
         });
-        check(problems, "full stops");
+        return problems;
     }
 
     @Test
     void itemBlockAndAdvancementNamesAreInTitleCase() {
+        check(itemBlockAndAdvancementNamesAreInTitleCaseProblems(LANG), "itemBlockAndAdvancementNamesAreInTitleCase");
+    }
+
+    static List<String> itemBlockAndAdvancementNamesAreInTitleCaseProblems(Map<String, String> lang) {
         List<String> problems = new ArrayList<>();
-        LANG.forEach((key, text) -> {
+        lang.forEach((key, text) -> {
             boolean title = key.startsWith("item.coffeebarista.") || key.startsWith("block.coffeebarista.")
                     || key.startsWith("itemGroup.coffeebarista") || (key.startsWith("advancements.") && key.endsWith(".title"));
             if (!title) {
@@ -238,32 +266,68 @@ class LangStyleTest {
                 for (String part : words[i].split("-")) {
                     boolean small = i > 0 && SMALL_WORDS.contains(part);
                     if (!part.isEmpty() && !small && !Character.isUpperCase(part.charAt(0))) {
-                        problems.add(problem(key, "names are in Title Case; '" + part + "' should start with a capital"));
+                        problems.add(problem(lang, key, "names are in Title Case; '" + part + "' should start with a capital"));
                     }
                 }
             }
         });
-        check(problems, "title case");
+        return problems;
     }
 
     @Test
     void noTrailingOrDoubleSpaces() {
+        check(noTrailingOrDoubleSpacesProblems(LANG), "noTrailingOrDoubleSpaces");
+    }
+
+    static List<String> noTrailingOrDoubleSpacesProblems(Map<String, String> lang) {
         List<String> problems = new ArrayList<>();
-        LANG.forEach((key, text) -> {
+        lang.forEach((key, text) -> {
             if (text.endsWith(" ")) {
-                problems.add(problem(key, "no trailing space"));
+                problems.add(problem(lang, key, "no trailing space"));
             }
             if (text.startsWith(" ") && !MAY_START_WITH_SPACES.contains(key)) {
-                problems.add(problem(key, "no leading space (allowlist the key if it is an indented readout line)"));
+                problems.add(problem(lang, key, "no leading space (allowlist the key if it is an indented readout line)"));
             }
             if (text.stripLeading().contains("  ")) {
-                problems.add(problem(key, "no double space"));
+                problems.add(problem(lang, key, "no double space"));
             }
             if (text.contains("\t") || text.contains("\n")) {
-                problems.add(problem(key, "no tab or line break"));
+                problems.add(problem(lang, key, "no tab or line break"));
             }
         });
-        check(problems, "spaces");
+        return problems;
+    }
+
+    // The checks can fail: each bad sample is put into a copy of the real file and its check must name it.
+    private static void assertFlags(java.util.function.Function<Map<String, String>, List<String>> check, String key, String text) {
+        Map<String, String> sample = new LinkedHashMap<>(LANG);
+        sample.put(key, text);
+        assertTrue(check.apply(sample).stream().anyMatch(p -> p.contains(key + " breaks")),
+                "expected a problem for " + key + " = \"" + text + "\"");
+    }
+
+    @Test
+    void everyCheckFlagsABadSample() {
+        assertFlags(LangStyleTest::unitsTakeASpaceExceptPercentAndCelsiusProblems, "coffeebarista.test", "Dose 15g");
+        assertFlags(LangStyleTest::unitsTakeASpaceExceptPercentAndCelsiusProblems, "coffeebarista.test", "Water 250ml");
+        assertFlags(LangStyleTest::unitsTakeASpaceExceptPercentAndCelsiusProblems, "coffeebarista.test", "Heat %s °C");
+        assertFlags(LangStyleTest::unitsTakeASpaceExceptPercentAndCelsiusProblems, "coffeebarista.test", "Moisture 12 %%");
+        assertFlags(LangStyleTest::percentSignsAreEscapedAndFormatArgumentsWellFormedProblems, "coffeebarista.test", "%s is 50% done");
+        assertFlags(LangStyleTest::percentSignsAreEscapedAndFormatArgumentsWellFormedProblems, "coffeebarista.test", "%s and %1$s");
+        assertFlags(LangStyleTest::relatedKeysTakeTheSameNumberOfArgumentsProblems, "coffeebarista.stage.extra", "Extra %s");
+        assertFlags(LangStyleTest::spellingIsBritishProblems, "coffeebarista.test", "Rich colour and color");
+        assertFlags(LangStyleTest::spellingIsBritishProblems, "coffeebarista.test", "A moldy flavor");
+        assertFlags(LangStyleTest::theModIsAlwaysCalledCoffeeBaristaProblems, "coffeebarista.test", "Coffee Barista");
+        assertFlags(LangStyleTest::theModIsAlwaysCalledCoffeeBaristaProblems, "coffeebarista.test", "Coffeebarista Settings");
+        assertFlags(LangStyleTest::theModIsAlwaysCalledCoffeeBaristaProblems, "coffeebarista.test", "coffee barista");
+        // A sentence message missing its full stop, and a readout that has one
+        assertFlags(LangStyleTest::wholeSentencesEndWithAFullStopAndNothingElseDoesProblems, "coffeebarista.roast.empty", "Nothing in the pan");
+        assertFlags(LangStyleTest::wholeSentencesEndWithAFullStopAndNothingElseDoesProblems, "coffeebarista.tooltip.more", "Hold Shift for details.");
+        assertFlags(LangStyleTest::itemBlockAndAdvancementNamesAreInTitleCaseProblems, "item.coffeebarista.green_coffee", "Green coffee");
+        assertFlags(LangStyleTest::itemBlockAndAdvancementNamesAreInTitleCaseProblems, "block.coffeebarista.drying_rack", "drying Rack");
+        assertFlags(LangStyleTest::noTrailingOrDoubleSpacesProblems, "coffeebarista.test", "Two  spaces");
+        assertFlags(LangStyleTest::noTrailingOrDoubleSpacesProblems, "coffeebarista.test", "Trailing ");
+        assertFlags(LangStyleTest::noTrailingOrDoubleSpacesProblems, "coffeebarista.test", " Leading");
     }
 
     // The test's working folder is not the project's, so walk up from the compiled classes to the folder with src/main/java
