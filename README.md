@@ -40,6 +40,7 @@ chmod +x gradlew                 # once, if gradlew isn't executable
 tools/ci/gametests.sh            # the same, but fails unless every gametest passed (what CI runs)
 ./gradlew test                   # mod unit tests (codecs, tooltips)
 ./gradlew :simulation:test       # simulation unit tests, without Minecraft
+./gradlew :simulation:explore    # balance explorer: charts of the current rules in simulation/build/explore/index.html
 ./gradlew --refresh-dependencies # fix missing or stale libraries
 ```
 
