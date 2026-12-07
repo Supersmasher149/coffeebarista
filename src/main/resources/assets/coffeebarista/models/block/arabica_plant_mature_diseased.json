@@ -2,5 +2,6 @@
   "parent": "minecraft:block/cross",
   "textures": {
     "cross": "coffeebarista:block/arabica_plant_mature_diseased"
-  }
+  },
+  "render_type": "minecraft:cutout"
 }

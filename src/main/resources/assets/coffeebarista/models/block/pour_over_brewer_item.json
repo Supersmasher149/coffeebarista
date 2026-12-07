@@ -941,5 +941,6 @@
         "angle": -22.5
       }
     }
-  ]
+  ],
+  "render_type": "minecraft:translucent"
 }

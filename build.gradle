@@ -205,6 +205,8 @@ publishing {
 
 test {
     useJUnitPlatform()
+    // The block model render type test reads the mod's assets from the source tree
+    systemProperty 'coffee.assets', file('src/main/resources/assets/coffeebarista').absolutePath
 }
 
 // The promo filming functions (promo/FILMING.md) load in dev runs from the resources but never ship to players
