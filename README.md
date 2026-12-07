@@ -36,7 +36,8 @@ chmod +x gradlew                 # once, if gradlew isn't executable
 ./gradlew build                  # compile and package the jar into build/libs
 ./gradlew runClient              # launch the game with the mod
 ./gradlew runServer              # dedicated server (--nogui)
-./gradlew runGameTestServer      # run all in-world gametests, then exit
+./gradlew runGameTestServer      # run all in-world gametests, then exit (exits 0 even if tests fail)
+tools/ci/gametests.sh            # the same, but fails unless every gametest passed (what CI runs)
 ./gradlew test                   # mod unit tests (codecs, tooltips)
 ./gradlew :simulation:test       # simulation unit tests, without Minecraft
 ./gradlew --refresh-dependencies # fix missing or stale libraries

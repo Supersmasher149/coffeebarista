@@ -194,7 +194,8 @@ final class AutomationGameTests {
                 .thenWaitUntil(() -> helper.assertValueEqual(count(below, ModItems.DRIED_CHERRIES.get()), 18, "dried cherries below"))
                 .thenExecute(() -> {
                     helper.assertTrue(rack.lots().isEmpty() && rack.output().isEmpty(), "rack emptied");
-                    helper.assertValueEqual(contents(below).size(), 2, "one stack a lot");
+                    // A stack a lot, or one stack when both lots dried to the very same batch and the hopper merged them
+                    helper.assertTrue(contents(below).size() <= 2, "at most one stack a lot");
                     helper.assertTrue(contents(below).stream().allMatch(stack -> stack.has(ModDataComponents.BATCH.get())), "dried cherries carry a batch");
                 })
                 .thenSucceed();
