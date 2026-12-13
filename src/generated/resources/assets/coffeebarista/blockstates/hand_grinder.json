@@ -1,0 +1,47 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "coffeebarista:block/hand_grinder"
+      },
+      "when": {
+        "facing": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "coffeebarista:block/hand_grinder",
+        "y": 90
+      },
+      "when": {
+        "facing": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "coffeebarista:block/hand_grinder",
+        "y": 180
+      },
+      "when": {
+        "facing": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "coffeebarista:block/hand_grinder",
+        "y": 270
+      },
+      "when": {
+        "facing": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "coffeebarista:block/hand_grinder_beans"
+      },
+      "when": {
+        "loaded": "true"
+      }
+    }
+  ]
+}

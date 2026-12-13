@@ -1,0 +1,30 @@
+{
+  "parent": "coffeebarista:hulling",
+  "criteria": {
+    "roasted": {
+      "conditions": {
+        "item": {
+          "items": "coffeebarista:roasted_coffee"
+        }
+      },
+      "trigger": "coffeebarista:processed_coffee"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.coffeebarista.roasting.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "coffeebarista:roasting_pan"
+    },
+    "title": {
+      "translate": "advancements.coffeebarista.roasting.title"
+    }
+  },
+  "requirements": [
+    [
+      "roasted"
+    ]
+  ]
+}

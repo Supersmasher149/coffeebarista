@@ -1,7 +1,0 @@
-{
-  "parent": "minecraft:block/cross",
-  "textures": {
-    "cross": "coffeebarista:block/robusta_plant_juvenile_wilting"
-  },
-  "render_type": "minecraft:cutout"
-}

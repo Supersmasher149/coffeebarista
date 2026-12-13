@@ -39,6 +39,18 @@ The clips from `PLAN.md`, in the order to record them:
 - **Time:** `/tick rate 200` makes drying, growing and roasting ten times faster; `/tick rate 20` is normal. `/tick freeze` stops the world for a still, and `/tick unfreeze` starts it again.
 - Superflat spawns slimes; `film/setup` turns mob spawning off for that reason.
 
+## Dev command
+
+`/coffeebarista dev ...` skips the waiting while playtesting or filming. It is in the gametest source set, so only `runClient` and `runServer` have it (never the released jar), and it needs permission level 2 (cheats on in singleplayer). Every subcommand completes with Tab and replies with one line saying what it did. The ones that act on a block use the one you are looking at (within 8 blocks).
+
+| Command | What it does |
+| --- | --- |
+| `dev plant <stage> [condition]` | Sets the coffee plant to a stage (`seed`, `seedling`, `juvenile`, `mature`, `flowering`, `green`, `ripe`, `overripe`) and condition (`healthy` by default, `wilting`, `diseased`). A plant set to `green` or later has flowers that set, so it has cherries to pick. |
+| `dev plant genetics <vigor> <yield> <quality> <drought> <temperature> <disease>` | Sets the plant's six traits, each 1 to 10. Species and generation stay. |
+| `dev give <item> [count] [options]` | Gives yourself any mod item. Coffee items take options: `quality=` and `moisture=` (0 to 100), `grade=` (`defective`, `standard`, `fine`, `specialty`), `species=` (`arabica`, `robusta`), `roast=` (`light`, `medium`, `dark`, or a defect: `underdeveloped`, `baked`, `scorched`, `burnt`), `grind=` (`coarse`, `medium`, `fine`). Cherries take only `grade=`. A later stage includes the earlier ones: ground coffee is roasted (medium unless told) and brewed coffee is a measured cup. Examples: `dev give green_coffee 16 quality=85 moisture=11 grade=fine species=arabica`, `dev give roasted_coffee 16 roast=medium quality=70`, `dev give ground_coffee 4 grind=medium`. |
+| `dev station finish [light\|medium\|dark]` | Completes what the station is doing: every lot on a drying rack dries to the ideal window, a roasting pan roasts to the given roast (medium by default) at the heat under it, or 0.8 if there is none, and a carafe brewer that is brewing draws down. |
+| `dev environment` | Prints what the game sees at a plant (temperature, altitude, water, rain, soil, light, shade, pollen donors) or a drying rack (temperature, humidity, sun, rain, shelter). |
+
 ## Checking the functions
 
 The gametest `film_functions_build_their_scenes` (in `FilmGameTests`) runs every function as a player in `./gradlew runGameTestServer` and checks each loads (also at singleplayer's permission level, where `/tick` isn't allowed), reports no errors (including from the functions it calls) and builds what its shot needs. A function with a line that doesn't parse is dropped whole, and the log says which line: look for `Failed to load function` in the log after changing one.

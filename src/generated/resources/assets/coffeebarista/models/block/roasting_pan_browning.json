@@ -1,0 +1,6 @@
+{
+  "parent": "coffeebarista:block/roasting_pan_beans",
+  "textures": {
+    "beans": "coffeebarista:block/roasting_pan_beans_browning"
+  }
+}

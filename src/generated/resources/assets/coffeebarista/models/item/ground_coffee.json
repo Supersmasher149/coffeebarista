@@ -1,0 +1,29 @@
+{
+  "parent": "coffeebarista:item/ground_coffee_medium",
+  "overrides": [
+    {
+      "model": "coffeebarista:item/ground_coffee_light",
+      "predicate": {
+        "coffeebarista:roast_level": 1.0
+      }
+    },
+    {
+      "model": "coffeebarista:item/ground_coffee_medium",
+      "predicate": {
+        "coffeebarista:roast_level": 2.0
+      }
+    },
+    {
+      "model": "coffeebarista:item/ground_coffee_dark",
+      "predicate": {
+        "coffeebarista:roast_level": 3.0
+      }
+    },
+    {
+      "model": "coffeebarista:item/ground_coffee_defective",
+      "predicate": {
+        "coffeebarista:roast_level": 4.0
+      }
+    }
+  ]
+}

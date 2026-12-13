@@ -1,7 +1,0 @@
-{
-  "parent": "minecraft:block/cross",
-  "textures": {
-    "cross": "coffeebarista:block/robusta_plant_overripe_healthy"
-  },
-  "render_type": "minecraft:cutout"
-}

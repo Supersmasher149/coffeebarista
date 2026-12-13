@@ -1,0 +1,30 @@
+{
+  "parent": "coffeebarista:grinding",
+  "criteria": {
+    "brewed": {
+      "conditions": {
+        "item": {
+          "items": "coffeebarista:brewed_coffee"
+        }
+      },
+      "trigger": "coffeebarista:processed_coffee"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.coffeebarista.brewing.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "coffeebarista:pour_over_brewer"
+    },
+    "title": {
+      "translate": "advancements.coffeebarista.brewing.title"
+    }
+  },
+  "requirements": [
+    [
+      "brewed"
+    ]
+  ]
+}

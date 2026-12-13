@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "contents=drying": {
+      "model": "coffeebarista:block/drying_rack_drying"
+    },
+    "contents=empty": {
+      "model": "coffeebarista:block/drying_rack_empty"
+    },
+    "contents=mouldy": {
+      "model": "coffeebarista:block/drying_rack_mouldy"
+    },
+    "contents=ready": {
+      "model": "coffeebarista:block/drying_rack_ready"
+    }
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "coffeebarista:block/pour_over_brewer"
+      }
+    },
+    {
+      "apply": {
+        "model": "coffeebarista:block/pour_over_brewer_filter"
+      },
+      "when": {
+        "stage": "filter|grounds|brewing|ready"
+      }
+    },
+    {
+      "apply": {
+        "model": "coffeebarista:block/pour_over_brewer_grounds"
+      },
+      "when": {
+        "stage": "grounds"
+      }
+    },
+    {
+      "apply": {
+        "model": "coffeebarista:block/pour_over_brewer_wet_grounds"
+      },
+      "when": {
+        "stage": "brewing|ready"
+      }
+    },
+    {
+      "apply": {
+        "model": "coffeebarista:block/pour_over_brewer_coffee_brewing_0"
+      },
+      "when": {
+        "AND": [
+          {
+            "stage": "brewing"
+          },
+          {
+            "level": "0"
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "coffeebarista:block/pour_over_brewer_coffee_brewing_1"
+      },
+      "when": {
+        "AND": [
+          {
+            "stage": "brewing"
+          },
+          {
+            "level": "1"
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "coffeebarista:block/pour_over_brewer_coffee_brewing_2"
+      },
+      "when": {
+        "AND": [
+          {
+            "stage": "brewing"
+          },
+          {
+            "level": "2"
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "coffeebarista:block/pour_over_brewer_coffee_ready"
+      },
+      "when": {
+        "stage": "ready"
+      }
+    }
+  ]
+}
