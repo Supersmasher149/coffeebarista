@@ -2,7 +2,7 @@
 
 ## 0.1.0-alpha
 
-The first playable tier of CoffeeBarista: one hand-made way through every step from wild shrub to a cup you drink. Requires NeoForge 26.3.0.119 or newer on Minecraft 26.3. This is an alpha, so balance will change: back up your worlds.
+The first playable tier of CoffeeBarista: one hand-made way through every step from wild shrub to a cup you drink. Requires NeoForge 21.1.224 or newer on Minecraft 1.21.1. This is an alpha, so balance will change: back up your worlds.
 
 ### Grow
 - **Wild coffee shrubs**: Arabica in plains, forests and jungles; Robusta in jungles and swamps. Break one for starter beans.
