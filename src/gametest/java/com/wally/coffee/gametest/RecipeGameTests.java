@@ -11,6 +11,7 @@ import com.wally.coffee.CoffeeBarista;
 import com.wally.coffee.registry.ModDataComponents;
 import com.wally.coffee.registry.ModItems;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
@@ -30,15 +31,13 @@ final class RecipeGameTests {
     private RecipeGameTests() {}
 
     // Known clashes, as "recipe|other" in alphabetical order. Each one is a bug waiting for its fix: remove the entry
-    // with the fix (clash_detector_finds_the_known_clash fails once an entry stops clashing, to say so).
-    static final Set<String> KNOWN_CLASHES = Set.of(
-            // The coffee cup (3 bricks in a V) is exactly vanilla's flower pot. The cup recipe is being replaced by a
-            // new one in a separate task.
-            "coffeebarista:coffee_cup|minecraft:flower_pot");
+    // with the fix (known_clashes_still_clash fails once an entry stops clashing, to say so).
+    static final Set<String> KNOWN_CLASHES = Set.of();
 
     static void addTests() {
         test("recipes_do_not_clash", RecipeGameTests::recipesDoNotClash);
-        test("clash_detector_finds_the_known_clash", RecipeGameTests::clashDetectorFindsTheKnownClash);
+        test("clash_detector_finds_a_planted_clash", RecipeGameTests::clashDetectorFindsAPlantedClash);
+        test("known_clashes_still_clash", RecipeGameTests::knownClashesStillClash);
         test("hulling_does_not_clash", RecipeGameTests::hullingDoesNotClash);
     }
 
@@ -60,8 +59,20 @@ final class RecipeGameTests {
         helper.succeed();
     }
 
-    // The detector can't pass by finding nothing: every allowlisted clash must really be found
-    private static void clashDetectorFindsTheKnownClash(GameTestHelper helper) {
+    // The detector can't pass by finding nothing: a copy of the cup recipe under another id must be reported
+    private static void clashDetectorFindsAPlantedClash(GameTestHelper helper) {
+        List<RecipeHolder<CraftingRecipe>> recipes = new ArrayList<>(craftingRecipes(helper.getLevel()));
+        String cup = CoffeeBarista.MODID + ":coffee_cup";
+        String copy = CoffeeBarista.MODID + ":planted_copy";
+        RecipeHolder<CraftingRecipe> original = recipes.stream().filter(holder -> holder.id().toString().equals(cup)).findFirst().orElseThrow();
+        recipes.add(new RecipeHolder<>(ResourceLocation.parse(copy), original.value()));
+        helper.assertTrue(findClashes(helper.getLevel(), recipes).stream().anyMatch(clash -> clash.pair().equals(cup + "|" + copy)),
+                "a recipe sharing the cup's grid is reported");
+        helper.succeed();
+    }
+
+    // An allowlisted clash that was fixed comes off the list
+    private static void knownClashesStillClash(GameTestHelper helper) {
         Set<String> found = new LinkedHashSet<>();
         findClashes(helper.getLevel()).forEach(clash -> found.add(clash.pair()));
         for (String known : KNOWN_CLASHES) {
@@ -92,7 +103,10 @@ final class RecipeGameTests {
     }
 
     static List<Clash> findClashes(Level level) {
-        Collection<RecipeHolder<CraftingRecipe>> all = craftingRecipes(level);
+        return findClashes(level, craftingRecipes(level));
+    }
+
+    private static List<Clash> findClashes(Level level, Collection<RecipeHolder<CraftingRecipe>> all) {
         Map<String, Clash> clashes = new LinkedHashMap<>();
         for (RecipeHolder<CraftingRecipe> holder : all) {
             if (!holder.id().getNamespace().equals(CoffeeBarista.MODID)) {

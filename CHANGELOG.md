@@ -17,7 +17,7 @@ The first playable tier of CoffeeBarista: one hand-made way through every step f
 - **Chemex-style carafe brewer**: fold in a paper filter, add ground coffee, pour water and fill coffee cups.
 
 ### Drink
-- **Coffee cups**: a well-made cup gives you energy and focus. A sour, bitter or weak one gives a short penalty instead.
+- **Coffee cups**: five bricks in a U make three. A well-made cup gives you energy and focus. A sour, bitter or weak one gives a short penalty instead.
 - **Quality carries through**: growing, drying, roasting, grinding and brewing each change the final cup. Hold Shift on any coffee item to see what each step did.
 
 ### Also
