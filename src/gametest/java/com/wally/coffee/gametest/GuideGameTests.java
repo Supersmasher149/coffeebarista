@@ -122,7 +122,6 @@ final class GuideGameTests {
                     List<ItemStack> grid = craft.slots().stream().map(slot -> ingredient(slot, last)).toList();
                     CraftingInput input = CraftingInput.of(craft.width(), grid.size() / craft.width(), grid);
                     ItemStack wanted = GuideStacks.of(GuideBook.item(craft.result())).getFirst();
-                    // Any recipe matching the grid will do: the coffee cup shares vanilla's flower pot grid
                     boolean made = false;
                     for (RecipeHolder<?> holder : recipes) {
                         if (holder.value() instanceof CraftingRecipe recipe && recipe.matches(input, level)) {

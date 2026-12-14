@@ -5,10 +5,10 @@
   },
   "pattern": [
     "B B",
-    " B "
+    "BBB"
   ],
   "result": {
-    "count": 2,
+    "count": 3,
     "id": "coffeebarista:coffee_cup"
   }
 }

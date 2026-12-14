@@ -67,9 +67,9 @@ public final class CoffeeRecipes extends RecipeProvider {
                 .unlockedBy("has_ground_coffee", this.has(ModItems.GROUND_COFFEE.get()))
                 .save(this.output);
 
-        ShapedRecipeBuilder.shaped(this.items, RecipeCategory.MISC, ModItems.COFFEE_CUP.get(), 2)
+        ShapedRecipeBuilder.shaped(this.items, RecipeCategory.MISC, ModItems.COFFEE_CUP.get(), 3)
                 .define('B', Items.BRICK)
-                .pattern("B B").pattern(" B ")
+                .pattern("B B").pattern("BBB")
                 .unlockedBy("has_ground_coffee", this.has(ModItems.GROUND_COFFEE.get()))
                 .save(this.output);
 
