@@ -45,11 +45,11 @@ GGG
 
 ## Coffee Cup
 
-Makes two Coffee Cups (`coffeebarista:coffee_cup`). Use Bricks (`minecraft:brick`) for `B`.
+Makes three Coffee Cups (`coffeebarista:coffee_cup`). Use Bricks (`minecraft:brick`) for `B`.
 
 ```text
 B.B
-.B.
+BBB
 ```
 
 ## Coffee Loupe

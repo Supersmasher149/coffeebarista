@@ -401,9 +401,9 @@ final class BrewGameTests {
         helper.assertTrue(recipes.getRecipeFor(RecipeType.CRAFTING, brewer, helper.getLevel()).orElseThrow().value().assemble(brewer)
                 .is(ModItems.POUR_OVER_BREWER.get()), "crafts a brewer");
         ItemStack b = new ItemStack(Items.BRICK);
-        CraftingInput cups = CraftingInput.of(3, 2, List.of(b, ItemStack.EMPTY, b, ItemStack.EMPTY, b, ItemStack.EMPTY));
+        CraftingInput cups = CraftingInput.of(3, 2, List.of(b, ItemStack.EMPTY, b, b, b, b));
         ItemStack made = recipes.getRecipeFor(RecipeType.CRAFTING, cups, helper.getLevel()).orElseThrow().value().assemble(cups);
-        helper.assertTrue(made.is(ModItems.COFFEE_CUP.get()) && made.getCount() == 2, "bricks make two cups");
+        helper.assertTrue(made.is(ModItems.COFFEE_CUP.get()) && made.getCount() == 3, "bricks make three cups");
         helper.succeed();
     }
 }
