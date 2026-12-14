@@ -1,6 +1,8 @@
 package com.wally.coffee;
 
 import com.wally.coffee.client.RoastLevelProperty;
+import com.wally.coffee.client.guide.GuideScreen;
+import com.wally.coffee.guide.GuideBookItem;
 import com.wally.coffee.batch.CoffeeText;
 import com.wally.coffee.batch.CoffeeTooltip;
 import com.wally.coffee.registry.ModDataComponents;
@@ -32,6 +34,8 @@ public class CoffeeBaristaClient {
         // The config screen is accessed by going to the Mods screen > clicking on your mod > clicking on config.
         // Do not forget to add translations for your config options to the en_us.json file.
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
+        // The guide book item opens its screen through this, so common code never names a client class
+        GuideBookItem.openWith(GuideScreen::open);
     }
 
     @SubscribeEvent

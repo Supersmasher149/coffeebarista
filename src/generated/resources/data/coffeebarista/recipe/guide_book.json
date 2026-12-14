@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:paper",
+    [
+      "minecraft:wheat_seeds",
+      "coffeebarista:arabica_beans",
+      "coffeebarista:robusta_beans"
+    ]
+  ],
+  "result": {
+    "id": "coffeebarista:guide_book"
+  }
+}

@@ -5,7 +5,7 @@
 **Title:** I'm making a farm-to-cup coffee mod where every step changes the cup [WIP, NeoForge 26.3]
 
 **Body:**
-CoffeeBarista is a coffee simulation for NeoForge. You find wild Arabica (plains, forests, jungles) or Robusta (jungles, swamps), grow it, dry the cherries on a rack, hull them, roast them in a pan over fire, grind them by hand, brew a pour-over and drink it.
+CoffeeBarista is a coffee simulation for NeoForge. You find wild Arabica (plains, forests, jungles) or Robusta (jungles, swamps), grow it, dry the cherries on a rack, hull them, roast them in a pan over a campfire, grind them by hand, brew a pour-over and drink it.
 
 The fun part is that quality carries through every step:
 - Plants respond to temperature, altitude, soil, water, light and shade, and pass on their genetics through the beans.

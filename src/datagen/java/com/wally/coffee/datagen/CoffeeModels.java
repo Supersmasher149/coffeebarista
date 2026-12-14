@@ -59,7 +59,7 @@ public final class CoffeeModels extends ModelProvider {
 
         for (Item item : new Item[] {ModItems.ARABICA_BEANS.get(), ModItems.ROBUSTA_BEANS.get(), ModItems.ARABICA_CHERRIES.get(),
                 ModItems.ROBUSTA_CHERRIES.get(), ModItems.DRIED_CHERRIES.get(), ModItems.GREEN_COFFEE.get(), ModItems.COFFEE_CUP.get(),
-                ModItems.BREWED_COFFEE.get(), ModItems.COFFEE_LOUPE.get()}) {
+                ModItems.BREWED_COFFEE.get(), ModItems.COFFEE_LOUPE.get(), ModItems.GUIDE_BOOK.get()}) {
             items.generateFlatItem(item, ModelTemplates.FLAT_ITEM);
         }
         this.roastedItem(items, ModItems.ROASTED_COFFEE.get(), "roasted_coffee");

@@ -44,6 +44,9 @@ class LangStyleTest {
             "coffeebarista.flavour.note.sour", "coffeebarista.flavour.note.balanced", "coffeebarista.flavour.note.bitter",
             "coffeebarista.flavour.note.weak", "coffeebarista.flavour.note.strong");
 
+    // The guide book's points are whole sentences too (coffeebarista.guide.<page>.<number>); its headings are not
+    private static final Pattern GUIDE_POINT = Pattern.compile("coffeebarista\\.guide\\.[a-z_]+\\.\\d+");
+
     // Indented on purpose, as continuation lines of the loupe's readout
     private static final Set<String> MAY_START_WITH_SPACES = Set.of("coffeebarista.drying.mouldy", "coffeebarista.drying.eta");
 
@@ -240,7 +243,11 @@ class LangStyleTest {
             }
         }
         lang.forEach((key, text) -> {
-            if (!SENTENCE_KEYS.contains(key) && text.endsWith(".")) {
+            boolean point = GUIDE_POINT.matcher(key).matches();
+            if (point && !text.endsWith(".")) {
+                problems.add(problem(lang, key, "whole sentences end with a full stop"));
+            }
+            if (!point && !SENTENCE_KEYS.contains(key) && text.endsWith(".")) {
                 problems.add(problem(lang, key, "readout lines, tooltips, names and advancement text end without a full stop"
                         + " (if this is a whole sentence, add the key to SENTENCE_KEYS)"));
             }
@@ -323,6 +330,8 @@ class LangStyleTest {
         // A sentence message missing its full stop, and a readout that has one
         assertFlags(LangStyleTest::wholeSentencesEndWithAFullStopAndNothingElseDoesProblems, "coffeebarista.roast.empty", "Nothing in the pan");
         assertFlags(LangStyleTest::wholeSentencesEndWithAFullStopAndNothingElseDoesProblems, "coffeebarista.tooltip.more", "Hold Shift for details.");
+        assertFlags(LangStyleTest::wholeSentencesEndWithAFullStopAndNothingElseDoesProblems, "coffeebarista.guide.finding.1", "No full stop");
+        assertFlags(LangStyleTest::wholeSentencesEndWithAFullStopAndNothingElseDoesProblems, "coffeebarista.guide.finding.title", "A heading.");
         assertFlags(LangStyleTest::itemBlockAndAdvancementNamesAreInTitleCaseProblems, "item.coffeebarista.green_coffee", "Green coffee");
         assertFlags(LangStyleTest::itemBlockAndAdvancementNamesAreInTitleCaseProblems, "block.coffeebarista.drying_rack", "drying Rack");
         assertFlags(LangStyleTest::noTrailingOrDoubleSpacesProblems, "coffeebarista.test", "Two  spaces");

@@ -22,6 +22,7 @@ public final class CoffeeBaristaGameTests {
         DrinkGameTests.addTests();
         AdvancementGameTests.addTests();
         RecipeGameTests.addTests();
+        GuideGameTests.addTests();
         AutomationGameTests.addTests();
         FilmGameTests.addTests();
         DevCommandGameTests.addTests();

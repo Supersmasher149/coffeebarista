@@ -6,10 +6,12 @@ This is **0.1.0-alpha**, the first playable tier: one manual method per producti
 
 ## From seed to cup
 
+The in-game **Coffee Guide** walks through every step: craft it from Paper and Wheat Seeds (or coffee beans), then use it to open an illustrated book with the recipes and what to do at each step.
+
 1. **Find** wild coffee shrubs and break them for starter beans: Arabica grows in plains, forests and jungles, Robusta in jungles and swamps.
 2. **Grow** the beans on good soil with water and light. Shrubs are perennial and fruit again and again; better spots give bigger, better crops.
 3. **Dry** ripe cherries on a drying rack in the sun, then **hull** them in the crafting grid into green coffee.
-4. **Roast** green coffee in a roasting pan over heat (a campfire, fire, magma or lava) until it is as light or dark as you want, but not burnt.
+4. **Roast** green coffee in a roasting pan over heat (a campfire, soul campfire or magma block; fire and lava scorch the beans) until it is as light or dark as you want, but not burnt.
 5. **Grind** the roasted beans in a hand grinder, coarse, medium or fine.
 6. **Brew** in a Chemex-style carafe brewer: put a paper filter in first, then ground coffee, then water, fill coffee cups, and **drink**. A well-made cup gives a short boost; a sour, bitter or weak one doesn't.
 

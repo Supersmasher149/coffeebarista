@@ -2,6 +2,7 @@ package com.wally.coffee.registry;
 
 import com.wally.coffee.CoffeeBarista;
 import com.wally.coffee.drink.BrewedCoffeeItem;
+import com.wally.coffee.guide.GuideBookItem;
 import com.wally.coffee.loupe.CoffeeLoupeItem;
 import com.wally.coffee.sim.plant.Genetics;
 import com.wally.coffee.sim.plant.Species;
@@ -55,6 +56,9 @@ public final class ModItems {
     public static final DeferredItem<BrewedCoffeeItem> BREWED_COFFEE = ITEMS.registerItem("brewed_coffee", BrewedCoffeeItem::new,
             p -> p.food(new FoodProperties.Builder().nutrition(1).saturationModifier(0.1F).alwaysEdible().build(), Consumables.DEFAULT_DRINK)
                     .usingConvertsTo(COFFEE_CUP.get()).stacksTo(16));
+
+    // The guide, which opens its own screen (client/guide)
+    public static final DeferredItem<GuideBookItem> GUIDE_BOOK = ITEMS.registerItem("guide_book", GuideBookItem::new, p -> p.stacksTo(1));
 
     public static final DeferredItem<CoffeeLoupeItem> COFFEE_LOUPE = ITEMS.registerItem("coffee_loupe", CoffeeLoupeItem::new, p -> p.stacksTo(1));
 
