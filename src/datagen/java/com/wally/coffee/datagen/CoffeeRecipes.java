@@ -23,6 +23,7 @@ import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.data.recipes.RecipeProvider;
 import net.minecraft.data.recipes.ShapedRecipeBuilder;
+import net.minecraft.data.recipes.ShapelessRecipeBuilder;
 import net.minecraft.data.recipes.SpecialRecipeBuilder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
@@ -43,6 +44,13 @@ public final class CoffeeRecipes extends RecipeProvider {
 
     @Override
     protected void buildRecipes(RecipeOutput output) {
+        // The guide is for the start of the game: paper and whatever seed comes to hand, from the first tuft of grass
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.GUIDE_BOOK.get())
+                .requires(Items.PAPER)
+                .requires(Ingredient.of(Items.WHEAT_SEEDS, ModItems.ARABICA_BEANS.get(), ModItems.ROBUSTA_BEANS.get()))
+                .unlockedBy("has_paper", has(Items.PAPER))
+                .save(output);
+
         // The drying rack is wanted once there are cherries to dry, either species
         ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.DRYING_RACK.get())
                 .define('S', Items.STICK).define('P', ItemTags.PLANKS)

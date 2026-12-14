@@ -7,7 +7,7 @@ Grow, dry, roast, grind, brew and drink real coffee: a farm-to-cup simulation wh
 
 ## ☕ CoffeeBarista
 
-Find wild coffee, grow it, pick it ripe, dry it in the sun, roast it over fire, grind it by hand, brew it and drink it. Everything you do along the way decides how good the cup is.
+Find wild coffee, grow it, pick it ripe, dry it in the sun, roast it over a campfire, grind it by hand, brew it and drink it. Everything you do along the way decides how good the cup is.
 
 You don't need to understand any of the maths to make a decent cup. You will need to experiment to make a great one. A CoffeeBarista advancement tab walks you through every step, recipes unlock in the recipe book as you pick up what they need, and tooltips (hold Shift) show what each step did to your coffee.
 
@@ -23,7 +23,7 @@ You don't need to understand any of the maths to make a decent cup. You will nee
 - **Hull** dried cherries in the crafting grid into green coffee. Its moisture and the grade of the fruit it came from carry forward.
 
 ### 🔥 Roast
-- Set a **roasting pan** over a campfire, soul campfire, magma, fire or lava. Hotter heat roasts faster.
+- Set a **roasting pan** over a campfire, soul campfire or magma block. Hotter heat roasts faster, but fire and lava scorch the beans.
 - Watch the beans brown, listen for **first crack**, and take them off at light, medium or dark. Leave them too long and they burn.
 
 ### ⚙️ Grind

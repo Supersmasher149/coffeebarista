@@ -161,6 +161,39 @@ def dried_cherries():
     return img
 
 
+# --- Guide book ----------------------------------------------------------------------
+
+# A leather field guide, seen from the front: spine on the left, page edges along the right and bottom, brass
+# corners and a coffee bean on the cover. O outline, s spine, L/M/D leather, P/p pages, B/b brass, C/c the bean.
+GUIDE_BOOK = [
+    "................",
+    "...OOOOOOOOOO...",
+    "..OsLLLLLLLBBO..",
+    "..OsLMMMMMMMbOP.",
+    "..OsMMMCCCMMMOP.",
+    "..OsMMCCCcCMMOp.",
+    "..OsMMCCcCCMMOP.",
+    "..OsMMCcCCCMMOp.",
+    "..OsMMMCCCMMMOP.",
+    "..OsMMMMMMMMMOp.",
+    "..OsMDDDDDDDbOP.",
+    "..OsDDDDDDDBBOp.",
+    "..OOOOOOOOOOOOP.",
+    "...OPpPpPpPpPPP.",
+    "....OOOOOOOOOO..",
+    "................",
+]
+GUIDE_COLOURS = {
+    "O": (40, 24, 14), "s": (72, 44, 24), "L": (158, 104, 58), "M": (126, 78, 42), "D": (98, 60, 32),
+    "P": (238, 229, 213), "p": (185, 171, 146), "B": (227, 197, 138), "b": (147, 113, 67),
+    "C": (238, 229, 213), "c": (72, 44, 24),
+}
+
+
+def guide_book():
+    return [[GUIDE_COLOURS.get(ch) for ch in row] for row in GUIDE_BOOK]
+
+
 # --- Drying rack bed -----------------------------------------------------------------
 
 MESH = [(122, 94, 58), (156, 124, 80), (186, 154, 104), (204, 176, 124)]
@@ -364,6 +397,7 @@ def all_textures():
         "item/arabica_cherries": arabica_cherries(),
         "item/robusta_cherries": robusta_cherries(),
         "item/dried_cherries": dried_cherries(),
+        "item/guide_book": guide_book(),
         "block/roasting_pan": pan(),
     }
     for state in ("empty", "drying", "ready", "mouldy"):
@@ -375,4 +409,6 @@ def all_textures():
         out[f"block/roasting_pan_beans_{phase}"] = pan_beans(phase)
     import brewer
     out.update(brewer.all_textures())
+    import guide
+    out.update(guide.all_textures())
     return {k: rgba(v) for k, v in out.items()}

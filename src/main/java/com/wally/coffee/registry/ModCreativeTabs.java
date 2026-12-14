@@ -25,12 +25,13 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class ModCreativeTabs {
     private static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, CoffeeBarista.MODID);
 
-    // All mod items, in the order a player meets them: inspect and plant, harvest, dry, hull, roast, grind, brew, serve
+    // All mod items, in the order a player meets them: read, inspect and plant, harvest, dry, hull, roast, grind, brew, serve
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> COFFEEBARISTA_TAB = CREATIVE_MODE_TABS.register("coffeebarista", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.coffeebarista"))
             .withTabsBefore(CreativeModeTabs.COMBAT)
             .icon(() -> ModSpecies.of(Species.ARABICA).beans().get().getDefaultInstance())
             .displayItems((parameters, output) -> {
+                output.accept(ModItems.GUIDE_BOOK.get());
                 output.accept(ModItems.COFFEE_LOUPE.get());
                 ModSpecies.all().forEach(entry -> output.accept(entry.beans().get()));
                 ModSpecies.all().forEach(entry -> output.accept(entry.cherries().get()));

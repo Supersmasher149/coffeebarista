@@ -58,6 +58,7 @@ final class AdvancementGameTests {
     // The item a player holds at each step, which unlocks the recipe for the next one in the recipe book
     static Map<String, Item> recipeUnlockedBy() {
         return Map.of(
+                "guide_book", Items.PAPER,
                 "drying_rack", ModItems.ARABICA_CHERRIES.get(),
                 "roasting_pan", ModItems.GREEN_COFFEE.get(),
                 "hand_grinder", ModItems.ROASTED_COFFEE.get(),

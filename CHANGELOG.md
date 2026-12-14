@@ -12,7 +12,7 @@ The first playable tier of CoffeeBarista: one hand-made way through every step f
 
 ### Process
 - **Drying rack**: dry ripe cherries in the sun. Rain soaks them, and a whole day of it turns them mouldy, so a roof helps. Hull dried cherries in the crafting grid into green coffee.
-- **Roasting pan**: roast over a campfire, fire, magma or lava. Watch the beans go from green to brown, listen for first crack, and take them off at the roast you want, before they burn.
+- **Roasting pan**: roast over a campfire, soul campfire or magma block (fire and lava scorch the beans). Watch the beans go from green to brown, listen for first crack, and take them off at the roast you want, before they burn.
 - **Hand grinder**: crank roasted beans into coarse, medium or fine grounds.
 - **Chemex-style carafe brewer**: fold in a paper filter, add ground coffee, pour water and fill coffee cups.
 
@@ -21,6 +21,7 @@ The first playable tier of CoffeeBarista: one hand-made way through every step f
 - **Quality carries through**: growing, drying, roasting, grinding and brewing each change the final cup. Hold Shift on any coffee item to see what each step did.
 
 ### Also
+- **Coffee Guide**: an illustrated in-game book of short pointers for every step, with chapter tabs, crafting grids and pictures of the plants and stations. Craft it from Paper and Wheat Seeds or coffee beans.
 - **Hopper support**: hoppers can load and empty every station.
 - **Advancement tutorial**: walks you through the whole chain.
 - **Recipe book**: unlocks recipes as you pick up each ingredient.
