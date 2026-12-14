@@ -155,7 +155,7 @@ Mark applicable items complete during review and attach screenshots or source re
 
 - [ ] **Pixel art.** A sprite reads at native size. The model reads in inventory and in-world beside vanilla blocks. Check front and side views under daylight and low light.
 
-- [ ] **Materials and states.** Texture scale, seams, and highlights agree across related assets. Growth, activity, input, and output are recognizable by shape or labeling as well as color.
+- [ ] **Materials and states.** Texture scale, seams, and highlights agree across related assets. Growth, activity, input, and output are recognizable by shape or labeling as well as color. For generated textures, check a greyscale contact sheet (`python3 tools/textures/sheet.py --grey OUT.png 8 6 <pngs>`): every state must still be told apart.
 
 - [ ] **Interface contrast.** Verify rendered text and control contrast, including focus and hover. Check the smallest supported GUI scale, long translations, and a color-vision simulation.
 

@@ -4,6 +4,19 @@ Shapes are placed by hand (cherry centres, bean centres and angles, the
 positions of cherries on the rack), and lit from the top left like vanilla
 items: each pixel's shade comes from its place on the round or oval it
 belongs to, edge pixels take the outline colour.
+
+Each state carries a mark of its own besides its colour, so it reads in
+greyscale too (check with `sheet.py --grey`):
+  rack      drying: plump cherries, fresh ones with a glint; ready: shrunk to
+            small raisins with more mat between; mouldy: fuzzy cross-shaped tufts.
+  pan       drying: plain beans; browning: pale chaff flakes between them;
+            first crack: every bean split open along its cut; developing:
+            plain and darker; second crack: oil glints on every other bean;
+            smoking: glints on all and scorched black beans.
+  roasted   light: pale silverskin left in the cut; medium: a dark cut; dark:
+            bright oil glints; defective: scorched and pale patches.
+  ground    light: pale chaff flecks; medium: plain; dark: oil glints;
+            defective: scorched and pale grains.
 """
 import math
 
@@ -207,6 +220,7 @@ TURNING = [(176, 70, 52), (138, 40, 36), (92, 26, 26)]
 HALF_DRY = [(138, 84, 56), (104, 56, 38), (70, 36, 26)]
 DRY = [(108, 70, 50), (72, 42, 30), (46, 26, 20)]
 MOULD = [(210, 220, 196), (152, 172, 136), (104, 128, 98)]
+FRESH_GLINT = (255, 206, 194)
 
 
 def _mesh():
@@ -237,6 +251,13 @@ def _cherry_2x2(img, x, y, pal):
     put(img, x + 2, y + 1, MESH[0])
 
 
+def _raisin(img, x, y, pal):
+    """A dried cherry: shrunk to a flat raisin, the mat showing round it."""
+    put(img, x, y + 1, pal[1])
+    put(img, x + 1, y + 1, pal[2])
+    put(img, x + 1, y + 2, MESH[0])
+
+
 def rack(state):
     img = _mesh()
     if state == "empty":
@@ -245,20 +266,23 @@ def rack(state):
         r = h(x, y, 4)
         if state == "drying":
             pal = FRESH if r < 45 else TURNING if r < 80 else HALF_DRY
-        elif state == "ready":
-            pal = DRY if r < 75 else HALF_DRY
+            _cherry_2x2(img, x, y, pal)
+            if pal is FRESH:
+                put(img, x, y, FRESH_GLINT)  # plump and glossy
         else:
-            pal = DRY
-        _cherry_2x2(img, x, y, pal)
+            _raisin(img, x, y, DRY if state == "mouldy" or r < 75 else HALF_DRY)
     if state == "mouldy":
-        # fuzzy grey-green mould over the cherries and spreading on the mat
+        # fuzzy tufts of mould on the cherries, each a pale cross, and spores on the mat
+        for i, (x, y) in enumerate(RACK_CHERRIES):
+            if i % 3 == 1:
+                continue
+            cx, cy = x + 1, y + 1
+            put(img, cx, cy, MOULD[0])
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                put(img, cx + dx, cy + dy, MOULD[1] if (i + dx + dy) % 2 else MOULD[0])
         for y in range(1, 16):
             for x in range(16):
-                r = h(x, y, 11)
-                near = any(abs(x - cx - 0.5) <= 2 and abs(y - cy - 0.5) <= 2 for cx, cy in RACK_CHERRIES)
-                if near and r < 34:
-                    put(img, x, y, MOULD[1] if r < 16 else MOULD[2] if r < 26 else MOULD[0])
-                elif r < 5:
+                if h(x, y, 11) < 5:
                     put(img, x, y, MOULD[2])
     return img
 
@@ -292,6 +316,8 @@ RAMP = {
 }
 SCORCH = [(14, 10, 8), (30, 20, 14)]
 PALE = [(196, 160, 104), (168, 128, 78)]
+CHAFF = (236, 218, 176)  # silverskin: flakes off while browning, stays in a light roast's cut
+OIL_GLINT = (214, 200, 184)  # light caught on oil a dark roast sweats out
 
 PHASE_RAMP = {"drying": "drying", "browning": "browning", "first_crack": "cinnamon",
               "developing": "chestnut", "second_crack": "dark", "smoking": "oily"}
@@ -312,17 +338,18 @@ def _defects(salt):
 
 def _oil(salt):
     def mottle(x, y):
-        return RAMP["oily"][0][4] if h(x, y, salt) < 7 else None
+        return OIL_GLINT if h(x, y, salt) < 9 else None
     return mottle
 
 
 def roasted_item(level):
     pal = RAMP[ITEM_RAMP[level]][0]
+    crease = CHAFF if level == "light" else pal[0]
     img = blank()
     mottle = _defects(31) if level == "defective" else _oil(32) if level == "dark" else None
-    bean(img, 5.4, 5.8, 28, pal, pal[0], a=3.3, b=4.9, mottle=mottle)
+    bean(img, 5.4, 5.8, 28, pal, crease, a=3.3, b=4.9, mottle=mottle)
     mottle2 = _defects(33) if level == "defective" else _oil(34) if level == "dark" else None
-    bean(img, 10.6, 10.4, 28, pal, pal[0], a=3.3, b=4.9, mottle=mottle2)
+    bean(img, 10.6, 10.4, 28, pal, crease, a=3.3, b=4.9, mottle=mottle2)
     return img
 
 
@@ -352,9 +379,14 @@ def ground_item(level):
             if 1 <= n <= 3 and r < 22:  # grains catch the light unevenly
                 n += 1 if r < 11 else -1
             c = pal[n]
-            if level == "defective" and n > 0:
+            if n > 0:
                 r = h(x, y, 42)
-                c = SCORCH[0] if r < 20 else PALE[1] if r > 84 else c
+                if level == "defective":
+                    c = SCORCH[0] if r < 20 else PALE[1] if r > 84 else c
+                elif level == "light" and r < 12:
+                    c = CHAFF  # flecks of silverskin
+                elif level == "dark" and r < 9:
+                    c = OIL_GLINT
             put(img, x, y, c)
     return img
 
@@ -382,13 +414,19 @@ def pan_beans(phase):
                     continue
                 c = crease if ch == "c" else pal[int(ch)]
                 x, y = (bx + dx) % 16, (by + dy) % 16  # wraps, so the tile repeats cleanly
-                if phase in ("second_crack", "smoking") and ch == "4":
-                    c = RAMP["oily"][0][4] if phase == "smoking" or i % 2 else c  # oil on the surface
-                if phase == "first_crack" and ch == "c" and i % 3 == 0:
-                    c = pal[4]  # a bean split open along its cut
-                if phase == "smoking" and ch in "23" and i % 4 == 1:
+                if phase in ("second_crack", "smoking") and ch == "4" and (phase == "smoking" or i % 2):
+                    c = OIL_GLINT  # oil on the surface
+                if phase == "first_crack" and ch == "c":
+                    c = pal[4]  # every bean split open along its cut
+                if phase == "smoking" and ch in "23" and i % 3 == 1:
                     c = SCORCH[0]  # scorching
                 img[y][x] = c
+    if phase == "browning":
+        # silverskin flaking off into the gaps between the beans
+        for y in range(16):
+            for x in range(16):
+                if img[y][x] == gap and h(x, y, 51) < 75:
+                    img[y][x] = CHAFF
     return img
 
 
