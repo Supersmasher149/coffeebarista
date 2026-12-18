@@ -18,7 +18,7 @@ One of the mod's design pillars is that players can make ordinary coffee without
 ### Reading information
 
 - **Everything is also text.** Tooltips and the Coffee Loupe describe an item or block in words, so you don't have to judge quality by eye.
-- **Short tooltips by default.** Each item shows what matters at that stage, such as moisture, roast, grind or taste. Hold Shift for the full numbers.
+- **Short tooltips by default.** Each item shows what matters at that stage, such as moisture, roast, grind or taste. Hold Shift for the full numbers, or turn on **Always Show Full Tooltips** in the mod's config screen (Display section) to see them without holding a key.
 - **Roast progress uses more than colour.** The roasting pan shows its phase through bean colour, particles and sounds.
 
 ### Controls and effort
@@ -26,12 +26,11 @@ One of the mod's design pillars is that players can make ordinary coffee without
 - **Held right-click repeats** where an action repeats, such as turning the hand grinder's crank, so you don't need to click many times.
 - **Automation.** Every station works with hoppers and other item handlers, so repetitive hand work can be handed off to machines.
 - **No fast reflexes needed.** There are no timing minigames. Stations step on their own clock, and unloaded stations pause rather than spoil.
-- **Configurable rules.** Gameplay options are in the mod's config screen, with a description for each.
+- **Configurable rules.** Gameplay options are in the mod's config screen, with a description for each. Display options, such as always showing full tooltips, are personal and apply only to you.
 
 ## Known gaps
 
 - **Colour.** Plant condition, roast level and drying state are partly shown through texture colour. There is no colour-blind palette or high-contrast texture option yet. The Coffee Loupe's text readout is the best workaround.
-- **Shift for details.** Full tooltip details need the Shift key held. There is no option to show them always.
 - **Language.** Only English (`en_us`) is provided.
 - **Screen readers.** The mod adds no narration of its own. It relies on what vanilla Minecraft provides.
 - **Sound.** Roasting sounds are a cue, not the only one, but there are no dedicated captions or sound options beyond vanilla's.
