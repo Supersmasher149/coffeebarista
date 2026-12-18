@@ -23,7 +23,7 @@ public final class CoffeeTooltip {
 
     /**
      * @param driedCherries whether the batch sits on dried cherries, which also say whether they can be hulled yet
-     * @param detailed      whether Shift is held
+     * @param detailed      whether Shift is held, or the player chose to always see the details
      */
     public static List<Component> lines(CoffeeBatch batch, boolean driedCherries, boolean detailed) {
         List<Component> lines = detailed ? detailed(batch) : brief(batch);
