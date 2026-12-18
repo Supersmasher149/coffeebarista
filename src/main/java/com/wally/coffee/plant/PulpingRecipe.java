@@ -1,4 +1,4 @@
-package com.wally.coffee.recipe;
+package com.wally.coffee.plant;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -17,21 +17,34 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
 
 /**
- * {@code coffeebarista:crafting_transmute}: Minecraft 1.21.1 has no {@code minecraft:crafting_transmute} (it arrived in
- * 1.21.2), so this is the same recipe for this version. One {@code input} and one {@code material} in the grid give the
- * {@code result}, which carries every data component of the input, such as a cherry's genetics. The material is used up.
+ * {@code coffeebarista:pulping}: one {@code input} and one {@code material} in the grid give the {@code result}, which
+ * carries every data component of the input, such as a cherry's genetics, and the material stays in the grid as it was.
+ * Cherries are rinsed in a water bucket without emptying it, so shift-click pulps a whole stack. On master this extends
+ * vanilla's {@code PulpingRecipe}, which 1.21.1 lacks (it arrived in 1.21.2), so here it is written out in full.
  */
-public class TransmuteRecipe implements CraftingRecipe {
+public class PulpingRecipe implements CraftingRecipe {
     private final CraftingBookCategory category;
     private final Ingredient input;
     private final Ingredient material;
     private final ItemStack result;
 
-    public TransmuteRecipe(CraftingBookCategory category, Ingredient input, Ingredient material, ItemStack result) {
+    public PulpingRecipe(CraftingBookCategory category, Ingredient input, Ingredient material, ItemStack result) {
         this.category = category;
         this.input = input;
         this.material = material;
         this.result = result;
+    }
+
+    @Override
+    public NonNullList<ItemStack> getRemainingItems(CraftingInput grid) {
+        NonNullList<ItemStack> remaining = CraftingRecipe.super.getRemainingItems(grid);
+        for (int slot = 0; slot < grid.size(); slot++) {
+            ItemStack stack = grid.getItem(slot);
+            if (!stack.isEmpty() && !this.input.test(stack) && this.material.test(stack)) {
+                remaining.set(slot, stack.copyWithCount(1));
+            }
+        }
+        return remaining;
     }
 
     @Override
@@ -90,30 +103,30 @@ public class TransmuteRecipe implements CraftingRecipe {
 
     @Override
     public RecipeSerializer<?> getSerializer() {
-        return ModRecipes.TRANSMUTE.get();
+        return ModRecipes.PULPING.get();
     }
 
-    public static class Serializer implements RecipeSerializer<TransmuteRecipe> {
-        private static final MapCodec<TransmuteRecipe> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-                CraftingBookCategory.CODEC.fieldOf("category").orElse(CraftingBookCategory.MISC).forGetter(TransmuteRecipe::category),
+    public static class Serializer implements RecipeSerializer<PulpingRecipe> {
+        private static final MapCodec<PulpingRecipe> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+                CraftingBookCategory.CODEC.fieldOf("category").orElse(CraftingBookCategory.MISC).forGetter(PulpingRecipe::category),
                 Ingredient.CODEC_NONEMPTY.fieldOf("input").forGetter(recipe -> recipe.input),
                 Ingredient.CODEC_NONEMPTY.fieldOf("material").forGetter(recipe -> recipe.material),
                 ItemStack.STRICT_CODEC.fieldOf("result").forGetter(recipe -> recipe.result))
-                .apply(i, TransmuteRecipe::new));
-        private static final StreamCodec<RegistryFriendlyByteBuf, TransmuteRecipe> STREAM_CODEC = StreamCodec.composite(
-                CraftingBookCategory.STREAM_CODEC, TransmuteRecipe::category,
+                .apply(i, PulpingRecipe::new));
+        private static final StreamCodec<RegistryFriendlyByteBuf, PulpingRecipe> STREAM_CODEC = StreamCodec.composite(
+                CraftingBookCategory.STREAM_CODEC, PulpingRecipe::category,
                 Ingredient.CONTENTS_STREAM_CODEC, recipe -> recipe.input,
                 Ingredient.CONTENTS_STREAM_CODEC, recipe -> recipe.material,
                 ItemStack.STREAM_CODEC, recipe -> recipe.result,
-                TransmuteRecipe::new);
+                PulpingRecipe::new);
 
         @Override
-        public MapCodec<TransmuteRecipe> codec() {
+        public MapCodec<PulpingRecipe> codec() {
             return CODEC;
         }
 
         @Override
-        public StreamCodec<RegistryFriendlyByteBuf, TransmuteRecipe> streamCodec() {
+        public StreamCodec<RegistryFriendlyByteBuf, PulpingRecipe> streamCodec() {
             return STREAM_CODEC;
         }
     }

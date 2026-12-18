@@ -1,5 +1,5 @@
 {
-  "type": "coffeebarista:crafting_transmute",
+  "type": "coffeebarista:pulping",
   "category": "misc",
   "input": {
     "item": "coffeebarista:robusta_cherries"

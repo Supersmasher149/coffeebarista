@@ -4,7 +4,7 @@ import java.util.function.Supplier;
 
 import com.wally.coffee.CoffeeBarista;
 import com.wally.coffee.drying.HullingRecipe;
-import com.wally.coffee.recipe.TransmuteRecipe;
+import com.wally.coffee.plant.PulpingRecipe;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -16,8 +16,7 @@ public final class ModRecipes {
 
     public static final Supplier<RecipeSerializer<HullingRecipe>> HULLING = SERIALIZERS.register("hulling", () -> HullingRecipe.SERIALIZER);
 
-    // Stands in for minecraft:crafting_transmute, which 1.21.1 does not have
-    public static final Supplier<RecipeSerializer<TransmuteRecipe>> TRANSMUTE = SERIALIZERS.register("crafting_transmute", TransmuteRecipe.Serializer::new);
+    public static final Supplier<RecipeSerializer<PulpingRecipe>> PULPING = SERIALIZERS.register("pulping", PulpingRecipe.Serializer::new);
 
     private ModRecipes() {}
 

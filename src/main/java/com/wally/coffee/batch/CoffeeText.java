@@ -30,13 +30,18 @@ public final class CoffeeText {
     private CoffeeText() {}
 
     public static List<Component> genetics(Genetics genetics) {
-        return List.of(
+        List<Component> lines = new java.util.ArrayList<>(List.of(
                 Component.translatable("coffeebarista.genetics.variety", genetics.varietyCode(), genetics.generation())
                         .withStyle(ChatFormatting.GRAY),
                 Component.translatable("coffeebarista.genetics.growth", genetics.vigor(), genetics.yield(), genetics.quality())
                         .withStyle(ChatFormatting.DARK_GRAY),
                 Component.translatable("coffeebarista.genetics.hardiness", genetics.droughtTolerance(), genetics.temperatureTolerance(),
-                        genetics.diseaseResistance()).withStyle(ChatFormatting.DARK_GRAY));
+                        genetics.diseaseResistance()).withStyle(ChatFormatting.DARK_GRAY)));
+        // A species that can't pollinate itself sets little fruit alone, which players can't see coming
+        if (!genetics.species().selfFertile()) {
+            lines.add(Component.translatable("coffeebarista.genetics.partner", species(genetics.species())).withStyle(ChatFormatting.YELLOW));
+        }
+        return List.copyOf(lines);
     }
 
     public static Component grade(FruitGrade grade) {

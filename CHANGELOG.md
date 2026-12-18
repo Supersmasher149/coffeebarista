@@ -8,7 +8,7 @@ The first playable tier of CoffeeBarista: one hand-made way through every step f
 - **Wild coffee shrubs**: Arabica in plains, forests and jungles; Robusta in jungles and swamps. Break one for starter beans.
 - **Perennial shrubs** that fruit again and again. Soil, water, light and climate decide how quickly they fruit, how big the crop is and how good it is.
 - **Genetics**: every shrub carries inherited traits (vigour, yield, quality, drought, heat and disease tolerance). Robusta needs a partner nearby to fruit well, as it does in real life.
-- **Coffee Loupe**: shows a shrub's or station's details.
+- **Coffee Loupe**: shows a shrub's or station's details, and what a struggling shrub needs (water, feeding, pruning, a partner or shade).
 
 ### Process
 - **Drying rack**: dry ripe cherries in the sun. Rain soaks them, and a whole day of it turns them mouldy, so a roof helps. Hull dried cherries in the crafting grid into green coffee.
