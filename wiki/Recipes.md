@@ -65,6 +65,7 @@ S
 
 - Craft a single item of Arabica Cherries (`coffeebarista:arabica_cherries`) with a Water Bucket (`minecraft:water_bucket`) for two Arabica Beans (`coffeebarista:arabica_beans`).
 - Craft a single item of Robusta Cherries (`coffeebarista:robusta_cherries`) with a Water Bucket for two Robusta Beans (`coffeebarista:robusta_beans`).
+- The Water Bucket stays full in the grid, so shift-click turns a whole stack of cherries into beans.
 - Hull a single item of Dried Coffee Cherries (`coffeebarista:dried_cherries`) at 16% moisture or less by itself in a crafting grid for two Green Coffee (`coffeebarista:green_coffee`).
 
 The fresh cherry recipes preserve offspring genetics. The hulling recipe preserves the processing batch. See [Plants](Plants) and [Drying and hulling](Drying-and-Hulling).

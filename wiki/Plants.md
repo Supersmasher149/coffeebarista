@@ -42,7 +42,7 @@ Bone Meal (`minecraft:bone_meal`) adds up to 40 nutrients and advances a growing
 
 ### Plant condition and disease
 
-The Coffee Loupe (`coffeebarista:coffee_loupe`) reports plant condition, stress, health and supplies. A healthy-looking plant can still have room to improve. Wilting shows at hydration below 25 or stress above 60, unless the plant is diseased. Poor fit raises stress and can erode health. High stress and warm, wet conditions raise disease risk.
+The Coffee Loupe (`coffeebarista:coffee_loupe`) reports plant condition, stress, health and supplies, and ends with what to do about anything holding the plant back: thirst, hunger, disease, a missing partner or scorching sun. A healthy-looking plant can still have room to improve. Wilting shows at hydration below 25 or stress above 60, unless the plant is diseased. Poor fit raises stress and can erode health. High stress and warm, wet conditions raise disease risk.
 
 Use Shears (`minecraft:shears`) on a diseased plant to clear the disease at the cost of 10 health. Low stress also gives a diseased plant a chance to recover on its own. Plant Disease is enabled by default. The world also has a Growth Speed Multiplier, default 1.0 and adjustable from 0.1 to 10.0.
 
