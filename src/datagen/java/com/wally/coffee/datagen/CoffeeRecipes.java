@@ -2,6 +2,7 @@ package com.wally.coffee.datagen;
 
 import com.wally.coffee.CoffeeBarista;
 import com.wally.coffee.drying.HullingRecipe;
+import com.wally.coffee.plant.PulpingRecipe;
 import com.wally.coffee.registry.ModItems;
 
 import net.minecraft.advancements.Advancement;
@@ -13,13 +14,19 @@ import net.minecraft.data.recipes.RecipeProvider;
 import net.minecraft.data.recipes.ShapedRecipeBuilder;
 import net.minecraft.data.recipes.ShapelessRecipeBuilder;
 import net.minecraft.data.recipes.SpecialRecipeBuilder;
-import net.minecraft.data.recipes.TransmuteRecipeBuilder;
+import net.minecraft.data.recipes.RecipeBuilder;
+import net.minecraft.data.recipes.RecipeUnlockAdvancementBuilder;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.BootstrapContext;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.TransmuteResult;
 import net.minecraft.world.level.ItemLike;
 
 // Every crafting recipe of the mod, with the recipe book unlock advancement each one earns (recipes/<tab>/<recipe>).
@@ -81,15 +88,21 @@ public final class CoffeeRecipes extends RecipeProvider {
                         ModItems.ARABICA_CHERRIES.get(), ModItems.ROBUSTA_CHERRIES.get()))
                 .save(this.output);
 
-        // Beans back from cherries with a bucket of water: a transmute recipe, so the genetics component carries over
-        TransmuteRecipeBuilder.transmute(RecipeCategory.MISC, Ingredient.of(ModItems.ARABICA_CHERRIES.get()),
-                        Ingredient.of(Items.WATER_BUCKET), new ItemStackTemplate(ModItems.ARABICA_BEANS.get(), 2))
-                .unlockedBy("has_arabica_cherries", this.has(ModItems.ARABICA_CHERRIES.get()))
-                .save(this.output, CoffeeBarista.MODID + ":arabica_beans_from_cherries");
-        TransmuteRecipeBuilder.transmute(RecipeCategory.MISC, Ingredient.of(ModItems.ROBUSTA_CHERRIES.get()),
-                        Ingredient.of(Items.WATER_BUCKET), new ItemStackTemplate(ModItems.ROBUSTA_BEANS.get(), 2))
-                .unlockedBy("has_robusta_cherries", this.has(ModItems.ROBUSTA_CHERRIES.get()))
-                .save(this.output, CoffeeBarista.MODID + ":robusta_beans_from_cherries");
+        // Beans back from cherries with a bucket of water: a pulping recipe, vanilla's transmute (so the genetics component
+        // carries over) except that the bucket stays full in the grid, so shift-click pulps a whole stack
+        this.pulping(ModItems.ARABICA_CHERRIES.get(), ModItems.ARABICA_BEANS.get(), "arabica_beans_from_cherries", "has_arabica_cherries");
+        this.pulping(ModItems.ROBUSTA_CHERRIES.get(), ModItems.ROBUSTA_BEANS.get(), "robusta_beans_from_cherries", "has_robusta_cherries");
+    }
+
+    // What TransmuteRecipeBuilder.save does, for the pulping recipe, which vanilla has no builder for
+    private void pulping(Item cherries, Item beans, String name, String criterion) {
+        ResourceKey<Recipe<?>> id = ResourceKey.create(Registries.RECIPE, Identifier.fromNamespaceAndPath(CoffeeBarista.MODID, name));
+        RecipeUnlockAdvancementBuilder unlock = new RecipeUnlockAdvancementBuilder();
+        unlock.unlockedBy(criterion, this.has(cherries));
+        PulpingRecipe recipe = new PulpingRecipe(RecipeBuilder.createCraftingCommonInfo(true),
+                RecipeBuilder.createCraftingBookInfo(RecipeCategory.MISC, null), Ingredient.of(cherries), Ingredient.of(Items.WATER_BUCKET),
+                TransmuteResult.fromTemplate(new ItemStackTemplate(beans, 2)));
+        this.output.accept(id, recipe, unlock.build(this.output, id, RecipeCategory.MISC));
     }
 
     // One inventory_changed criterion that any of the items satisfies

@@ -60,6 +60,8 @@ final class RoastGameTests {
         test("roasted_batch_survives_saving", RoastGameTests::roastedBatchSurvivesSaving);
         test("roasted_tooltip_is_translated", RoastGameTests::roastedTooltipIsTranslated);
         test("pan_recipe_loads", RoastGameTests::panRecipeLoads);
+        test("pan_tops_up_by_hand", RoastGameTests::panTopsUpByHand);
+        test("wrong_coffee_explains_itself", RoastGameTests::wrongCoffeeExplainsItself);
     }
 
     static RoastingPanBlockEntity pan(GameTestHelper helper, BlockState below) {
@@ -254,6 +256,50 @@ final class RoastGameTests {
         CraftingInput input = CraftingInput.of(3, 2, List.of(iron, ItemStack.EMPTY, iron, iron, iron, new ItemStack(Items.STICK)));
         var recipe = helper.getLevel().getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel());
         helper.assertTrue(recipe.orElseThrow().value().assemble(input).is(ModItems.ROASTING_PAN.get()), "crafts a roasting pan");
+        helper.succeed();
+    }
+
+    // More of the same green coffee tops a charge up by hand, as a hopper does, until it is full
+    private static void panTopsUpByHand(GameTestHelper helper) {
+        RoastingPanBlockEntity pan = pan(helper, Blocks.STONE.defaultBlockState());
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, green(5));
+        helper.useBlock(PLANT, player);
+        helper.assertValueEqual(pan.beans().getCount(), 5, "first handful");
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, green(20));
+        helper.useBlock(PLANT, player);
+        helper.assertValueEqual(pan.beans().getCount(), 16, "topped up to a full charge");
+        helper.assertValueEqual(player.getMainHandItem().getCount(), 9, "only what fitted was taken");
+        helper.assertValueEqual(panShows(helper), RoastingPanBlock.Contents.DRYING, "still roasting");
+        helper.succeed();
+    }
+
+    // Coffee from the wrong step is refused with a message saying where it goes, and the tutorial text exists
+    private static void wrongCoffeeExplainsItself(GameTestHelper helper) {
+        Language language = Language.getInstance();
+        ItemStack dried = new ItemStack(ModItems.DRIED_CHERRIES.get());
+        dried.set(ModDataComponents.BATCH.get(), BATCH.withMoisture(30));
+        helper.assertValueEqual(RoastingPanBlock.earlierStep(new ItemStack(ModItems.ARABICA_BEANS.get())),
+                java.util.Optional.of("coffeebarista.roast.planting_beans"), "planting beans");
+        helper.assertValueEqual(RoastingPanBlock.earlierStep(dried), java.util.Optional.of("coffeebarista.roast.dried_cherries"), "dried cherries");
+        helper.assertValueEqual(RoastingPanBlock.earlierStep(fineCherries(1)), java.util.Optional.of("coffeebarista.roast.fresh_cherries"), "cherries");
+        helper.assertValueEqual(RoastingPanBlock.earlierStep(green(1)), java.util.Optional.empty(), "green coffee is not from an earlier step");
+        for (String key : java.util.List.of("roast.planting_beans", "roast.dried_cherries", "roast.fresh_cherries", "roast.not_green",
+                "roast.already_roasted", "grind.not_roasted", "grind.already_ground", "loupe.advice.water", "loupe.advice.nutrients",
+                "loupe.advice.diseased", "loupe.advice.partner", "loupe.advice.scorch", "drying.eta_shade", "genetics.partner")) {
+            helper.assertTrue(language.has("coffeebarista." + key), key + " is translated");
+        }
+
+        RoastingPanBlockEntity pan = pan(helper, Blocks.STONE.defaultBlockState());
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(ModItems.ARABICA_BEANS.get(), 3));
+        helper.useBlock(PLANT, player);
+        helper.assertTrue(pan.isEmpty(), "planting beans don't go in the pan");
+        helper.assertValueEqual(player.getMainHandItem().getCount(), 3, "and stay in hand");
+
+        // Only the species that can't pollinate itself warns about partners on its beans
+        helper.assertValueEqual(CoffeeText.genetics(com.wally.coffee.sim.plant.Genetics.defaults(com.wally.coffee.sim.plant.Species.ROBUSTA)).size(), 4, "robusta warns");
+        helper.assertValueEqual(CoffeeText.genetics(com.wally.coffee.sim.plant.Genetics.defaults(com.wally.coffee.sim.plant.Species.ARABICA)).size(), 3, "arabica doesn't");
         helper.succeed();
     }
 }

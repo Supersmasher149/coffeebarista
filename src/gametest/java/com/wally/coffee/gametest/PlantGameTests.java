@@ -133,6 +133,10 @@ final class PlantGameTests {
         ItemStack beans = recipe.orElseThrow().value().assemble(input);
         helper.assertTrue(beans.is(ModItems.ARABICA_BEANS.get()) && beans.getCount() == 2, "makes two beans");
         helper.assertValueEqual(beans.get(ModDataComponents.GENETICS.get()), STOCK, "bean genetics");
+        // The bucket stays full in the grid, so shift-click pulps a whole stack of cherries
+        var remaining = recipe.orElseThrow().value().getRemainingItems(input);
+        helper.assertTrue(remaining.get(1).is(Items.WATER_BUCKET), "the water bucket is kept, got " + remaining.get(1));
+        helper.assertTrue(remaining.get(0).isEmpty(), "nothing is left of the cherry");
         helper.succeed();
     }
 

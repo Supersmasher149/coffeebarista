@@ -21,9 +21,11 @@ import com.wally.coffee.sim.roast.Roast;
  * as balanced, so it is ordinary unless its roast was defective; a cup without any batch is {@link #plain()}.
  */
 public final class Drinking {
-    // Lift of a cup that tastes right: this long at quality 0, and this much longer per point of quality
-    static final double LIFT_SECONDS = 45;
-    static final double LIFT_SECONDS_PER_QUALITY = 1.5;
+    // Lift of a cup that tastes right: this long at quality 0, and this much longer per point of quality. An ordinary cup
+    // (quality about 40) lasts about 3.5 minutes and a great one 5 to 6, so a cup is worth the work behind it next to a
+    // vanilla potion
+    static final double LIFT_SECONDS = 90;
+    static final double LIFT_SECONDS_PER_QUALITY = 3;
     // A strong cup's lift is one level stronger but wears off sooner
     static final double STRONG_DURATION = 0.75;
     // Penalty of a bad cup: this long at quality 100, and this much longer per point of quality lost
