@@ -4,6 +4,11 @@ import com.mojang.serialization.MapCodec;
 import com.wally.coffee.world.BlockShapes;
 import com.wally.coffee.station.StationBlock;
 import java.util.Locale;
+import java.util.Optional;
+
+import com.wally.coffee.batch.CoffeeBatches;
+import com.wally.coffee.registry.ModSpecies;
+import com.wally.coffee.registry.ModItems;
 
 import com.wally.coffee.registry.ModBlockEntities;
 import com.wally.coffee.sim.roast.RoastBatches;
@@ -87,9 +92,17 @@ public class RoastingPanBlock extends StationBlock<RoastingPanBlock.Contents> {
         if (RoastingPanBlockEntity.roastable(stack).isPresent()) {
             if (state.getValue(CONTENTS) != Contents.EMPTY) {
                 // Already roasting. Holding use repeats every few ticks, so this must not fall through to taking the
-                // beans off, or the pan would load and empty itself in turn.
-                if (!level.isClientSide()) {
-                    player.displayClientMessage(Component.translatable("coffeebarista.roast.busy"), true);
+                // beans off, or the pan would load and empty itself in turn. More of the same beans still top the charge
+                // up before it starts browning, by the same rule a hopper follows.
+                if (!level.isClientSide() && level.getBlockEntity(pos) instanceof RoastingPanBlockEntity pan) {
+                    int room = pan.loadable(stack);
+                    if (room > 0) {
+                        pan.load(stack.copyWithCount(room));
+                        stack.consume(room, player);
+                        level.playSound(null, pos, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 1.0F, 0.7F);
+                    } else {
+                        player.displayClientMessage(Component.translatable("coffeebarista.roast.busy"), true);
+                    }
                 }
                 return ItemInteractionResult.CONSUME;
             }
@@ -100,7 +113,38 @@ public class RoastingPanBlock extends StationBlock<RoastingPanBlock.Contents> {
             return ItemInteractionResult.SUCCESS;
         }
         // Only an empty hand takes the beans off, so a stray click with a tool or block can't end a roast
-        return stack.isEmpty() ? ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION : ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+        if (stack.isEmpty()) {
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        // Coffee at the wrong step says where it should go instead, rather than being ignored
+        if (!level.isClientSide()) {
+            refusal(stack).ifPresent(reason -> player.displayClientMessage(Component.translatable(reason), true));
+        }
+        return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+    }
+
+    private static Optional<String> refusal(ItemStack stack) {
+        if (stack.is(ModItems.ROASTED_COFFEE.get()) || stack.is(ModItems.GROUND_COFFEE.get())) {
+            return Optional.of("coffeebarista.roast.already_roasted");
+        }
+        if (stack.is(ModItems.GREEN_COFFEE.get())) {
+            return Optional.of("coffeebarista.roast.not_green");
+        }
+        return earlierStep(stack);
+    }
+
+    /** Why coffee from before the pan (planting beans or cherries) can't be roasted yet, and what to do with it. */
+    public static Optional<String> earlierStep(ItemStack stack) {
+        if (ModSpecies.all().stream().anyMatch(entry -> stack.is(entry.beans().get()))) {
+            return Optional.of("coffeebarista.roast.planting_beans");
+        }
+        if (stack.is(ModItems.DRIED_CHERRIES.get())) {
+            return Optional.of("coffeebarista.roast.dried_cherries");
+        }
+        if (CoffeeBatches.fromCherries(stack).isPresent()) {
+            return Optional.of("coffeebarista.roast.fresh_cherries");
+        }
+        return Optional.empty();
     }
 
     @Override

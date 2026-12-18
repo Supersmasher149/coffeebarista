@@ -5,6 +5,9 @@ import com.wally.coffee.world.BlockShapes;
 import java.util.Locale;
 
 import com.wally.coffee.batch.CoffeeText;
+import com.wally.coffee.registry.ModItems;
+import com.wally.coffee.roast.RoastingPanBlock;
+import java.util.Optional;
 import com.wally.coffee.registry.ModTriggers;
 import com.wally.coffee.sim.grind.GrindSize;
 
@@ -117,6 +120,13 @@ public class HandGrinderBlock extends Block implements EntityBlock {
         // Anything but roasted coffee, the loupe included, is left to do its own thing, so a stray click with a tool
         // never turns the crank
         if (HandGrinderBlockEntity.grindable(stack).isEmpty()) {
+            // Coffee at the wrong step says where it should go instead, rather than being ignored
+            Optional<String> reason = stack.is(ModItems.GROUND_COFFEE.get()) ? Optional.of("coffeebarista.grind.already_ground")
+                    : stack.is(ModItems.GREEN_COFFEE.get()) ? Optional.of("coffeebarista.grind.not_roasted")
+                    : RoastingPanBlock.earlierStep(stack);
+            if (!level.isClientSide()) {
+                reason.ifPresent(key -> player.displayClientMessage(Component.translatable(key), true));
+            }
             return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         }
         if (level instanceof ServerLevel && level.getBlockEntity(pos) instanceof HandGrinderBlockEntity grinder) {
