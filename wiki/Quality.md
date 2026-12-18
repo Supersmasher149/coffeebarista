@@ -36,7 +36,7 @@ The current batch grade comes from the score, which is bounded from 0 to 100. Th
 
 Planting beans and fresh cherries with genetics show their variety, generation and traits. Graded cherries also show their harvest grade. A processed item shows its species and current grade. Before roasting you can see moisture. Roasted coffee and grounds show the roast, including defects, and grounds show grind size and evenness. A cup with extraction shows its taste.
 
-With Shift held, the processed tooltip adds origin, current score out of 100, and moisture on unbrewed batches. On a brewed cup it also shows the roast, grind, dose, water, ratio, contact time, a flavour note, and yield and strength against their ideal ranges. Dried cherries include a hulling hint in both views.
+With Shift held, or with **Always Show Full Tooltips** turned on in the mod's config screen, the processed tooltip adds origin, current score out of 100, and moisture on unbrewed batches. On a brewed cup it also shows the roast, grind, dose, water, ratio, contact time, a flavour note, and yield and strength against their ideal ranges. Dried cherries include a hulling hint in both views.
 
 ### Inspect a block with the loupe
 
