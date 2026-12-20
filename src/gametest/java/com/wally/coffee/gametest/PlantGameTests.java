@@ -17,7 +17,11 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -48,6 +52,7 @@ final class PlantGameTests {
         test("loupe_names_growing_remedies", PlantGameTests::loupeNamesGrowingRemedies);
         test("breaking_drops_bean_with_genetics", PlantGameTests::breakingDropsBeanWithGenetics);
         test("pulping_keeps_genetics", PlantGameTests::pulpingKeepsGenetics);
+        test("pulping_shift_click_uses_one_bucket", PlantGameTests::pulpingShiftClickUsesOneBucket);
         test("cherries_start_a_batch", PlantGameTests::cherriesStartABatch);
         test("planting_stock_stays_apart_from_green_coffee", PlantGameTests::plantingStockStaysApartFromGreenCoffee);
         test("wild_arabica_provides_starter_beans",
@@ -160,10 +165,30 @@ final class PlantGameTests {
         ItemStack beans = recipe.orElseThrow().value().assemble(input);
         helper.assertTrue(beans.is(ModItems.ARABICA_BEANS.get()) && beans.getCount() == 2, "makes two beans");
         helper.assertValueEqual(beans.get(ModDataComponents.GENETICS.get()), STOCK, "bean genetics");
-        // The bucket stays full in the grid, so shift-click pulps a whole stack of cherries
+        // A full bucket is the crafting remainder
         var remaining = recipe.orElseThrow().value().getRemainingItems(input);
         helper.assertTrue(remaining.get(1).is(Items.WATER_BUCKET), "the water bucket is kept, got " + remaining.get(1));
         helper.assertTrue(remaining.get(0).isEmpty(), "nothing is left of the cherry");
+        helper.succeed();
+    }
+
+    private static void pulpingShiftClickUsesOneBucket(GameTestHelper helper) {
+        helper.setBlock(PLANT, Blocks.CRAFTING_TABLE);
+        @SuppressWarnings("removal")
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        try {
+            var access = ContainerLevelAccess.create(helper.getLevel(), helper.absolutePos(PLANT));
+            var menu = new CraftingMenu(1, player.getInventory(), access);
+            menu.getSlot(1).set(fineCherries(12));
+            menu.getSlot(2).set(new ItemStack(Items.WATER_BUCKET));
+            helper.assertTrue(menu.getSlot(0).hasItem(), "pulping is offered");
+            menu.clicked(0, 0, ContainerInput.QUICK_MOVE, player);
+            helper.assertTrue(menu.getSlot(1).getItem().isEmpty(), "one shift-click pulps every cherry");
+            helper.assertTrue(menu.getSlot(2).getItem().is(Items.WATER_BUCKET), "the full bucket stays in the grid");
+            helper.assertValueEqual(player.getInventory().countItem(ModItems.ARABICA_BEANS.get()), 24, "beans crafted into inventory");
+        } finally {
+            helper.getLevel().getServer().getPlayerList().remove(player);
+        }
         helper.succeed();
     }
 
