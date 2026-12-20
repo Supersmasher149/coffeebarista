@@ -45,6 +45,7 @@ final class PlantGameTests {
         test("random_ticks_grow_the_plant", PlantGameTests::randomTicksGrowThePlant);
         test("harvest_returns_to_mature", PlantGameTests::harvestReturnsToMature);
         test("loupe_does_not_harvest", PlantGameTests::loupeDoesNotHarvest);
+        test("loupe_names_growing_remedies", PlantGameTests::loupeNamesGrowingRemedies);
         test("breaking_drops_bean_with_genetics", PlantGameTests::breakingDropsBeanWithGenetics);
         test("pulping_keeps_genetics", PlantGameTests::pulpingKeepsGenetics);
         test("cherries_start_a_batch", PlantGameTests::cherriesStartABatch);
@@ -120,6 +121,32 @@ final class PlantGameTests {
         helper.getLevel().destroyBlock(helper.absolutePos(PLANT), true);
         helper.assertTrue(drops(helper).stream().anyMatch(s -> s.is(ModItems.ARABICA_BEANS.get())
                 && STOCK.equals(s.get(ModDataComponents.GENETICS.get()))), "dropped a bean with the plant's genetics");
+        helper.succeed();
+    }
+
+    private static void loupeNamesGrowingRemedies(GameTestHelper helper) {
+        helper.setBlock(GROUND, Blocks.DIRT);
+        helper.setBlock(GROUND.east(), Blocks.DIRT);
+        helper.setBlock(PLANT, ModBlocks.ROBUSTA_PLANT.get());
+        helper.setBlock(PLANT.east(), ModBlocks.ROBUSTA_PLANT.get());
+        var plant = GameTestSupport.blockEntity(helper, PLANT, CoffeePlantBlockEntity.class);
+        var young = GameTestSupport.blockEntity(helper, PLANT.east(), CoffeePlantBlockEntity.class);
+        plant.plant().stage = GrowthStage.RIPE;
+        plant.plant().nutrients = 0;
+        CoffeePlantBlock.update(helper.getLevel(), helper.absolutePos(PLANT), plant);
+
+        MessagePlayer player = new MessagePlayer(helper);
+        hold(player, new ItemStack(ModItems.COFFEE_LOUPE.get()));
+        helper.useBlock(PLANT, player);
+        var keys = player.takeMessageKeys(helper);
+        helper.assertTrue(keys.contains("coffeebarista.loupe.advice.nutrients_ripe"), "ripe plant gets harvest-first advice");
+        helper.assertFalse(keys.contains("coffeebarista.loupe.advice.nutrients"), "no advice to fertilise the ripe plant now");
+        helper.assertTrue(keys.contains("coffeebarista.loupe.advice.partner"), "young Robusta is not a pollen donor");
+
+        young.plant().stage = GrowthStage.MATURE;
+        CoffeePlantBlock.update(helper.getLevel(), helper.absolutePos(PLANT.east()), young);
+        helper.useBlock(PLANT, player);
+        helper.assertFalse(player.takeMessageKeys(helper).contains("coffeebarista.loupe.advice.partner"), "mature Robusta donates pollen");
         helper.succeed();
     }
 

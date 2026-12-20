@@ -25,8 +25,8 @@ import net.minecraft.world.level.levelgen.Heightmap;
 public final class EnvironmentSampler {
     private static final int WATER_RANGE = 4;
     private static final int SHADE_HEIGHT = 6;
-    private static final int POLLEN_RANGE = 5;
-    private static final int POLLEN_HEIGHT = 2;
+    public static final int POLLEN_RANGE = 5;
+    public static final int POLLEN_HEIGHT = 2;
     // How fast vanilla biomes cool with height
     private static final float COOLING_PER_BLOCK = 0.00125F;
 

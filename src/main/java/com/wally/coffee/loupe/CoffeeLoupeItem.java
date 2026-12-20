@@ -113,10 +113,13 @@ public class CoffeeLoupeItem extends Item {
             player.sendSystemMessage(Component.translatable("coffeebarista.loupe.advice.water").withStyle(ChatFormatting.YELLOW));
         }
         if (GrowthSimulator.nutrientFit(plant) < 1) {
-            player.sendSystemMessage(Component.translatable("coffeebarista.loupe.advice.nutrients").withStyle(ChatFormatting.YELLOW));
+            String advice = plant.stage.harvestable()
+                    ? "coffeebarista.loupe.advice.nutrients_ripe" : "coffeebarista.loupe.advice.nutrients";
+            player.sendSystemMessage(Component.translatable(advice).withStyle(ChatFormatting.YELLOW));
         }
-        if (!genetics.species().selfFertile() && donors.stream().noneMatch(donor -> donor.species() == genetics.species())) {
-            player.sendSystemMessage(Component.translatable("coffeebarista.loupe.advice.partner", species).withStyle(ChatFormatting.YELLOW));
+        if (!genetics.species().selfFertile() && donors.stream().noneMatch(donor -> genetics.species().acceptsPollenFrom(donor.species()))) {
+            player.sendSystemMessage(Component.translatable("coffeebarista.loupe.advice.partner", species,
+                    EnvironmentSampler.POLLEN_RANGE, EnvironmentSampler.POLLEN_HEIGHT).withStyle(ChatFormatting.YELLOW));
         }
         if (GrowthSimulator.scorching(genetics, env)) {
             player.sendSystemMessage(Component.translatable("coffeebarista.loupe.advice.scorch", species).withStyle(ChatFormatting.YELLOW));
