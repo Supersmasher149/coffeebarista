@@ -3,6 +3,7 @@ package com.wally.coffee.plant;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.wally.coffee.registry.ModRecipes;
+import org.jetbrains.annotations.Nullable;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
@@ -18,9 +19,9 @@ import net.minecraft.world.level.Level;
 
 /**
  * {@code coffeebarista:pulping}: one {@code input} and one {@code material} in the grid give the {@code result}, which
- * carries every data component of the input, such as a cherry's genetics, and the material stays in the grid as it was.
+ * carries every data component of the input, such as a cherry's genetics, and returns the material as a crafting remainder.
  * Cherries are rinsed in a water bucket without emptying it, so shift-click pulps a whole stack. On master this extends
- * vanilla's {@code PulpingRecipe}, which 1.21.1 lacks (it arrived in 1.21.2), so here it is written out in full.
+ * vanilla's {@code TransmuteRecipe}, which 1.21.1 lacks (it arrived in 1.21.2), so here it is written out in full.
  */
 public class PulpingRecipe implements CraftingRecipe {
     private final CraftingBookCategory category;
@@ -38,48 +39,62 @@ public class PulpingRecipe implements CraftingRecipe {
     @Override
     public NonNullList<ItemStack> getRemainingItems(CraftingInput grid) {
         NonNullList<ItemStack> remaining = CraftingRecipe.super.getRemainingItems(grid);
-        for (int slot = 0; slot < grid.size(); slot++) {
-            ItemStack stack = grid.getItem(slot);
-            if (!stack.isEmpty() && !this.input.test(stack) && this.material.test(stack)) {
-                remaining.set(slot, stack.copyWithCount(1));
-            }
+        Slots slots = this.matchingSlots(grid);
+        if (slots != null) {
+            remaining.set(slots.material(), grid.getItem(slots.material()).copyWithCount(1));
         }
         return remaining;
     }
 
     @Override
     public boolean matches(CraftingInput grid, Level level) {
-        if (grid.ingredientCount() != 2) {
+        Slots slots = this.matchingSlots(grid);
+        if (slots == null) {
             return false;
         }
-        boolean hasInput = false;
-        boolean hasMaterial = false;
-        for (ItemStack stack : grid.items()) {
+        ItemStack source = grid.getItem(slots.input());
+        return this.result.getCount() != 1 || !ItemStack.isSameItemSameComponents(source, this.transmute(source));
+    }
+
+    private @Nullable Slots matchingSlots(CraftingInput grid) {
+        if (grid.ingredientCount() != 2) {
+            return null;
+        }
+        int inputSlot = -1;
+        int materialSlot = -1;
+        for (int slot = 0; slot < grid.size(); slot++) {
+            ItemStack stack = grid.getItem(slot);
             if (stack.isEmpty()) {
                 continue;
             }
-            if (!hasInput && this.input.test(stack)) {
-                hasInput = true;
-            } else if (!hasMaterial && this.material.test(stack)) {
-                hasMaterial = true;
+            // Like TransmuteRecipe, a stack that matches the input cannot also serve as the material.
+            if (this.input.test(stack)) {
+                if (inputSlot >= 0) {
+                    return null;
+                }
+                inputSlot = slot;
+            } else if (materialSlot < 0 && this.material.test(stack)) {
+                materialSlot = slot;
             } else {
-                return false;
+                return null;
             }
         }
-        return hasInput && hasMaterial;
+        return inputSlot >= 0 && materialSlot >= 0 ? new Slots(inputSlot, materialSlot) : null;
     }
 
     @Override
     public ItemStack assemble(CraftingInput grid, HolderLookup.Provider registries) {
-        for (ItemStack stack : grid.items()) {
-            if (!stack.isEmpty() && this.input.test(stack)) {
-                ItemStack made = this.result.copy();
-                made.applyComponents(stack.getComponentsPatch());
-                return made;
-            }
-        }
-        return ItemStack.EMPTY;
+        Slots slots = this.matchingSlots(grid);
+        return slots == null ? ItemStack.EMPTY : this.transmute(grid.getItem(slots.input()));
     }
+
+    private ItemStack transmute(ItemStack source) {
+        ItemStack made = this.result.copy();
+        made.applyComponents(source.getComponentsPatch());
+        return made;
+    }
+
+    private record Slots(int input, int material) {}
 
     @Override
     public boolean canCraftInDimensions(int width, int height) {
