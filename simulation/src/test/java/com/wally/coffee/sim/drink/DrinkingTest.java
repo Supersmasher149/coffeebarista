@@ -55,8 +55,8 @@ class DrinkingTest {
         Map<Feeling, Dose> doses = byFeeling(drink);
         assertEquals(1, doses.get(Feeling.ENERGY).level());
         assertEquals(1, doses.get(Feeling.FOCUS).level());
-        // A good minute and a half or more of lift
-        assertTrue(doses.get(Feeling.FOCUS).seconds() >= 90, "lasts " + doses.get(Feeling.FOCUS).seconds() + " s");
+        // Three minutes or more of lift, enough to be worth brewing next to a vanilla potion
+        assertTrue(doses.get(Feeling.FOCUS).seconds() >= 180, "lasts " + doses.get(Feeling.FOCUS).seconds() + " s");
         assertTrue(drink.doses().stream().allMatch(dose -> dose.feeling().good()));
     }
 

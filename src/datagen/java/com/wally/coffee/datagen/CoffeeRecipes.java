@@ -6,7 +6,7 @@ import javax.annotation.Nullable;
 
 import com.wally.coffee.CoffeeBarista;
 import com.wally.coffee.drying.HullingRecipe;
-import com.wally.coffee.recipe.TransmuteRecipe;
+import com.wally.coffee.plant.PulpingRecipe;
 import com.wally.coffee.registry.ModItems;
 
 import net.minecraft.advancements.Advancement;
@@ -93,11 +93,12 @@ public final class CoffeeRecipes extends RecipeProvider {
                         ModItems.ARABICA_CHERRIES.get(), ModItems.ROBUSTA_CHERRIES.get()))
                 .save(output);
 
-        // Beans back from cherries with a bucket of water: a transmute recipe, so the genetics component carries over
-        new Transmute(ModItems.ARABICA_CHERRIES.get(), Items.WATER_BUCKET, ModItems.ARABICA_BEANS.get(), 2)
+        // Beans back from cherries with a bucket of water: a pulping recipe, a transmute (so the genetics component carries
+        // over) that leaves the bucket full in the grid, so shift-click pulps a whole stack
+        new Pulping(ModItems.ARABICA_CHERRIES.get(), Items.WATER_BUCKET, ModItems.ARABICA_BEANS.get(), 2)
                 .unlockedBy("has_arabica_cherries", has(ModItems.ARABICA_CHERRIES.get()))
                 .save(output, ResourceLocation.fromNamespaceAndPath(CoffeeBarista.MODID, "arabica_beans_from_cherries"));
-        new Transmute(ModItems.ROBUSTA_CHERRIES.get(), Items.WATER_BUCKET, ModItems.ROBUSTA_BEANS.get(), 2)
+        new Pulping(ModItems.ROBUSTA_CHERRIES.get(), Items.WATER_BUCKET, ModItems.ROBUSTA_BEANS.get(), 2)
                 .unlockedBy("has_robusta_cherries", has(ModItems.ROBUSTA_CHERRIES.get()))
                 .save(output, ResourceLocation.fromNamespaceAndPath(CoffeeBarista.MODID, "robusta_beans_from_cherries"));
     }
@@ -107,16 +108,16 @@ public final class CoffeeRecipes extends RecipeProvider {
         return inventoryTrigger(ItemPredicate.Builder.item().of(items));
     }
 
-    // 1.21.1 has no transmute recipe builder (the recipe itself is the mod's own), so this one writes the recipe and
-    // its recipe book unlock the way the vanilla builders do.
-    private static final class Transmute implements RecipeBuilder {
+    // No vanilla builder writes the pulping recipe (on master either), so this one writes the recipe and its recipe book
+    // unlock the way the vanilla builders do.
+    private static final class Pulping implements RecipeBuilder {
         private final Item input;
         private final Item material;
         private final Item result;
         private final int count;
         private final java.util.Map<String, Criterion<?>> criteria = new java.util.LinkedHashMap<>();
 
-        Transmute(Item input, Item material, Item result, int count) {
+        Pulping(Item input, Item material, Item result, int count) {
             this.input = input;
             this.material = material;
             this.result = result;
@@ -146,7 +147,7 @@ public final class CoffeeRecipes extends RecipeProvider {
                     .rewards(AdvancementRewards.Builder.recipe(id))
                     .requirements(AdvancementRequirements.Strategy.OR);
             this.criteria.forEach(advancement::addCriterion);
-            TransmuteRecipe recipe = new TransmuteRecipe(CraftingBookCategory.MISC, Ingredient.of(this.input), Ingredient.of(this.material),
+            PulpingRecipe recipe = new PulpingRecipe(CraftingBookCategory.MISC, Ingredient.of(this.input), Ingredient.of(this.material),
                     new ItemStack(this.result, this.count));
             output.accept(id, recipe, advancement.build(id.withPrefix("recipes/" + RecipeCategory.MISC.getFolderName() + "/")));
         }

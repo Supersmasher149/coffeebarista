@@ -3,8 +3,10 @@ package com.wally.coffee.grind;
 import com.mojang.serialization.MapCodec;
 import com.wally.coffee.world.BlockShapes;
 import java.util.Locale;
+import java.util.Optional;
 
 import com.wally.coffee.batch.CoffeeText;
+import com.wally.coffee.registry.ModItems;
 import com.wally.coffee.registry.ModTriggers;
 import com.wally.coffee.sim.grind.GrindSize;
 
@@ -117,6 +119,10 @@ public class HandGrinderBlock extends Block implements EntityBlock {
         // Anything but roasted coffee, the loupe included, is left to do its own thing, so a stray click with a tool
         // never turns the crank
         if (HandGrinderBlockEntity.grindable(stack).isEmpty()) {
+            // Coffee at the wrong step says where it should go instead, rather than being ignored
+            if (!level.isClientSide()) {
+                refusal(stack).ifPresent(reason -> player.displayClientMessage(reason, true));
+            }
             return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         }
         if (level instanceof ServerLevel && level.getBlockEntity(pos) instanceof HandGrinderBlockEntity grinder) {
@@ -132,6 +138,16 @@ public class HandGrinderBlock extends Block implements EntityBlock {
         }
         // Consumed either way: holding use repeats, and must not fall through to turning the crank
         return ItemInteractionResult.SUCCESS;
+    }
+
+    private static Optional<Component> refusal(ItemStack stack) {
+        if (stack.is(ModItems.GROUND_COFFEE.get())) {
+            return Optional.of(Component.translatable("coffeebarista.grind.already_ground"));
+        }
+        if (stack.is(ModItems.GREEN_COFFEE.get())) {
+            return Optional.of(Component.translatable("coffeebarista.grind.not_roasted"));
+        }
+        return CoffeeText.beforeRoastingHint(stack);
     }
 
     @Override

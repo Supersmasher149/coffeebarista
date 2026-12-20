@@ -2,7 +2,7 @@
 
 ## Roast over a campfire
 
-Put a Roasting Pan (`coffeebarista:roasting_pan`) directly above a lit regular campfire and use Green Coffee (`coffeebarista:green_coffee`) on the empty pan. It holds one charge of up to 16. For a medium roast, wait through first crack until the beans reach the developing phase, then use an empty hand to take the Roasted Coffee (`coffeebarista:roasted_coffee`) off before second crack.
+Put a Roasting Pan (`coffeebarista:roasting_pan`) directly above a lit regular campfire and use Green Coffee (`coffeebarista:green_coffee`) on the empty pan. It holds one charge of up to 16. Until the beans start browning, using more of the same Green Coffee tops the charge up to 16. For a medium roast, wait through first crack until the beans reach the developing phase, then use an empty hand to take the Roasted Coffee (`coffeebarista:roasted_coffee`) off before second crack.
 
 Use a Coffee Loupe (`coffeebarista:coffee_loupe`) on the pan at any point. It reports the heat, phase, time, temperature and moisture, and previews the roast and grade you'd get if you took the beans off now.
 

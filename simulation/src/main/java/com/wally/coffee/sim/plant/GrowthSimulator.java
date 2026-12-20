@@ -86,7 +86,7 @@ public final class GrowthSimulator {
     }
 
     private static void pollinate(Genetics genetics, PlantState state, List<Genetics> partners, RandomGenerator random) {
-        List<Genetics> donors = partners.stream().filter(p -> p.species() == genetics.species()).toList();
+        List<Genetics> donors = partners.stream().filter(p -> genetics.species().acceptsPollenFrom(p.species())).toList();
         boolean selfFertile = genetics.species().traits().growth().pollination().selfFertile();
         if (!donors.isEmpty() && (!selfFertile || random.nextFloat() < genetics.species().traits().growth().pollination().crossChance())) {
             state.pollen = Optional.of(donors.get(random.nextInt(donors.size())));
@@ -154,10 +154,15 @@ public final class GrowthSimulator {
 
     public static double lightFit(Genetics genetics, Environment env) {
         double fit = Math.clamp((env.light() - 5) / 7.0, 0, 1);
-        if (genetics.species().traits().growth().prefers(SitePreference.HEAT_SENSITIVE) && !env.shaded() && env.temperature() > 0.9F) {
+        if (scorching(genetics, env)) {
             fit *= 0.7;
         }
         return fit;
+    }
+
+    /** Whether a heat-sensitive plant is suffering in hot, direct sun (and would do better shaded). */
+    public static boolean scorching(Genetics genetics, Environment env) {
+        return genetics.species().traits().growth().prefers(SitePreference.HEAT_SENSITIVE) && !env.shaded() && env.temperature() > 0.9F;
     }
 
     private static void updateStressAndHealth(PlantState state, double fit) {

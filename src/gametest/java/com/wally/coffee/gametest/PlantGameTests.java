@@ -4,6 +4,7 @@ import java.util.List;
 import com.wally.coffee.batch.CoffeeBatches;
 import com.wally.coffee.plant.CoffeePlantBlock;
 import com.wally.coffee.plant.CoffeePlantBlockEntity;
+import com.wally.coffee.plant.PulpingRecipe;
 import com.wally.coffee.registry.ModBlocks;
 import com.wally.coffee.registry.ModDataComponents;
 import com.wally.coffee.registry.ModItems;
@@ -17,12 +18,18 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
@@ -45,8 +52,11 @@ final class PlantGameTests {
         test("random_ticks_grow_the_plant", PlantGameTests::randomTicksGrowThePlant);
         test("harvest_returns_to_mature", PlantGameTests::harvestReturnsToMature);
         test("loupe_does_not_harvest", PlantGameTests::loupeDoesNotHarvest);
+        test("loupe_names_growing_remedies", PlantGameTests::loupeNamesGrowingRemedies);
         test("breaking_drops_bean_with_genetics", PlantGameTests::breakingDropsBeanWithGenetics);
         test("pulping_keeps_genetics", PlantGameTests::pulpingKeepsGenetics);
+        test("pulping_shift_click_uses_one_bucket", PlantGameTests::pulpingShiftClickUsesOneBucket);
+        test("pulping_rejects_ambiguous_ingredients", PlantGameTests::pulpingRejectsAmbiguousIngredients);
         test("cherries_start_a_batch", PlantGameTests::cherriesStartABatch);
         test("planting_stock_stays_apart_from_green_coffee", PlantGameTests::plantingStockStaysApartFromGreenCoffee);
         test("wild_arabica_provides_starter_beans",
@@ -123,16 +133,80 @@ final class PlantGameTests {
         helper.succeed();
     }
 
+    private static void loupeNamesGrowingRemedies(GameTestHelper helper) {
+        helper.setBlock(GROUND, Blocks.DIRT);
+        helper.setBlock(GROUND.east(), Blocks.DIRT);
+        helper.setBlock(PLANT, ModBlocks.ROBUSTA_PLANT.get());
+        helper.setBlock(PLANT.east(), ModBlocks.ROBUSTA_PLANT.get());
+        var plant = GameTestSupport.blockEntity(helper, PLANT, CoffeePlantBlockEntity.class);
+        var young = GameTestSupport.blockEntity(helper, PLANT.east(), CoffeePlantBlockEntity.class);
+        plant.plant().stage = GrowthStage.RIPE;
+        plant.plant().nutrients = 0;
+        CoffeePlantBlock.update(helper.getLevel(), helper.absolutePos(PLANT), plant);
+
+        MessagePlayer player = new MessagePlayer(helper);
+        hold(player, new ItemStack(ModItems.COFFEE_LOUPE.get()));
+        helper.useBlock(PLANT, player);
+        var keys = player.takeMessageKeys(helper);
+        helper.assertTrue(keys.contains("coffeebarista.loupe.advice.nutrients_ripe"), "ripe plant gets harvest-first advice");
+        helper.assertFalse(keys.contains("coffeebarista.loupe.advice.nutrients"), "no advice to fertilise the ripe plant now");
+        helper.assertTrue(keys.contains("coffeebarista.loupe.advice.partner"), "young Robusta is not a pollen donor");
+
+        young.plant().stage = GrowthStage.MATURE;
+        CoffeePlantBlock.update(helper.getLevel(), helper.absolutePos(PLANT.east()), young);
+        helper.useBlock(PLANT, player);
+        helper.assertFalse(player.takeMessageKeys(helper).contains("coffeebarista.loupe.advice.partner"), "mature Robusta donates pollen");
+        helper.succeed();
+    }
+
     private static void pulpingKeepsGenetics(GameTestHelper helper) {
-        ItemStack cherry = new ItemStack(ModItems.ARABICA_CHERRIES.get());
-        cherry.set(ModDataComponents.GENETICS.get(), STOCK);
-        cherry.set(ModDataComponents.FRUIT_QUALITY.get(), FruitGrade.FINE);
-        CraftingInput input = CraftingInput.of(2, 1, List.of(cherry, new ItemStack(Items.WATER_BUCKET)));
-        var recipe = helper.getLevel().getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel());
-        helper.assertTrue(recipe.isPresent(), "pulping recipe loaded");
-        ItemStack beans = recipe.orElseThrow().value().assemble(input, helper.getLevel().registryAccess());
-        helper.assertTrue(beans.is(ModItems.ARABICA_BEANS.get()) && beans.getCount() == 2, "makes two beans");
-        helper.assertValueEqual(beans.get(ModDataComponents.GENETICS.get()), STOCK, "bean genetics");
+        ItemStack cherry = fineCherries(1);
+        ItemStack bucket = new ItemStack(Items.WATER_BUCKET);
+        for (List<ItemStack> items : List.of(List.of(cherry, bucket), List.of(bucket, cherry))) {
+            CraftingInput input = CraftingInput.of(2, 1, items);
+            var recipe = helper.getLevel().getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel());
+            helper.assertTrue(recipe.isPresent(), "pulping recipe loaded");
+            ItemStack beans = recipe.orElseThrow().value().assemble(input, helper.getLevel().registryAccess());
+            helper.assertTrue(beans.is(ModItems.ARABICA_BEANS.get()) && beans.getCount() == 2, "makes two beans");
+            helper.assertValueEqual(beans.get(ModDataComponents.GENETICS.get()), STOCK, "bean genetics");
+            var remaining = recipe.orElseThrow().value().getRemainingItems(input);
+            helper.assertTrue(remaining.get(items.indexOf(bucket)).is(Items.WATER_BUCKET), "the water bucket is kept in its slot");
+            helper.assertTrue(remaining.get(items.indexOf(cherry)).isEmpty(), "nothing is left of the cherry");
+        }
+        helper.succeed();
+    }
+
+    private static void pulpingShiftClickUsesOneBucket(GameTestHelper helper) {
+        helper.setBlock(PLANT, Blocks.CRAFTING_TABLE);
+        @SuppressWarnings("removal")
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        try {
+            var access = ContainerLevelAccess.create(helper.getLevel(), helper.absolutePos(PLANT));
+            var menu = new CraftingMenu(1, player.getInventory(), access);
+            menu.getSlot(1).set(fineCherries(12));
+            menu.getSlot(2).set(new ItemStack(Items.WATER_BUCKET));
+            helper.assertTrue(menu.getSlot(0).hasItem(), "pulping is offered");
+            menu.clicked(0, 0, ClickType.QUICK_MOVE, player);
+            helper.assertTrue(menu.getSlot(1).getItem().isEmpty(), "one shift-click pulps every cherry");
+            helper.assertTrue(menu.getSlot(2).getItem().is(Items.WATER_BUCKET), "the full bucket stays in the grid");
+            helper.assertValueEqual(player.getInventory().countItem(ModItems.ARABICA_BEANS.get()), 24, "beans crafted into inventory");
+        } finally {
+            helper.getLevel().getServer().getPlayerList().remove(player);
+        }
+        helper.succeed();
+    }
+
+    private static void pulpingRejectsAmbiguousIngredients(GameTestHelper helper) {
+        var recipe = new PulpingRecipe(CraftingBookCategory.MISC,
+                Ingredient.of(ModItems.ARABICA_CHERRIES.get(), Items.WATER_BUCKET), Ingredient.of(Items.WATER_BUCKET),
+                new ItemStack(ModItems.ARABICA_BEANS.get(), 2));
+        ItemStack cherry = fineCherries(1);
+        ItemStack bucket = new ItemStack(Items.WATER_BUCKET);
+        for (List<ItemStack> items : List.of(List.of(cherry, bucket), List.of(bucket, cherry))) {
+            CraftingInput input = CraftingInput.of(2, 1, items);
+            helper.assertFalse(recipe.matches(input, helper.getLevel()), "a second input cannot serve as the material");
+            helper.assertTrue(recipe.assemble(input, helper.getLevel().registryAccess()).isEmpty(), "ambiguous grid has no output");
+        }
         helper.succeed();
     }
 

@@ -52,6 +52,10 @@ public enum Species {
         return this.traits.growth().pollination().selfFertile();
     }
 
+    public boolean acceptsPollenFrom(Species donor) {
+        return this == donor;
+    }
+
     public String id() {
         return this.traits.id();
     }
