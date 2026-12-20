@@ -2,7 +2,10 @@ package com.wally.coffee.batch;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 
+import com.wally.coffee.registry.ModItems;
+import com.wally.coffee.registry.ModSpecies;
 import com.wally.coffee.sim.batch.CoffeeBatch;
 import com.wally.coffee.sim.brew.Brew;
 import com.wally.coffee.sim.brew.Extraction;
@@ -20,12 +23,14 @@ import com.wally.coffee.sim.roast.RoastDefect;
 import com.wally.coffee.sim.roast.RoastHeat;
 import com.wally.coffee.sim.roast.RoastOutcome;
 import com.wally.coffee.sim.roast.RoastPhase;
+import com.wally.coffee.world.EnvironmentSampler;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.item.ItemStack;
 
-// Shared wording for tooltips and the loupe
+// Shared wording for tooltips, the loupe and station messages
 public final class CoffeeText {
     private CoffeeText() {}
 
@@ -39,7 +44,8 @@ public final class CoffeeText {
                         genetics.diseaseResistance()).withStyle(ChatFormatting.DARK_GRAY)));
         // A species that can't pollinate itself sets little fruit alone, which players can't see coming
         if (!genetics.species().selfFertile()) {
-            lines.add(Component.translatable("coffeebarista.genetics.partner", species(genetics.species())).withStyle(ChatFormatting.YELLOW));
+            lines.add(Component.translatable("coffeebarista.genetics.partner", species(genetics.species()),
+                    EnvironmentSampler.POLLEN_RANGE, EnvironmentSampler.POLLEN_HEIGHT).withStyle(ChatFormatting.YELLOW));
         }
         return List.copyOf(lines);
     }
@@ -122,6 +128,21 @@ public final class CoffeeText {
         return DryingBatches.hullable(batch)
                 ? Component.translatable("coffeebarista.drying.hull").withStyle(ChatFormatting.GREEN)
                 : Component.translatable("coffeebarista.drying.too_wet").withStyle(ChatFormatting.RED);
+    }
+
+    // Where coffee that is not yet ready for the pan or grinder should go instead
+    public static Optional<Component> beforeRoastingHint(ItemStack stack) {
+        if (ModSpecies.all().stream().anyMatch(entry -> stack.is(entry.beans().get()))) {
+            return Optional.of(Component.translatable("coffeebarista.roast.planting_beans"));
+        }
+        if (stack.is(ModItems.DRIED_CHERRIES.get())) {
+            return CoffeeBatches.fromCherries(stack).map(CoffeeText::hulling)
+                    .or(() -> Optional.of(Component.translatable("coffeebarista.roast.missing_cherry_batch")));
+        }
+        if (ModSpecies.ofCherries(stack).isPresent()) {
+            return Optional.of(Component.translatable("coffeebarista.roast.fresh_cherries"));
+        }
+        return Optional.empty();
     }
 
     private static String percent(double moisture) {

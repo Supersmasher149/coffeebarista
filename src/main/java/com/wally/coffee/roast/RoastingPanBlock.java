@@ -4,8 +4,7 @@ import com.wally.coffee.station.StationBlock;
 import java.util.Locale;
 import java.util.Optional;
 
-import com.wally.coffee.batch.CoffeeBatches;
-import com.wally.coffee.registry.ModSpecies;
+import com.wally.coffee.batch.CoffeeText;
 import com.wally.coffee.registry.ModItems;
 
 import com.wally.coffee.registry.ModBlockEntities;
@@ -109,33 +108,22 @@ public class RoastingPanBlock extends StationBlock<RoastingPanBlock.Contents> {
         }
         // Coffee at the wrong step says where it should go instead, rather than being ignored
         if (!level.isClientSide()) {
-            refusal(stack).ifPresent(reason -> player.sendOverlayMessage(Component.translatable(reason)));
+            refusal(stack).ifPresent(player::sendOverlayMessage);
         }
         return InteractionResult.PASS;
     }
 
-    private static Optional<String> refusal(ItemStack stack) {
-        if (stack.is(ModItems.ROASTED_COFFEE.get()) || stack.is(ModItems.GROUND_COFFEE.get())) {
-            return Optional.of("coffeebarista.roast.already_roasted");
+    private static Optional<Component> refusal(ItemStack stack) {
+        if (stack.is(ModItems.GROUND_COFFEE.get())) {
+            return Optional.of(Component.translatable("coffeebarista.grind.already_ground"));
+        }
+        if (stack.is(ModItems.ROASTED_COFFEE.get())) {
+            return Optional.of(Component.translatable("coffeebarista.roast.already_roasted"));
         }
         if (stack.is(ModItems.GREEN_COFFEE.get())) {
-            return Optional.of("coffeebarista.roast.not_green");
+            return Optional.of(Component.translatable("coffeebarista.roast.not_green"));
         }
-        return earlierStep(stack);
-    }
-
-    /** Why coffee from before the pan (planting beans or cherries) can't be roasted yet, and what to do with it. */
-    public static Optional<String> earlierStep(ItemStack stack) {
-        if (ModSpecies.all().stream().anyMatch(entry -> stack.is(entry.beans().get()))) {
-            return Optional.of("coffeebarista.roast.planting_beans");
-        }
-        if (stack.is(ModItems.DRIED_CHERRIES.get())) {
-            return Optional.of("coffeebarista.roast.dried_cherries");
-        }
-        if (CoffeeBatches.fromCherries(stack).isPresent()) {
-            return Optional.of("coffeebarista.roast.fresh_cherries");
-        }
-        return Optional.empty();
+        return CoffeeText.beforeRoastingHint(stack);
     }
 
     @Override
