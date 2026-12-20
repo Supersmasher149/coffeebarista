@@ -35,7 +35,14 @@ class LangStyleTest {
     private static final List<String> SENTENCE_KEYS = List.of(
             "coffeebarista.drying.not_ready", "coffeebarista.drying.too_wet", "coffeebarista.drying.empty",
             "coffeebarista.roast.busy", "coffeebarista.roast.empty",
+            "coffeebarista.roast.not_green", "coffeebarista.roast.planting_beans", "coffeebarista.roast.fresh_cherries",
+            "coffeebarista.roast.missing_cherry_batch", "coffeebarista.roast.already_roasted",
             "coffeebarista.grind.full", "coffeebarista.grind.busy", "coffeebarista.grind.empty", "coffeebarista.grind.idle",
+            "coffeebarista.grind.not_roasted", "coffeebarista.grind.already_ground",
+            // The loupe's advice on a plant says what to do, in sentences
+            "coffeebarista.loupe.advice.water", "coffeebarista.loupe.advice.nutrients", "coffeebarista.loupe.advice.nutrients_ripe",
+            "coffeebarista.loupe.advice.diseased",
+            "coffeebarista.loupe.advice.partner", "coffeebarista.loupe.advice.scorch",
             "coffeebarista.brew.no_filter", "coffeebarista.brew.has_filter", "coffeebarista.brew.no_grounds",
             "coffeebarista.brew.add_water", "coffeebarista.brew.filter_full", "coffeebarista.brew.wet",
             "coffeebarista.brew.no_room", "coffeebarista.brew.no_room_bucket", "coffeebarista.brew.serve_first",
@@ -48,7 +55,8 @@ class LangStyleTest {
     private static final Pattern GUIDE_POINT = Pattern.compile("coffeebarista\\.guide\\.[a-z_]+\\.\\d+");
 
     // Indented on purpose, as continuation lines of the loupe's readout
-    private static final Set<String> MAY_START_WITH_SPACES = Set.of("coffeebarista.drying.mouldy", "coffeebarista.drying.eta");
+    private static final Set<String> MAY_START_WITH_SPACES = Set.of("coffeebarista.drying.mouldy", "coffeebarista.drying.eta",
+            "coffeebarista.drying.eta_shade");
 
     // Keys whose siblings (same prefix) are interchangeable and so take the same format arguments
     private static final List<String> FAMILIES = List.of(

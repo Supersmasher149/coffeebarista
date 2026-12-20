@@ -4,10 +4,13 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.Consumer;
+import com.mojang.authlib.GameProfile;
 import com.wally.coffee.CoffeeBarista;
 import com.wally.coffee.registry.ModDataComponents;
 import com.wally.coffee.registry.ModItems;
@@ -46,6 +49,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -171,6 +175,46 @@ final class GameTestSupport {
 
     static void hold(Player player, ItemStack stack) {
         player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack);
+    }
+
+    static final class MessagePlayer extends Player {
+        private final List<Component> messages = new ArrayList<>();
+
+        MessagePlayer(GameTestHelper helper) {
+            super(helper.getLevel(), new GameProfile(UUID.randomUUID(), "test-messages"));
+        }
+
+        @Override
+        public GameType gameMode() {
+            return GameType.SURVIVAL;
+        }
+
+        @Override
+        public boolean isClientAuthoritative() {
+            return false;
+        }
+
+        @Override
+        public void sendSystemMessage(Component message) {
+            this.messages.add(message);
+        }
+
+        @Override
+        public void sendOverlayMessage(Component message) {
+            this.messages.add(message);
+        }
+
+        List<String> takeMessageKeys(GameTestHelper helper) {
+            List<String> keys = new ArrayList<>();
+            for (Component message : this.messages) {
+                helper.assertTrue(allTranslated(message, Language.getInstance()), "untranslated message: " + message);
+                if (message.getContents() instanceof TranslatableContents translatable) {
+                    keys.add(translatable.getKey());
+                }
+            }
+            this.messages.clear();
+            return keys;
+        }
     }
 
     static final CoffeeBatch BREWED = PourOver.brew(GROUND_BATCH, 1, 1);

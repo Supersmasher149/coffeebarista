@@ -17,7 +17,11 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -45,8 +49,10 @@ final class PlantGameTests {
         test("random_ticks_grow_the_plant", PlantGameTests::randomTicksGrowThePlant);
         test("harvest_returns_to_mature", PlantGameTests::harvestReturnsToMature);
         test("loupe_does_not_harvest", PlantGameTests::loupeDoesNotHarvest);
+        test("loupe_names_growing_remedies", PlantGameTests::loupeNamesGrowingRemedies);
         test("breaking_drops_bean_with_genetics", PlantGameTests::breakingDropsBeanWithGenetics);
         test("pulping_keeps_genetics", PlantGameTests::pulpingKeepsGenetics);
+        test("pulping_shift_click_uses_one_bucket", PlantGameTests::pulpingShiftClickUsesOneBucket);
         test("cherries_start_a_batch", PlantGameTests::cherriesStartABatch);
         test("planting_stock_stays_apart_from_green_coffee", PlantGameTests::plantingStockStaysApartFromGreenCoffee);
         test("wild_arabica_provides_starter_beans",
@@ -123,6 +129,32 @@ final class PlantGameTests {
         helper.succeed();
     }
 
+    private static void loupeNamesGrowingRemedies(GameTestHelper helper) {
+        helper.setBlock(GROUND, Blocks.DIRT);
+        helper.setBlock(GROUND.east(), Blocks.DIRT);
+        helper.setBlock(PLANT, ModBlocks.ROBUSTA_PLANT.get());
+        helper.setBlock(PLANT.east(), ModBlocks.ROBUSTA_PLANT.get());
+        var plant = helper.getBlockEntity(PLANT, CoffeePlantBlockEntity.class);
+        var young = helper.getBlockEntity(PLANT.east(), CoffeePlantBlockEntity.class);
+        plant.plant().stage = GrowthStage.RIPE;
+        plant.plant().nutrients = 0;
+        CoffeePlantBlock.update(helper.getLevel(), helper.absolutePos(PLANT), plant);
+
+        MessagePlayer player = new MessagePlayer(helper);
+        hold(player, new ItemStack(ModItems.COFFEE_LOUPE.get()));
+        helper.useBlock(PLANT, player);
+        var keys = player.takeMessageKeys(helper);
+        helper.assertTrue(keys.contains("coffeebarista.loupe.advice.nutrients_ripe"), "ripe plant gets harvest-first advice");
+        helper.assertFalse(keys.contains("coffeebarista.loupe.advice.nutrients"), "no advice to fertilise the ripe plant now");
+        helper.assertTrue(keys.contains("coffeebarista.loupe.advice.partner"), "young Robusta is not a pollen donor");
+
+        young.plant().stage = GrowthStage.MATURE;
+        CoffeePlantBlock.update(helper.getLevel(), helper.absolutePos(PLANT.east()), young);
+        helper.useBlock(PLANT, player);
+        helper.assertFalse(player.takeMessageKeys(helper).contains("coffeebarista.loupe.advice.partner"), "mature Robusta donates pollen");
+        helper.succeed();
+    }
+
     private static void pulpingKeepsGenetics(GameTestHelper helper) {
         ItemStack cherry = new ItemStack(ModItems.ARABICA_CHERRIES.get());
         cherry.set(ModDataComponents.GENETICS.get(), STOCK);
@@ -133,6 +165,30 @@ final class PlantGameTests {
         ItemStack beans = recipe.orElseThrow().value().assemble(input);
         helper.assertTrue(beans.is(ModItems.ARABICA_BEANS.get()) && beans.getCount() == 2, "makes two beans");
         helper.assertValueEqual(beans.get(ModDataComponents.GENETICS.get()), STOCK, "bean genetics");
+        // A full bucket is the crafting remainder
+        var remaining = recipe.orElseThrow().value().getRemainingItems(input);
+        helper.assertTrue(remaining.get(1).is(Items.WATER_BUCKET), "the water bucket is kept, got " + remaining.get(1));
+        helper.assertTrue(remaining.get(0).isEmpty(), "nothing is left of the cherry");
+        helper.succeed();
+    }
+
+    private static void pulpingShiftClickUsesOneBucket(GameTestHelper helper) {
+        helper.setBlock(PLANT, Blocks.CRAFTING_TABLE);
+        @SuppressWarnings("removal")
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        try {
+            var access = ContainerLevelAccess.create(helper.getLevel(), helper.absolutePos(PLANT));
+            var menu = new CraftingMenu(1, player.getInventory(), access);
+            menu.getSlot(1).set(fineCherries(12));
+            menu.getSlot(2).set(new ItemStack(Items.WATER_BUCKET));
+            helper.assertTrue(menu.getSlot(0).hasItem(), "pulping is offered");
+            menu.clicked(0, 0, ContainerInput.QUICK_MOVE, player);
+            helper.assertTrue(menu.getSlot(1).getItem().isEmpty(), "one shift-click pulps every cherry");
+            helper.assertTrue(menu.getSlot(2).getItem().is(Items.WATER_BUCKET), "the full bucket stays in the grid");
+            helper.assertValueEqual(player.getInventory().countItem(ModItems.ARABICA_BEANS.get()), 24, "beans crafted into inventory");
+        } finally {
+            helper.getLevel().getServer().getPlayerList().remove(player);
+        }
         helper.succeed();
     }
 

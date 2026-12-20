@@ -1,6 +1,7 @@
 package com.wally.coffee.loupe;
 
 import com.wally.coffee.batch.CoffeeText;
+import java.util.List;
 import java.util.Locale;
 
 import com.wally.coffee.plant.CoffeePlantBlockEntity;
@@ -71,12 +72,13 @@ public class CoffeeLoupeItem extends Item {
         }
         Player player = context.getPlayer();
         if (player != null && context.getLevel() instanceof ServerLevel level) {
-            report(player, entity, EnvironmentSampler.sample(level, context.getClickedPos()));
+            report(player, entity, EnvironmentSampler.sample(level, context.getClickedPos()),
+                    EnvironmentSampler.pollenDonors(level, context.getClickedPos()));
         }
         return InteractionResult.SUCCESS;
     }
 
-    private static void report(Player player, CoffeePlantBlockEntity entity, Environment env) {
+    private static void report(Player player, CoffeePlantBlockEntity entity, Environment env, List<Genetics> donors) {
         Genetics genetics = entity.genetics();
         PlantState plant = entity.plant();
 
@@ -97,6 +99,30 @@ public class CoffeeLoupeItem extends Item {
         if (plant.samples > 0) {
             player.sendSystemMessage(Component.translatable("coffeebarista.loupe.fruit",
                     CoffeeText.grade(FruitGrade.fromScore(plant.averageQuality()))));
+        }
+        advise(player, genetics, plant, env, donors);
+    }
+
+    // What the player can do about whatever is holding the plant back, one line each, so no problem is left unexplained
+    private static void advise(Player player, Genetics genetics, PlantState plant, Environment env, List<Genetics> donors) {
+        Component species = CoffeeText.species(genetics.species());
+        if (plant.diseased) {
+            player.sendSystemMessage(Component.translatable("coffeebarista.loupe.advice.diseased").withStyle(ChatFormatting.YELLOW));
+        }
+        if (GrowthSimulator.waterFit(plant) < 1) {
+            player.sendSystemMessage(Component.translatable("coffeebarista.loupe.advice.water").withStyle(ChatFormatting.YELLOW));
+        }
+        if (GrowthSimulator.nutrientFit(plant) < 1) {
+            String advice = plant.stage.harvestable()
+                    ? "coffeebarista.loupe.advice.nutrients_ripe" : "coffeebarista.loupe.advice.nutrients";
+            player.sendSystemMessage(Component.translatable(advice).withStyle(ChatFormatting.YELLOW));
+        }
+        if (!genetics.species().selfFertile() && donors.stream().noneMatch(donor -> genetics.species().acceptsPollenFrom(donor.species()))) {
+            player.sendSystemMessage(Component.translatable("coffeebarista.loupe.advice.partner", species,
+                    EnvironmentSampler.POLLEN_RANGE, EnvironmentSampler.POLLEN_HEIGHT).withStyle(ChatFormatting.YELLOW));
+        }
+        if (GrowthSimulator.scorching(genetics, env)) {
+            player.sendSystemMessage(Component.translatable("coffeebarista.loupe.advice.scorch", species).withStyle(ChatFormatting.YELLOW));
         }
     }
 
@@ -120,7 +146,8 @@ public class CoffeeLoupeItem extends Item {
             // Only an estimate: it assumes the present conditions hold
             DryingSimulator.ticksUntilDried(lot.state(), origin.species(), conditions).ifPresent(ticks -> {
                 if (ticks > 0) {
-                    player.sendSystemMessage(Component.translatable("coffeebarista.drying.eta", (ticks + 1199) / 1200)
+                    player.sendSystemMessage(Component.translatable(conditions.inSun() ? "coffeebarista.drying.eta" : "coffeebarista.drying.eta_shade",
+                                    (ticks + 1199) / 1200)
                             .withStyle(ChatFormatting.GRAY));
                 }
             });

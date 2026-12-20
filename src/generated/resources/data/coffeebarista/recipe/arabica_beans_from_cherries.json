@@ -1,5 +1,5 @@
 {
-  "type": "minecraft:crafting_transmute",
+  "type": "coffeebarista:pulping",
   "input": "coffeebarista:arabica_cherries",
   "material": "minecraft:water_bucket",
   "result": {

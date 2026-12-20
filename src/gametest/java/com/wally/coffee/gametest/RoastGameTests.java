@@ -60,6 +60,8 @@ final class RoastGameTests {
         test("roasted_batch_survives_saving", RoastGameTests::roastedBatchSurvivesSaving);
         test("roasted_tooltip_is_translated", RoastGameTests::roastedTooltipIsTranslated);
         test("pan_recipe_loads", RoastGameTests::panRecipeLoads);
+        test("pan_tops_up_by_hand", RoastGameTests::panTopsUpByHand);
+        test("wrong_coffee_explains_itself", RoastGameTests::wrongCoffeeExplainsItself);
     }
 
     static RoastingPanBlockEntity pan(GameTestHelper helper, BlockState below) {
@@ -255,5 +257,57 @@ final class RoastGameTests {
         var recipe = helper.getLevel().getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel());
         helper.assertTrue(recipe.orElseThrow().value().assemble(input).is(ModItems.ROASTING_PAN.get()), "crafts a roasting pan");
         helper.succeed();
+    }
+
+    // More of the same green coffee tops a charge up by hand, as a hopper does, until it is full
+    private static void panTopsUpByHand(GameTestHelper helper) {
+        RoastingPanBlockEntity pan = pan(helper, Blocks.STONE.defaultBlockState());
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, green(5));
+        helper.useBlock(PLANT, player);
+        helper.assertValueEqual(pan.beans().getCount(), 5, "first handful");
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, green(20));
+        helper.useBlock(PLANT, player);
+        helper.assertValueEqual(pan.beans().getCount(), 16, "topped up to a full charge");
+        helper.assertValueEqual(player.getMainHandItem().getCount(), 9, "only what fitted was taken");
+        helper.assertValueEqual(panShows(helper), RoastingPanBlock.Contents.DRYING, "still roasting");
+        helper.succeed();
+    }
+
+    // The real interactions refuse coffee from the wrong step and tell the player where to take it
+    private static void wrongCoffeeExplainsItself(GameTestHelper helper) {
+        RoastingPanBlockEntity pan = pan(helper, Blocks.STONE.defaultBlockState());
+        MessagePlayer player = new MessagePlayer(helper);
+        ItemStack dried = new ItemStack(ModItems.DRIED_CHERRIES.get());
+        dried.set(ModDataComponents.BATCH.get(), BATCH);
+        ItemStack wet = dried.copy();
+        wet.set(ModDataComponents.BATCH.get(), BATCH.withMoisture(30));
+        assertRefusal(helper, player, new ItemStack(ModItems.ARABICA_BEANS.get(), 3), "roast.planting_beans");
+        assertRefusal(helper, player, fineCherries(1), "roast.fresh_cherries");
+        assertRefusal(helper, player, dried, "drying.hull");
+        assertRefusal(helper, player, wet, "drying.too_wet");
+        assertRefusal(helper, player, new ItemStack(ModItems.DRIED_CHERRIES.get()), "roast.missing_cherry_batch");
+        assertRefusal(helper, player, roasted(1), "roast.already_roasted");
+        assertRefusal(helper, player, groundCoffee(1), "grind.already_ground");
+        helper.assertTrue(pan.isEmpty(), "no refused item went in the pan");
+
+        helper.setBlock(PLANT, ModBlocks.HAND_GRINDER.get());
+        assertRefusal(helper, player, dried, "drying.hull");
+        assertRefusal(helper, player, wet, "drying.too_wet");
+        assertRefusal(helper, player, green(1), "grind.not_roasted");
+        assertRefusal(helper, player, groundCoffee(1), "grind.already_ground");
+
+        // Only the species that can't pollinate itself warns about partners on its beans
+        helper.assertValueEqual(CoffeeText.genetics(com.wally.coffee.sim.plant.Genetics.defaults(com.wally.coffee.sim.plant.Species.ROBUSTA)).size(), 4, "robusta warns");
+        helper.assertValueEqual(CoffeeText.genetics(com.wally.coffee.sim.plant.Genetics.defaults(com.wally.coffee.sim.plant.Species.ARABICA)).size(), 3, "arabica doesn't");
+        helper.succeed();
+    }
+
+    private static void assertRefusal(GameTestHelper helper, MessagePlayer player, ItemStack stack, String key) {
+        int count = stack.getCount();
+        hold(player, stack);
+        helper.useBlock(PLANT, player);
+        helper.assertValueEqual(player.takeMessageKeys(helper), List.of("coffeebarista." + key), "refusal message");
+        helper.assertValueEqual(player.getMainHandItem().getCount(), count, "refused item stays in hand");
     }
 }
