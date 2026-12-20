@@ -16,6 +16,7 @@
   "coffeebarista.configuration.growthSpeedMultiplier": "Growth Speed Multiplier",
   "coffeebarista.configuration.diseaseEnabled": "Plant Disease",
   "coffeebarista.configuration.alwaysShowDetails": "Always Show Full Tooltips",
+  "coffeebarista.configuration.alwaysShowDetails.tooltip": "Show full coffee tooltips without holding Shift",
   "coffeebarista.genetics.variety": "Variety %s (generation %s)",
   "coffeebarista.genetics.growth": "Vigour %s, yield %s, quality %s",
   "coffeebarista.genetics.hardiness": "Resists: drought %s, temperature %s, disease %s",
