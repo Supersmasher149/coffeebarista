@@ -128,7 +128,7 @@ public final class GuideBook {
                             "minecraft:brick", "minecraft:brick", "minecraft:brick"),
                     row("order", item("minecraft:paper"), ARROW, item("coffeebarista:ground_coffee@medium"), ARROW,
                             item("minecraft:potion@water"), ARROW, item("coffeebarista:coffee_cup"))),
-            more("balance", 6, item("coffeebarista:brewed_coffee"),
+            more("balance", 7, item("coffeebarista:brewed_coffee"),
                     row("first", item("coffeebarista:ground_coffee@medium"), item("minecraft:potion@water"), ARROW,
                             item("coffeebarista:brewed_coffee")),
                     large("sour", new Art("grind_coarse"), ARROW, new Art("grind_fine")),

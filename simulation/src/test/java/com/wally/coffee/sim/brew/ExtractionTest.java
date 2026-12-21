@@ -58,6 +58,43 @@ class ExtractionTest {
         }
     }
 
+    // The guide's "Light Arabica: 4 coffee, 1 Water Bucket" (a bucket is three pours)
+    @Test
+    void lightArabicaBalancesOnlyAtFourDosesToThreePours() {
+        for (double development : new double[] {0.3, 0.6, 0.99}) {
+            Roast light = new Roast(RoastOutcome.LIGHT, RoastDefect.NONE, development);
+            for (int doses = 1; doses <= PourOver.MAX_GROUNDS; doses++) {
+                for (int pours = 1; pours <= PourOver.MAX_POURS; pours++) {
+                    // Too much water is weak, equal parts included, and any more coffee is strong
+                    Flavour expected = doses == 4 && pours == 3 ? Flavour.BALANCED : doses <= pours ? Flavour.WEAK : Flavour.STRONG;
+                    assertEquals(expected, handBrew(Species.ARABICA, light, GrindSize.MEDIUM, doses, pours),
+                            doses + " doses in " + pours + " pours at development " + development);
+                }
+            }
+            assertEquals(Flavour.SOUR, handBrew(Species.ARABICA, light, GrindSize.COARSE, 4, 3));
+            assertEquals(Flavour.BITTER, handBrew(Species.ARABICA, light, GrindSize.FINE, 4, 3));
+        }
+    }
+
+    // Why that hint names Arabica and the light roast
+    @Test
+    void lightRobustaAndMediumRoastsBalanceAtEqualDosesAndPours() {
+        Roast light = new Roast(RoastOutcome.LIGHT, RoastDefect.NONE, 0.6);
+        for (int parts = 1; parts <= PourOver.MAX_GROUNDS; parts++) {
+            assertEquals(Flavour.BALANCED, handBrew(Species.ROBUSTA, light, GrindSize.MEDIUM, parts, parts));
+            assertEquals(Flavour.BALANCED, handBrew(Species.ROBUSTA, MEDIUM, GrindSize.MEDIUM, parts, parts));
+            assertEquals(Flavour.BALANCED, handBrew(Species.ARABICA, MEDIUM, GrindSize.MEDIUM, parts, parts));
+        }
+        assertEquals(Flavour.STRONG, handBrew(Species.ROBUSTA, light, GrindSize.MEDIUM, 4, 3));
+        assertEquals(Flavour.STRONG, handBrew(Species.ARABICA, MEDIUM, GrindSize.MEDIUM, 4, 3));
+    }
+
+    // What a roast tastes like ground in the hand grinder and brewed in the carafe
+    private static Flavour handBrew(Species species, Roast roast, GrindSize size, int doses, int pours) {
+        CoffeeBatch roasted = CoffeeBatch.fromCherries(species, FruitGrade.FINE).withMoisture(1.6).withRoast(roast);
+        return PourOver.brew(HandGrinder.grind(roasted, size), doses, pours).extraction().orElseThrow().flavour();
+    }
+
     @Test
     void grindStillDecidesABigBrew() {
         CoffeeBatch roasted = CoffeeBatch.fromCherries(Species.ARABICA, FruitGrade.FINE).withMoisture(1.6).withRoast(MEDIUM);

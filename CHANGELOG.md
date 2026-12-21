@@ -21,7 +21,7 @@ The first playable tier of CoffeeBarista: one hand-made way through every step f
 - **Quality carries through**: growing, drying, roasting, grinding and brewing each change the final cup. Hold Shift on any coffee item to see what each step did.
 
 ### Also
-- **Coffee Guide**: an illustrated in-game book of short pointers for every step, with chapter tabs, crafting grids and pictures of the plants and stations. Craft it from Paper and Wheat Seeds or coffee beans.
+- **Coffee Guide**: an illustrated in-game book of short pointers for every step, with chapter tabs, crafting grids and pictures of the plants and stations, and the coffee-to-water mix a light Arabica roast needs. Craft it from Paper and Wheat Seeds or coffee beans.
 - **Hopper support**: hoppers can load and empty every station.
 - **Advancement tutorial**: walks you through the whole chain.
 - **Recipe book**: unlocks recipes as you pick up each ingredient.

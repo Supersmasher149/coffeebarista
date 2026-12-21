@@ -7,6 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
 import com.wally.coffee.sim.batch.CoffeeBatch;
+import com.wally.coffee.sim.brew.PourOver;
+import com.wally.coffee.sim.grind.GrindSize;
+import com.wally.coffee.sim.grind.HandGrinder;
 import com.wally.coffee.sim.plant.FruitGrade;
 import com.wally.coffee.sim.plant.Species;
 
@@ -85,5 +88,42 @@ class RoastBatchesTest {
         assertEquals(GREEN.quality(), drier.quality());
 
         assertTrue(RoastBatches.started(roastUntil(GREEN, RoastPhase.BROWNING)));
+    }
+
+    // The guide's "Light: late in the popping": the first third or so of the popping is still underdeveloped, and from
+    // there to its end every light roast makes the same cup, so late is safe and costs nothing
+    @Test
+    void aLightRoastIsAsGoodLateInThePoppingAsEarly() {
+        for (Species species : Species.values()) {
+            for (FruitGrade grade : FruitGrade.values()) {
+                for (RoastHeat heat : new RoastHeat[] {RoastHeat.LOW, RoastHeat.MEDIUM, RoastHeat.HIGH}) {
+                    String what = species + " " + grade + " at " + heat.id();
+                    CoffeeBatch green = CoffeeBatch.fromCherries(species, grade).withMoisture(11);
+                    RoastInput input = RoastBatches.input(green);
+                    RoastState state = RoastState.charge(input);
+                    while (!state.cracked()) {
+                        RoastSimulator.tick(input, state, heat.level());
+                    }
+                    double cup = -1;
+                    int underdeveloped = 0;
+                    int light = 0;
+                    while (state.phase() == RoastPhase.FIRST_CRACK) {
+                        CoffeeBatch roasted = RoastBatches.toBatch(green, state);
+                        if (roasted.roast().orElseThrow().defective()) {
+                            assertEquals(0, light, what + ": only the start is defective");
+                            underdeveloped++;
+                        } else {
+                            assertEquals(RoastOutcome.LIGHT, roasted.roast().orElseThrow().outcome(), what);
+                            double quality = PourOver.brew(HandGrinder.grind(roasted, GrindSize.MEDIUM), 4, 3).quality();
+                            if (light++ == 0) cup = quality;
+                            assertEquals(cup, quality, 1e-9, what + " at " + state.seconds() + "s");
+                        }
+                        RoastSimulator.tick(input, state, heat.level());
+                    }
+                    double wait = underdeveloped / (double) (underdeveloped + light);
+                    assertTrue(wait > 0.25 && wait < 0.45, what + ": underdeveloped for " + wait + " of the popping");
+                }
+            }
+        }
     }
 }
