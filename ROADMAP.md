@@ -6,9 +6,12 @@ CoffeeBarista combines cozy farming and café building, deep specialty-coffee si
 
 ## Starting point
 
-- Arabica and Robusta are already plantable perennials. Growth responds to temperature, altitude, water, soil, light, and shade. Pollination, inherited traits, stress, disease, ripeness, and cherry grades are in place.
-- The coffee loupe shows plant conditions and genetics. Cherries carry fruit grade and offspring genetics; the current cherry-to-bean recipe produces plantable beans. Survival discovery and drink production still need to be built.
-- The [MVP checklist](Untitled.md) tracks individual tasks (`MVP-001`–`MVP-025`). [Growth rules](src/main/java/com/wally/coffee/plant/GrowthSimulator.java) and [in-world tests](src/main/java/com/wally/coffee/gametest/CoffeeGameTests.java) provide the baseline for further work.
+The current version, **0.1.0-alpha**, has one manual method for every production stage, from a wild shrub to a cup you drink, all obtainable in survival. The [changelog](CHANGELOG.md) lists what it includes.
+
+- **Farming:** Wild Arabica and Robusta generate in suitable warmer biomes and drop starter beans. Both are perennials whose growth responds to temperature, altitude, water, soil, light, and shade. Pollination, inherited traits, stress, disease, ripeness, and cherry grades are in place. Cherries can be pulped into plantable beans that keep their genetics, or dried for coffee.
+- **Seed to cup:** The drying rack, hulling recipe, roasting pan, hand grinder, and carafe brewer make black coffee. Each batch carries its species, source cherry grade, moisture, and quality, and gains roast, grind, brew, and extraction attributes on the way. A well-made cup gives a temporary boost; a sour, bitter, weak, or badly roasted one gives a short penalty.
+- **Guidance and automation:** An advancement tutorial, the illustrated Coffee Guide, recipe book unlocks, and tooltips explain each step. The coffee loupe inspects plants and stations. Hoppers can load and empty every station.
+- **For contributors:** The [MVP checklist](MVP-CHECKLIST.md) records the completed tasks (`MVP-001`–`MVP-025`). The [growth rules](simulation/src/main/java/com/wally/coffee/sim/plant/GrowthSimulator.java), the [other simulation rules](simulation/src/main/java/com/wally/coffee/sim/), and the [in-world tests](src/gametest/java/com/wally/coffee/gametest/), with one class per stage, provide the baseline for further work.
 
 ## 1. Homestead — survival MVP
 
@@ -73,4 +76,4 @@ Seed banks and cultivar family trees; advanced storage and freshness management;
 
 ---
 
-Source: the [shared CoffeeBarista design conversation](https://chatgpt.com/share/6b124fd0-e04c-83ea-b108-d1f6285cd007), the [existing MVP checklist](Untitled.md), and the current project files. The share’s formal specification reply is unavailable; the milestone order and release checks above are proposed from the available material.
+Source: the [shared CoffeeBarista design conversation](https://chatgpt.com/share/6b124fd0-e04c-83ea-b108-d1f6285cd007), the [existing MVP checklist](MVP-CHECKLIST.md), and the current project files. The share’s formal specification reply is unavailable; the milestone order and release checks above are proposed from the available material.

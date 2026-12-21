@@ -1,3 +1,5 @@
+# CoffeeBarista MVP checklist
+
 Foundation
 - [x] MVP-001: NeoForge project and development environment
 - [x] MVP-002: Independent simulation module — growth rules and unit tests run in the plain Java `:simulation` subproject, bundled into the mod JAR.
