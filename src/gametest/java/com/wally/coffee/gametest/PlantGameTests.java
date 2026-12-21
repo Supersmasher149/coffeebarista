@@ -1,5 +1,6 @@
 package com.wally.coffee.gametest;
 
+import java.util.ArrayList;
 import java.util.List;
 import com.wally.coffee.batch.CoffeeBatches;
 import com.wally.coffee.plant.CoffeePlantBlock;
@@ -14,9 +15,11 @@ import com.wally.coffee.sim.plant.GrowthStage;
 import com.wally.coffee.sim.plant.Species;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.commands.FillBiomeCommand;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerInput;
@@ -29,6 +32,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -50,6 +55,8 @@ final class PlantGameTests {
         test("harvest_returns_to_mature", PlantGameTests::harvestReturnsToMature);
         test("loupe_does_not_harvest", PlantGameTests::loupeDoesNotHarvest);
         test("loupe_names_growing_remedies", PlantGameTests::loupeNamesGrowingRemedies);
+        test("loupe_names_a_bad_climate", PlantGameTests::loupeNamesABadClimate);
+        test("loupe_names_darkness", PlantGameTests::loupeNamesDarkness);
         test("breaking_drops_bean_with_genetics", PlantGameTests::breakingDropsBeanWithGenetics);
         test("pulping_keeps_genetics", PlantGameTests::pulpingKeepsGenetics);
         test("pulping_shift_click_uses_one_bucket", PlantGameTests::pulpingShiftClickUsesOneBucket);
@@ -153,6 +160,64 @@ final class PlantGameTests {
         helper.useBlock(PLANT, player);
         helper.assertFalse(player.takeMessageKeys(helper).contains("coffeebarista.loupe.advice.partner"), "mature Robusta donates pollen");
         helper.succeed();
+    }
+
+    private static final String ADVICE = "coffeebarista.loupe.advice.";
+
+    // The loupe's advice about where the plant stands, without the prefix, if it stood in this biome. The biome is put
+    // back at once, so tests running beside this one never see it.
+    private static List<String> siteAdvice(GameTestHelper helper, ResourceKey<Biome> biome) {
+        var level = helper.getLevel();
+        Holder<Biome> before = level.getBiome(helper.absolutePos(PLANT));
+        MessagePlayer player = new MessagePlayer(helper);
+        hold(player, new ItemStack(ModItems.COFFEE_LOUPE.get()));
+        try {
+            fillBiome(helper, level.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(biome));
+            helper.useBlock(PLANT, player);
+        } finally {
+            fillBiome(helper, before);
+        }
+        List<String> site = List.of("too_hot", "too_cold", "too_dark", "scorch");
+        return player.takeMessageKeys(helper).stream().filter(key -> key.startsWith(ADVICE))
+                .map(key -> key.substring(ADVICE.length())).filter(site::contains).toList();
+    }
+
+    // Biomes are stored in 4-block cells and blurred into their neighbours, so the cells around are set too
+    private static void fillBiome(GameTestHelper helper, Holder<Biome> biome) {
+        // Filling with the biome already there counts as an error
+        if (helper.getLevel().getBiome(helper.absolutePos(PLANT)).equals(biome)) {
+            return;
+        }
+        BlockPos from = helper.absolutePos(PLANT).offset(-4, -4, -4);
+        BlockPos to = helper.absolutePos(PLANT).offset(4, 4, 4);
+        // The fill refuses to touch a chunk that isn't loaded, and the area can reach into one
+        BlockPos.betweenClosed(from, to).forEach(helper.getLevel()::getChunkAt);
+        FillBiomeCommand.fill(helper.getLevel(), from, to, biome).ifRight(error -> helper.fail(error.getMessage()));
+    }
+
+    private static void loupeNamesABadClimate(GameTestHelper helper) {
+        ripePlant(helper);
+        helper.assertValueEqual(siteAdvice(helper, Biomes.PLAINS), List.of(), "advice in plains");
+        // In full sun too, but shade wouldn't be enough, so it isn't suggested
+        helper.assertValueEqual(siteAdvice(helper, Biomes.DESERT), List.of("too_hot"), "advice in a desert");
+        helper.assertValueEqual(siteAdvice(helper, Biomes.SNOWY_PLAINS), List.of("too_cold"), "advice in snowy plains");
+        helper.succeed();
+    }
+
+    private static void loupeNamesDarkness(GameTestHelper helper) {
+        ripePlant(helper);
+        // Walled in up to the block above it, where the light is read, and roofed over
+        List<BlockPos> box = new ArrayList<>();
+        for (BlockPos inside : List.of(PLANT, PLANT.above())) {
+            Direction.Plane.HORIZONTAL.forEach(side -> box.add(inside.relative(side)));
+        }
+        box.add(PLANT.above(2));
+        box.forEach(pos -> helper.setBlock(pos, Blocks.STONE));
+        // The light takes a moment to go
+        helper.succeedWhen(() -> {
+            helper.assertValueEqual(siteAdvice(helper, Biomes.PLAINS), List.of("too_dark"), "advice in the dark");
+            box.forEach(pos -> helper.setBlock(pos, Blocks.AIR));
+        });
     }
 
     private static void pulpingKeepsGenetics(GameTestHelper helper) {

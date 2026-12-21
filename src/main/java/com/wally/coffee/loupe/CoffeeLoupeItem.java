@@ -21,6 +21,7 @@ import com.wally.coffee.sim.plant.FruitGrade;
 import com.wally.coffee.sim.plant.Genetics;
 import com.wally.coffee.sim.plant.GrowthSimulator;
 import com.wally.coffee.sim.plant.PlantState;
+import com.wally.coffee.sim.plant.SiteProblem;
 import com.wally.coffee.sim.roast.RoastBatches;
 import com.wally.coffee.sim.roast.RoastResult;
 import com.wally.coffee.sim.roast.RoastState;
@@ -121,8 +122,13 @@ public class CoffeeLoupeItem extends Item {
             player.sendSystemMessage(Component.translatable("coffeebarista.loupe.advice.partner", species,
                     EnvironmentSampler.POLLEN_RANGE, EnvironmentSampler.POLLEN_HEIGHT).withStyle(ChatFormatting.YELLOW));
         }
-        if (GrowthSimulator.scorching(genetics, env)) {
-            player.sendSystemMessage(Component.translatable("coffeebarista.loupe.advice.scorch", species).withStyle(ChatFormatting.YELLOW));
+        for (SiteProblem problem : GrowthSimulator.siteProblems(genetics, env)) {
+            player.sendSystemMessage((switch (problem) {
+                case TOO_HOT -> Component.translatable("coffeebarista.loupe.advice.too_hot");
+                case TOO_COLD -> Component.translatable("coffeebarista.loupe.advice.too_cold");
+                case TOO_DARK -> Component.translatable("coffeebarista.loupe.advice.too_dark");
+                case SCORCHING -> Component.translatable("coffeebarista.loupe.advice.scorch", species);
+            }).withStyle(ChatFormatting.YELLOW));
         }
     }
 
