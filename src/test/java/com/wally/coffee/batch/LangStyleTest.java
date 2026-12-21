@@ -43,6 +43,7 @@ class LangStyleTest {
             "coffeebarista.loupe.advice.water", "coffeebarista.loupe.advice.nutrients", "coffeebarista.loupe.advice.nutrients_ripe",
             "coffeebarista.loupe.advice.diseased",
             "coffeebarista.loupe.advice.partner", "coffeebarista.loupe.advice.scorch",
+            "coffeebarista.loupe.advice.too_hot", "coffeebarista.loupe.advice.too_cold", "coffeebarista.loupe.advice.too_dark",
             "coffeebarista.brew.no_filter", "coffeebarista.brew.has_filter", "coffeebarista.brew.no_grounds",
             "coffeebarista.brew.add_water", "coffeebarista.brew.filter_full", "coffeebarista.brew.wet",
             "coffeebarista.brew.no_room", "coffeebarista.brew.no_room_bucket", "coffeebarista.brew.serve_first",

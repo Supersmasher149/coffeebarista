@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
@@ -98,6 +99,63 @@ class GrowthSimulatorTest {
         Harvest ideal = grow(ARABICA, IDEAL, List.of());
         assertEquals(FruitGrade.DEFECTIVE, boneMealed.grade());
         assertTrue(boneMealed.cherries() < ideal.cherries(), boneMealed.cherries() + " vs " + ideal.cherries());
+    }
+
+    private static Environment site(double temperature, int light, boolean shaded) {
+        return new Environment((float) temperature, 0, true, false, Soil.RICH, light, shaded);
+    }
+
+    @Test
+    void siteProblemsNameTheFactorAndItsDirection() {
+        assertEquals(Set.of(), GrowthSimulator.siteProblems(ARABICA, IDEAL));
+        assertEquals(Set.of(SiteProblem.TOO_HOT), GrowthSimulator.siteProblems(ARABICA, site(1.6, 15, true)));
+        assertEquals(Set.of(SiteProblem.TOO_COLD), GrowthSimulator.siteProblems(ARABICA, site(0.2, 15, false)));
+        assertEquals(Set.of(SiteProblem.TOO_DARK), GrowthSimulator.siteProblems(ARABICA, site(0.8, 7, true)));
+        assertEquals(Set.of(SiteProblem.TOO_COLD, SiteProblem.TOO_DARK), GrowthSimulator.siteProblems(ARABICA, site(0.2, 7, true)));
+        // The same spot can be too hot for one species and right for another
+        assertEquals(Set.of(), GrowthSimulator.siteProblems(ROBUSTA, site(1.2, 15, false)));
+        assertEquals(Set.of(SiteProblem.TOO_COLD), GrowthSimulator.siteProblems(ROBUSTA, site(0.5, 15, false)));
+        assertEquals(Set.of(SiteProblem.TOO_HOT), GrowthSimulator.siteProblems(ROBUSTA, site(2.0, 15, false)));
+    }
+
+    @Test
+    void slightlyOffSitesAreLeftAloneUnlessTheyAddUp() {
+        // Each of these costs less than a fifth alone, but not together; then the worse one is named
+        Environment warm = site(1.3, 15, false);
+        Environment dim = site(1.0, 11, false);
+        assertEquals(Set.of(), GrowthSimulator.siteProblems(ROBUSTA, warm));
+        assertEquals(Set.of(), GrowthSimulator.siteProblems(ROBUSTA, dim));
+        assertEquals(Set.of(SiteProblem.TOO_DARK), GrowthSimulator.siteProblems(ROBUSTA, site(1.3, 11, false)));
+    }
+
+    @Test
+    void siteProblemsNeverContradictOrRepeatEachOther() {
+        // Shade is enough here
+        assertEquals(Set.of(SiteProblem.SCORCHING), GrowthSimulator.siteProblems(ARABICA, site(1.0, 15, false)));
+        // Shade wouldn't be enough, so only the heat is named
+        assertEquals(Set.of(SiteProblem.TOO_HOT), GrowthSimulator.siteProblems(ARABICA, site(2.0, 15, false)));
+        // Under a high cave roof nothing counts as shade, but more of it is not what a dark spot needs
+        assertEquals(Set.of(SiteProblem.TOO_DARK), GrowthSimulator.siteProblems(ARABICA, site(0.95, 7, false)));
+    }
+
+    @Test
+    void everySiteThatBuildsStressHasAProblemNamed() {
+        for (Genetics genetics : List.of(ARABICA, ROBUSTA)) {
+            for (int step = 0; step <= 40; step++) {
+                for (int light = 0; light <= 15; light++) {
+                    for (boolean shaded : new boolean[] { false, true }) {
+                        Environment env = site(step * 0.05, light, shaded);
+                        PlantState state = new PlantState();
+                        state.hydration = 100;
+                        state.nutrients = 100;
+                        state.stress = 50;
+                        GrowthSimulator.step(genetics, state, env, List::of, new Random(1), false, 1);
+                        assertEquals(state.stress > 50, !GrowthSimulator.siteProblems(genetics, env).isEmpty(),
+                                genetics.species() + " in " + env);
+                    }
+                }
+            }
+        }
     }
 
     @Test

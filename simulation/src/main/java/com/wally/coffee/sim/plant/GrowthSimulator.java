@@ -2,8 +2,10 @@ package com.wally.coffee.sim.plant;
 
 import com.wally.coffee.sim.plant.Growth.SitePreference;
 
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Supplier;
 
 import java.util.random.RandomGenerator;
@@ -14,6 +16,8 @@ public final class GrowthSimulator {
     // plant takes three to four times as long as an ideal one: poor spots show mostly in smaller, worse crops
     private static final double MIN_RATE = 0.35;
     private static final int HIGH_ALTITUDE = 40;
+    // Conditions this far short of ideal are what a plant can't shrug off: its stress builds instead of easing
+    private static final double STRESSFUL_DEFICIT = 0.2;
 
     private GrowthSimulator() {}
 
@@ -137,11 +141,22 @@ public final class GrowthSimulator {
     }
 
     public static double temperatureFit(Genetics genetics, Environment env) {
-        double margin = (genetics.temperatureTolerance() - 5) * 0.03;
-        double temperature = env.effectiveTemperature();
-        double outside = Math.max(genetics.species().traits().growth().climate().minTemperature() - margin - temperature,
-                temperature - genetics.species().traits().growth().climate().maxTemperature() - margin);
+        double outside = Math.max(degreesTooCold(genetics, env), degreesTooHot(genetics, env));
         return Math.clamp(1 - outside / 0.8, 0, 1);
+    }
+
+    // How far outside the plant's comfortable range it is on each side, negative when inside it
+    private static double degreesTooCold(Genetics genetics, Environment env) {
+        return genetics.species().traits().growth().climate().minTemperature() - temperatureMargin(genetics) - env.effectiveTemperature();
+    }
+
+    private static double degreesTooHot(Genetics genetics, Environment env) {
+        double temperature = env.effectiveTemperature();
+        return temperature - genetics.species().traits().growth().climate().maxTemperature() - temperatureMargin(genetics);
+    }
+
+    private static double temperatureMargin(Genetics genetics) {
+        return (genetics.temperatureTolerance() - 5) * 0.03;
     }
 
     public static double waterFit(PlantState state) {
@@ -153,11 +168,46 @@ public final class GrowthSimulator {
     }
 
     public static double lightFit(Genetics genetics, Environment env) {
-        double fit = Math.clamp((env.light() - 5) / 7.0, 0, 1);
+        double fit = brightnessFit(env);
         if (scorching(genetics, env)) {
             fit *= 0.7;
         }
         return fit;
+    }
+
+    private static double brightnessFit(Environment env) {
+        return Math.clamp((env.light() - 5) / 7.0, 0, 1);
+    }
+
+    /**
+     * What about the plant's spot (temperature and light, not water or nutrients) holds it well below ideal, or empty if
+     * nothing does. Well below means short enough of ideal to build stress. Each factor that far short by itself is
+     * named, and so is the worse of the two when only together they fall that short. The problems never call for
+     * opposite remedies: a plant in the dark isn't also told to find shade, and one that shade can't save from the heat
+     * is only too hot.
+     */
+    public static Set<SiteProblem> siteProblems(Genetics genetics, Environment env) {
+        EnumSet<SiteProblem> problems = EnumSet.noneOf(SiteProblem.class);
+        double brightness = brightnessFit(env);
+        if (scorching(genetics, env) && 1 - brightness < STRESSFUL_DEFICIT) {
+            // Shade cools as well, so what matters is whether the plant would still be too hot under it
+            Environment shaded = new Environment(env.temperature(), env.altitude(), env.waterNearby(), env.raining(),
+                    env.soil(), env.light(), true);
+            boolean shadeHelps = 1 - temperatureFit(genetics, shaded) < STRESSFUL_DEFICIT;
+            problems.add(shadeHelps ? SiteProblem.SCORCHING : SiteProblem.TOO_HOT);
+            return problems;
+        }
+        double temperature = temperatureFit(genetics, env);
+        if (1 - temperature * brightness < STRESSFUL_DEFICIT) {
+            return problems;
+        }
+        if (temperature <= brightness || 1 - temperature >= STRESSFUL_DEFICIT) {
+            problems.add(degreesTooHot(genetics, env) > degreesTooCold(genetics, env) ? SiteProblem.TOO_HOT : SiteProblem.TOO_COLD);
+        }
+        if (brightness <= temperature || 1 - brightness >= STRESSFUL_DEFICIT) {
+            problems.add(SiteProblem.TOO_DARK);
+        }
+        return problems;
     }
 
     /** Whether a heat-sensitive plant is suffering in hot, direct sun (and would do better shaded). */
@@ -167,7 +217,7 @@ public final class GrowthSimulator {
 
     private static void updateStressAndHealth(PlantState state, double fit) {
         double deficit = 1 - fit;
-        state.stress = Math.clamp(state.stress + (deficit < 0.2 ? -4 : deficit * 6), 0, 100);
+        state.stress = Math.clamp(state.stress + (deficit < STRESSFUL_DEFICIT ? -4 : deficit * 6), 0, 100);
         double change = state.diseased ? -3 : state.stress > 50 ? -2 : 1.5;
         state.health = Math.clamp(state.health + change, PlantState.MIN_HEALTH, 100);
     }
