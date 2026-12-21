@@ -12,6 +12,8 @@ Paper is the default item in the `coffeebarista:brew_filters` item tag. The filt
 
 A Water Bottle adds one 250 ml pour and a Water Bucket (`minecraft:water_bucket`) adds three. The carafe accepts up to four pours. Extra water must go in before the carafe is ready. Try three doses to one bucket for the same roughly 1:16.7 ratio as your first cup.
 
+A light Arabica roast gives up less, so equal doses and pours come out weak even on a medium grind. Use four doses to one bucket (or three bottles), the only mix that balances it. That is stronger than other roasts need: light Robusta and medium roasts of either species balance at equal doses and pours.
+
 ### Drawdown and servings
 
 Drawdown is the time the water takes to drain through the grounds. Finer grounds, uneven grinds, deeper beds and more pours take longer. A typical one-dose medium brew models around three and a half minutes of contact time and takes about twenty seconds of loaded play. The glass carafe shows the level rising as it drips and makes a sound when it is ready.
