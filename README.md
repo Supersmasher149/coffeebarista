@@ -2,7 +2,7 @@
 
 CoffeeBarista is a Minecraft mod that combines cozy farming and café building, deep specialty-coffee simulation, and optional industrial automation. Players can make a decent cup with simple equipment. Better growing conditions, careful processing, and precise brewing produce a noticeably better cup.
 
-This is **0.1.0-alpha**, the first playable tier: one manual method per production stage, all obtainable in survival. Expect balance changes, and back up your worlds.
+This is **0.1.1-alpha**, still the first playable tier: one manual method per production stage, all obtainable in survival. Expect balance changes, and back up your worlds.
 
 ## From seed to cup
 

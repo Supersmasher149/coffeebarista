@@ -6,7 +6,7 @@ CoffeeBarista combines cozy farming and café building, deep specialty-coffee si
 
 ## Starting point
 
-The current version, **0.1.0-alpha**, has one manual method for every production stage, from a wild shrub to a cup you drink, all obtainable in survival. The [changelog](CHANGELOG.md) lists what it includes.
+The current version, **0.1.1-alpha**, has one manual method for every production stage, from a wild shrub to a cup you drink, all obtainable in survival. The [changelog](CHANGELOG.md) lists what it includes.
 
 - **Farming:** Wild Arabica and Robusta generate in suitable warmer biomes and drop starter beans. Both are perennials whose growth responds to temperature, altitude, water, soil, light, and shade. Pollination, inherited traits, stress, disease, ripeness, and cherry grades are in place. Cherries can be pulped into plantable beans that keep their genetics, or dried for coffee.
 - **Seed to cup:** The drying rack, hulling recipe, roasting pan, hand grinder, and carafe brewer make black coffee. Each batch carries its species, source cherry grade, moisture, and quality, and gains roast, grind, brew, and extraction attributes on the way. A well-made cup gives a temporary boost; a sour, bitter, weak, or badly roasted one gives a short penalty.
