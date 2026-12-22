@@ -1,5 +1,6 @@
 package com.wally.coffee;
 
+import com.wally.coffee.client.ClientConfig;
 import com.wally.coffee.client.RoastLevelProperty;
 import com.wally.coffee.client.guide.GuideScreen;
 import com.wally.coffee.guide.GuideBookItem;
@@ -32,6 +33,8 @@ public class CoffeeBaristaClient {
         // The config screen is accessed by going to the Mods screen > clicking on your mod > clicking on config.
         // Do not forget to add translations for your config options to the en_us.json file.
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
+        // Personal display options (full tooltips), next to the per-world gameplay rules
+        container.registerConfig(ClientConfig.TYPE, ClientConfig.SPEC);
         // The guide book item opens its screen through this, so common code never names a client class
         GuideBookItem.openWith(GuideScreen::open);
     }
@@ -43,7 +46,7 @@ public class CoffeeBaristaClient {
         CoffeeBatch batch = event.getItemStack().get(ModDataComponents.BATCH.get());
         if (batch != null) {
             boolean driedCherries = event.getItemStack().is(ModItems.DRIED_CHERRIES.get());
-            event.getToolTip().addAll(CoffeeTooltip.lines(batch, driedCherries, Screen.hasShiftDown()));
+            event.getToolTip().addAll(CoffeeTooltip.lines(batch, driedCherries, ClientConfig.showDetails(Screen.hasShiftDown())));
         } else if (grade != null) {
             event.getToolTip().add(CoffeeText.grade(grade));
         }

@@ -15,7 +15,7 @@ The in-game **Coffee Guide** walks through every step: craft it from Paper and W
 5. **Grind** the roasted beans in a hand grinder, coarse, medium or fine.
 6. **Brew** in a Chemex-style carafe brewer: put a paper filter in first, then ground coffee, then water, fill coffee cups, and **drink**. A well-made cup gives a short boost; a sour, bitter or weak one doesn't.
 
-Every step carries the batch's quality forward, and tooltips (hold Shift) show what each step did. The CoffeeBarista advancement tab walks you through the whole chain. Hoppers can load and empty every station.
+Every step carries the batch's quality forward, and tooltips show what each step did. Hold Shift for the full details, or turn on **Always Show Full Tooltips** under **Display** in the CoffeeBarista settings. The CoffeeBarista advancement tab walks you through the whole chain. Hoppers can load and empty every station.
 
 ## Versions
 

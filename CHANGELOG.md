@@ -26,3 +26,4 @@ The first playable tier of CoffeeBarista: one hand-made way through every step f
 - **Advancement tutorial**: walks you through the whole chain.
 - **Recipe book**: unlocks recipes as you pick up each ingredient.
 - **Per-world settings**: growth speed and disease are saved with the world and apply to everyone on a server.
+- **Always show full tooltips**: a personal display setting that shows every coffee item's details without holding Shift.
