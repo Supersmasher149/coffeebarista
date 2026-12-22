@@ -212,6 +212,12 @@ test {
 tasks.named('jar', Jar) {
     exclude 'data/coffeebarista/function/film/**'
     includeEmptyDirs = false
+    // The LGPL's texts go with the binary, named after the mod so they never clash with another jar's
+    def licenseSuffix = "_${mod_id}"
+    from(files('COPYING', 'COPYING.LESSER')) {
+        into 'META-INF'
+        rename { name -> name + licenseSuffix }
+    }
 }
 
 // Fails the build if anything from the gametest source set (or its data) ever ends up in the released jar
